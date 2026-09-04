@@ -1,0 +1,6 @@
+@SistemaContable.Api_HostAddress = http://localhost:5036
+
+GET {{SistemaContable.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
