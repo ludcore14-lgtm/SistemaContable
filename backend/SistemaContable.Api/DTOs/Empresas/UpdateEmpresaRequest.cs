@@ -1,0 +1,13 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace SistemaContable.Api.DTOs.Empresas;
+
+public sealed class UpdateEmpresaRequest
+{
+    [Required(ErrorMessage = "El nombre es obligatorio.")]
+    [StringLength(200, MinimumLength = 2, ErrorMessage = "El nombre debe tener entre 2 y 200 caracteres.")]
+    public string Nombre { get; init; } = string.Empty;
+
+    [StringLength(25, ErrorMessage = "El NIT no puede exceder 25 caracteres.")]
+    public string? Nit { get; init; }
+}

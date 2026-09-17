@@ -1,12 +1,35 @@
 using SistemaContable.Api.Services;
+using Microsoft.EntityFrameworkCore;
+using SistemaContable.Api.Data;
+using SistemaContable.Api.Services.Empresas;
+using SistemaContable.Api.Services.Contabilidad;
 
 namespace SistemaContable.Api.Extensions;
 
 public static class ServiceCollectionExtensions
 {
+    public static IServiceCollection AddSqlServerDatabase(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("DefaultConnection")
+            ?? throw new InvalidOperationException(
+                "No se configuró la cadena de conexión 'ConnectionStrings:DefaultConnection'.");
+
+        services.AddDbContext<ApplicationDbContext>(options =>
+            options.UseSqlServer(connectionString));
+
+        return services;
+    }
+
     public static IServiceCollection AddApplicationServices(this IServiceCollection services)
     {
         services.AddSingleton<ISystemStatusService, SystemStatusService>();
+        services.AddScoped<IEmpresaService, EmpresaService>();
+        services.AddScoped<ICuentaContableService, CuentaContableService>();
+        services.AddScoped<IPeriodoContableService, PeriodoContableService>();
+        services.AddScoped<IAsientoContableService, AsientoContableService>();
+
         return services;
     }
 }

@@ -1,5 +1,12 @@
 # Data
 
-Esta carpeta contendrá el `ApplicationDbContext`, configuraciones de Entity Framework Core y migraciones cuando conectemos SQL Server.
+`ApplicationDbContext` centraliza el modelo persistente y configura SQL Server. Las fechas de auditoría se completan automáticamente al crear o actualizar entidades.
 
-No se agrega todavía un repositorio genérico ni una conexión simulada: la lógica del sistema vivirá en servicios y Entity Framework Core será el acceso a datos. Solo crearemos repositorios cuando una consulta o agregación compleja lo justifique.
+Para crear la primera migración:
+
+```powershell
+dotnet ef migrations add InitialCreate --project SistemaContable.Api
+dotnet ef database update --project SistemaContable.Api
+```
+
+La cadena de conexión se define en `ConnectionStrings:DefaultConnection`; en entornos reales debe suministrarse mediante configuración segura, no mediante el archivo de configuración.

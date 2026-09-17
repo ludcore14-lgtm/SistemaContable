@@ -15,16 +15,41 @@ public sealed class ExceptionHandlingMiddleware(
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, "Unhandled exception for {Path}", context.Request.Path);
+            logger.LogError(
+                exception,
+                "Unhandled exception for {Path}",
+                context.Request.Path);
+
+            var (status, title) = exception switch
+            {
+                ArgumentException => (
+                    StatusCodes.Status400BadRequest,
+                    "The request contains invalid data."
+                ),
+
+                InvalidOperationException => (
+                    StatusCodes.Status409Conflict,
+                    "The request conflicts with the current data."
+                ),
+
+                _ => (
+                    StatusCodes.Status500InternalServerError,
+                    "An unexpected error occurred."
+                )
+            };
+
             var problem = new ProblemDetails
             {
-                Status = StatusCodes.Status500InternalServerError,
-                Title = "An unexpected error occurred.",
-                Detail = environment.IsDevelopment() ? exception.Message : null,
+                Status = status,
+                Title = title,
+                Detail = environment.IsDevelopment()
+                    ? exception.Message
+                    : null,
                 Instance = context.Request.Path
             };
 
-            context.Response.StatusCode = problem.Status.Value;
+            context.Response.StatusCode = status;
+
             await context.Response.WriteAsJsonAsync(problem);
         }
     }
