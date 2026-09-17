@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "test": "node --test src/features/cuentas/tree.test.mjs src/features/asientos/importes.test.mjs src/features/asientos/crear.test.mjs",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview"
@@ -28,3 +29,5 @@
     "vite": "^8.2.2"
   }
 }
+
+
