@@ -22,3 +22,12 @@ test('Costos se presentan con hasta cuatro decimales y redondeo decimal exacto',
   assert.equal(textoValor('123456789123456789.12345'), '123,456,789,123,456,789.1235')
   assert.equal(textoValor('7.63682', 6), '7.63682')
 })
+
+test('Correcciones conservan valores exactos y diferencias negativas para confirmar la vista previa', () => {
+  const data = parseValoracion('{"valorAnterior":999999999999999999.12345678,"valorNuevo":999999999999999998.12345678,"diferencia":-1.00000000,"costoNuevo":100.1234,"promedioNuevo":50.0617}')
+  assert.equal(data.valorAnterior, '999999999999999999.12345678')
+  assert.equal(data.diferencia, '-1.00000000')
+  assert.equal(textoValor(data.diferencia, 8), '-1.00')
+  assert.equal(data.costoNuevo, '100.1234')
+  assert.equal(data.promedioNuevo, '50.0617')
+})

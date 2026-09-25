@@ -87,9 +87,10 @@ public sealed class ValoracionInventarioService(ApplicationDbContext db)
         await Bloquear(empresa, ct);
         var estado = await db.ValoracionesInventario.AsNoTracking().SingleOrDefaultAsync(x => x.EmpresaId == empresa && x.ArticuloId == articulo, ct);
         var cantidad = await db.ExistenciasInventario.Where(x => x.EmpresaId == empresa && x.ArticuloId == articulo).SumAsync(x => (decimal?)x.Cantidad, ct) ?? 0m;
+        var ultimo = await db.MovimientosInventario.Where(x => x.EmpresaId == empresa && x.ArticuloId == articulo).MaxAsync(x => (long?)x.Numero, ct);
         var query = from c in db.CostosMovimientosInventario.AsNoTracking() join m in db.MovimientosInventario on c.MovimientoId equals m.Id
             where m.EmpresaId == empresa && m.ArticuloId == articulo
-            select new { m.Numero, fecha = m.CreatedAtUtc, m.Tipo, m.EsAjuste, m.Cantidad, c.CostoAplicado, c.ValorMovimiento, c.CantidadFinal, c.ValorFinal, c.CostoDocumento, c.MonedaDocumento, c.TipoCambio, m.Motivo, m.Referencia, usuario = m.UsuarioNombre };
+            select new { m.Id, puedeCorregir = m.Tipo == "Entrada" && m.Numero == ultimo, m.Numero, fecha = m.CreatedAtUtc, m.Tipo, m.EsAjuste, m.Cantidad, c.CostoAplicado, c.ValorMovimiento, c.CantidadFinal, c.ValorFinal, c.CostoDocumento, c.MonedaDocumento, c.TipoCambio, m.Motivo, m.Referencia, usuario = m.UsuarioNombre };
         var total = await query.CountAsync(ct); var items = await query.OrderByDescending(x => x.Numero).Skip((pagina - 1) * 50).Take(50).ToListAsync(ct);
         await tx.CommitAsync(ct);
         return new { estado, cantidad, costoPromedio = estado == null ? (decimal?)null : estado.CantidadValorada == 0 ? 0 : Redondear(estado.ValorTotal / estado.CantidadValorada), conciliado = estado != null && cantidad == estado.CantidadValorada, pagina, total, tamanoPagina = 50, items };

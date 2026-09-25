@@ -46,13 +46,14 @@ dotnet run --project backend/SistemaContable.MovimientosTests
 dotnet run --project backend/SistemaContable.AjustesTests
 dotnet run --project backend/SistemaContable.KardexTests
 dotnet run --project backend/SistemaContable.ValoracionTests
+dotnet run --project backend/SistemaContable.CorreccionesCostoTests
 cd frontend/sistema-contable
 npm test
 npm run build
 npm run lint
 ```
 
-Última validación: 107 comprobaciones de reglas, 67 de seguridad, 52 de movimientos, 44 de ajustes, 32 de Kardex, 41 de valoración y 28 pruebas del frontend aprobadas. Compilación y lint del frontend aprobados. La suite de reglas prueba servicios y controladores sin el filtro de autorización; la suite de seguridad y las suites de movimientos y ajustes verifican la autorización HTTP.
+Validación del 25/09/2026: 67 comprobaciones de seguridad, 52 de movimientos, 44 de ajustes, 32 de Kardex, 51 de valoración, 43 de correcciones y 30 pruebas del frontend aprobadas. Las 107 comprobaciones de reglas pasaron en la etapa anterior. Compilación y lint del frontend aprobados. La suite de reglas prueba servicios y controladores sin el filtro de autorización; la suite de seguridad y las suites de movimientos y ajustes verifican la autorización HTTP.
 
 ## Kardex por artículo
 
@@ -68,7 +69,7 @@ Promedio ponderado móvil por artículo y empresa, compartido por todas sus bode
 
 La pantalla Costos y valoración utiliza `inventario.valoracion.ver` para consultar y `inventario.valoracion.crear` para registrar la apertura. Super Usuario mantiene su bypass; los demás roles requieren asignación explícita. Los costos no se incluyen en los historiales generales de movimientos o ajustes.
 
-La apertura requiere costo documentado, motivo, confirmación y coincidencia con la existencia actual. No modifica cantidades ni permite una segunda apertura del mismo artículo. TECLADO permanece pendiente de apertura: sus existencias son 2 en BODEGA GENERAL y 5 en BODEGA INFORMATICA, total 7; no se ha supuesto un costo.
+La apertura requiere costo documentado, motivo, confirmación y coincidencia con la existencia actual. No modifica cantidades ni permite una segunda apertura del mismo artículo. En la verificación del 25/09/2026, TECLADO ya tiene valoración registrada de GTQ 245 para 7 unidades: 2 en BODEGA GENERAL y 5 en BODEGA INFORMATICA. La instalación de correcciones no modifica esa valoración.
 
 Después de la apertura, las entradas y ajustes positivos requieren costo y recalculan el promedio. Las salidas y ajustes negativos consumen el promedio vigente. Los traslados y correcciones entre bodegas mantienen el valor total. La salida de toda la existencia consume el valor restante para evitar residuos. Los cambios de stock y costo se guardan en la misma transacción, con bloqueo e idempotencia; una discrepancia entre cantidad valorada y existencia impide registrar nuevos movimientos valorados.
 
@@ -79,6 +80,18 @@ Este alcance cubre conversión de costos de inventario a GTQ. No implementa cont
 
 Al seleccionar USD, los formularios consultan `GET /api/empresas/{empresaId}/inventario-tipo-cambio`. La API consume por HTTPS la operación oficial `TipoCambioDia` de Banguat, valida una única tasa positiva y exige la fecha actual de Guatemala. La pantalla muestra fecha y fuente; conserva los decimales de la tasa oficial (hasta seis), mientras los costos ingresados y convertidos usan cuatro. Si el usuario ya escribió una tasa, la respuesta no la reemplaza. Ante indisponibilidad o fecha distinta, muestra el error y permite ingreso manual documentado.
 
-La consulta exige sesión, empresa de sesión y alguno de los permisos de consulta/apertura de valoración, creación de movimientos o creación de ajustes. No envía datos de inventario a Banguat. Los registros históricos conservan sus valores; no se cambió la precisión de las columnas existentes.
+La consulta exige sesión, empresa de sesión y alguno de los permisos de consulta/apertura de valoración, corrección de costos, creación de movimientos o creación de ajustes. No envía datos de inventario a Banguat. Los registros históricos conservan sus valores; no se cambió la precisión de las columnas existentes.
 
-Validación de esta ampliación: 51 comprobaciones de valoración y 29 pruebas frontend, compilación y lint. Consulta real oficial verificada el 24/09/2026; la disponibilidad futura depende de Banguat. La edición de costos desde valoración sigue pendiente de definir si afecta existencias actuales o solo futuras entradas.
+Validación de esta ampliación: 51 comprobaciones de valoración y 29 pruebas frontend, compilación y lint. Consulta real oficial verificada el 24/09/2026; la disponibilidad futura depende de Banguat.
+
+### Corrección auditada de costos de entrada
+
+En Costos y valoración se puede corregir la última entrada valorada de un artículo activo, siempre que no existan movimientos posteriores de ese artículo y la cantidad valorada concilie con las existencias. Se bloquean entradas anteriores a la apertura, artículos sin stock, salidas y casos que requieran recalcular movimientos posteriores. Movimientos de otros artículos no interfieren.
+
+El rol necesita `inventario.valoracion.ver` para abrir la pantalla y `inventario.costos.corregir` (Corregir costos de inventario) para revisar y registrar correcciones. El catálogo incorpora el permiso, sin asignarlo automáticamente a roles. Super Usuario conserva su bypass. Los permisos se comprueban de nuevo en cada solicitud.
+
+La vista previa calcula diferencia = cantidad de la entrada × costo nuevo convertido − valor efectivo anterior de esa entrada. Solo esa diferencia se añade al valor actual; no se impone el costo de una entrada como promedio de todo el artículo. Por ejemplo, 1000 unidades a Q100 y 1000 a Q0, corregidas estas últimas a Q100, conservan 2000 unidades y pasan de Q100000 a Q200000, promedio Q100.
+
+Las entradas y sus costos históricos permanecen intactos. Un documento separado registra la entrada, corrección anterior si existe, costo anterior/nuevo, valor anterior/nuevo, diferencia, promedios, usuario, fecha, motivo, referencia, moneda y tasa. Se pueden realizar nuevas correcciones de esa misma entrada mientras siga siendo el último movimiento; cada una parte del costo efectivo anterior. Las salidas futuras utilizan el promedio corregido. No se generan asientos contables automáticos.
+
+API bajo `/api/empresas/{empresaId}/inventario-valoracion/correcciones`: POST `vista-previa` calcula sin guardar; POST confirma usando cantidad, valor y corrección anterior revisados; GET recibe `articuloId` y `pagina` para consultar 50 correcciones por página. Una transacción y el mismo bloqueo de los movimientos protegen los cálculos; cambios concurrentes invalidan la vista previa. `SolicitudId` evita duplicados al reintentar. La migración `AddCorreccionesCostosInventario` añade únicamente la tabla de auditoría y bloquea su reversión si contiene registros.

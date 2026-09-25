@@ -6,6 +6,7 @@ namespace SistemaContable.Api.Data;
 public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
     : DbContext(options)
 {
+    public DbSet<CorreccionCostoInventario> CorreccionesCostosInventario => Set<CorreccionCostoInventario>();
     public DbSet<ValoracionInventario> ValoracionesInventario => Set<ValoracionInventario>();
     public DbSet<CostoMovimientoInventario> CostosMovimientosInventario => Set<CostoMovimientoInventario>();
     public DbSet<MovimientoInventario> MovimientosInventario => Set<MovimientoInventario>();
@@ -30,6 +31,7 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     {
         modelBuilder.ConfigurarMovimientos();
         modelBuilder.ConfigurarValoracion();
+        modelBuilder.ConfigurarCorreccionesCosto();
         ConfigurarMaestro<UnidadMedida>(modelBuilder, "UnidadesMedida");
         modelBuilder.Entity<UnidadMedida>(entity =>
         {

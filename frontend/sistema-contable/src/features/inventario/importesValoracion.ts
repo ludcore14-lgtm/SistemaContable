@@ -1,4 +1,4 @@
-const campos = new Set(['costoApertura', 'valorTotal', 'costoPromedio', 'costoAplicado', 'valorMovimiento', 'valorFinal', 'costoDocumento', 'tipoCambio'])
+const campos = new Set(['costoApertura', 'valorTotal', 'costoPromedio', 'costoAplicado', 'valorMovimiento', 'valorFinal', 'costoDocumento', 'tipoCambio', 'costoAnterior', 'costoNuevo', 'valorEntradaAnterior', 'valorEntradaNuevo', 'diferencia', 'valorAnterior', 'valorNuevo', 'promedioAnterior', 'promedioNuevo', 'valorEsperado'])
 export function parseValoracion<T>(text: string): T {
   return JSON.parse(text.replace(/("(?:\\.|[^"\\])*")(\s*:\s*)(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|"(?:\\.|[^"\\])*"/g,
     (match, key: string | undefined, colon: string, value: string) => key && campos.has(JSON.parse(key)) ? `${key}${colon}"${value}"` : match)) as T

@@ -193,6 +193,136 @@ namespace SistemaContable.Api.Migrations
                     b.ToTable("Bodegas", (string)null);
                 });
 
+            modelBuilder.Entity("SistemaContable.Api.Models.Entities.CorreccionCostoInventario", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("CantidadEntrada")
+                        .HasPrecision(28, 4)
+                        .HasColumnType("decimal(28,4)");
+
+                    b.Property<decimal>("CantidadValorada")
+                        .HasPrecision(28, 4)
+                        .HasColumnType("decimal(28,4)");
+
+                    b.Property<Guid?>("CorreccionAnteriorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("CostoAnterior")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.Property<decimal>("CostoDocumento")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("CostoNuevo")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<decimal>("Diferencia")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("MonedaDocumento")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<Guid>("MovimientoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("MovimientoNumero")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("Numero")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Numero"));
+
+                    b.Property<decimal>("PromedioAnterior")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.Property<decimal>("PromedioNuevo")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.Property<string>("Referencia")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("SolicitudId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("TipoCambio")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UsuarioNombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal>("ValorAnterior")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.Property<decimal>("ValorEntradaAnterior")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.Property<decimal>("ValorEntradaNuevo")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.Property<decimal>("ValorNuevo")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.Property<Guid>("ValoracionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CorreccionAnteriorId");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.HasIndex("ValoracionId");
+
+                    b.HasIndex("EmpresaId", "SolicitudId")
+                        .IsUnique();
+
+                    b.HasIndex("MovimientoId", "Numero");
+
+                    b.ToTable("CorreccionesCostosInventario", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CorreccionCosto_Valores", "[CantidadEntrada] > 0 AND [CantidadValorada] > 0 AND [CostoNuevo] >= 0 AND [ValorNuevo] >= 0");
+                        });
+                });
+
             modelBuilder.Entity("SistemaContable.Api.Models.Entities.CostoMovimientoInventario", b =>
                 {
                     b.Property<Guid>("MovimientoId")
@@ -925,6 +1055,32 @@ namespace SistemaContable.Api.Migrations
                     b.HasOne("SistemaContable.Api.Models.Entities.Empresa", null)
                         .WithMany()
                         .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SistemaContable.Api.Models.Entities.CorreccionCostoInventario", b =>
+                {
+                    b.HasOne("SistemaContable.Api.Models.Entities.CorreccionCostoInventario", null)
+                        .WithMany()
+                        .HasForeignKey("CorreccionAnteriorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SistemaContable.Api.Models.Entities.MovimientoInventario", null)
+                        .WithMany()
+                        .HasForeignKey("MovimientoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaContable.Api.Models.Entities.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaContable.Api.Models.Entities.ValoracionInventario", null)
+                        .WithMany()
+                        .HasForeignKey("ValoracionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
