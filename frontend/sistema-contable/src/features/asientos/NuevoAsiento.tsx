@@ -12,6 +12,8 @@ const linea = (): LineaForm => ({ id: crypto.randomUUID(), cuentaContableId: '',
 export default function NuevoAsiento({ empresaId, onClose, onSaved }: { empresaId: string; onClose: () => void; onSaved: (row: Asiento) => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const submitting = useRef(false)
+  const [fechaInicial] = useState(() => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Guatemala' }).format(new Date()))
+  const periodoInicial = useRef('')
   const [busquedas, setBusquedas] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -20,16 +22,16 @@ export default function NuevoAsiento({ empresaId, onClose, onSaved }: { empresaI
   const [attempt, setAttempt] = useState(0)
   const [periodos, setPeriodos] = useState<Periodo[]>([])
   const [cuentas, setCuentas] = useState<Cuenta[]>([])
-  const [form, setForm] = useState<AsientoForm>(() => ({ periodoContableId: '', fecha: '', numero: '', concepto: '', tipoDocumento: '', documentoReferencia: '', createdBy: '', detalles: [linea(), linea()] }))
+  const [form, setForm] = useState<AsientoForm>(() => ({ periodoContableId: '', fecha: fechaInicial, numero: '', concepto: '', tipoDocumento: '', documentoReferencia: '', createdBy: '', detalles: [linea(), linea()] }))
   useEffect(() => { const node = dialog.current; node?.showModal(); return () => node?.close() }, [])
   useEffect(() => {
     const controller = new AbortController()
     Promise.all([request<Periodo[]>(`/api/empresas/${encodeURIComponent(empresaId)}/periodos-contables`, { signal: controller.signal }), cuentasApi.listar(empresaId, controller.signal)])
-      .then(([ps, cs]) => { if (!controller.signal.aborted) { setPeriodos(ps); setCuentas(cs) } })
+      .then(([ps, cs]) => { if (!controller.signal.aborted) { setPeriodos(ps); setCuentas(cs); const actual = ps.find(p => !p.cerrado && p.fechaInicio <= fechaInicial && p.fechaFin >= fechaInicial); periodoInicial.current = actual?.id ?? ''; setForm(old => ({ ...old, periodoContableId: old.periodoContableId || periodoInicial.current })) } })
       .catch((e: Error) => { if (!controller.signal.aborted) setLoadError(e.message) })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [empresaId, attempt])
+  }, [empresaId, attempt, fechaInicial])
   const disponibles = cuentasMovimiento(cuentas).sort((a, b) => a.codigo.localeCompare(b.codigo, 'es', { numeric: true }))
   const abiertos = periodos.filter(p => !p.cerrado)
   const periodo = abiertos.find(p => p.id === form.periodoContableId)
@@ -42,7 +44,7 @@ export default function NuevoAsiento({ empresaId, onClose, onSaved }: { empresaI
   }
   const close = () => {
     if (submitting.current) return
-    const dirty = form.numero || form.concepto || form.fecha || form.periodoContableId || form.tipoDocumento || form.documentoReferencia || form.createdBy || form.detalles.some(row => row.cuentaContableId || row.descripcion || row.debe || row.haber)
+    const dirty = form.numero || form.concepto || form.fecha !== fechaInicial || form.periodoContableId !== periodoInicial.current || form.tipoDocumento || form.documentoReferencia || form.createdBy || form.detalles.some(row => row.cuentaContableId || row.descripcion || row.debe || row.haber)
     if (!dirty || window.confirm('¿Descartar este asiento sin guardar?')) onClose()
   }
   async function save(event: React.SubmitEvent<HTMLFormElement>) {

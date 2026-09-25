@@ -95,3 +95,15 @@ La vista previa calcula diferencia = cantidad de la entrada × costo nuevo conve
 Las entradas y sus costos históricos permanecen intactos. Un documento separado registra la entrada, corrección anterior si existe, costo anterior/nuevo, valor anterior/nuevo, diferencia, promedios, usuario, fecha, motivo, referencia, moneda y tasa. Se pueden realizar nuevas correcciones de esa misma entrada mientras siga siendo el último movimiento; cada una parte del costo efectivo anterior. Las salidas futuras utilizan el promedio corregido. No se generan asientos contables automáticos.
 
 API bajo `/api/empresas/{empresaId}/inventario-valoracion/correcciones`: POST `vista-previa` calcula sin guardar; POST confirma usando cantidad, valor y corrección anterior revisados; GET recibe `articuloId` y `pagina` para consultar 50 correcciones por página. Una transacción y el mismo bloqueo de los movimientos protegen los cálculos; cambios concurrentes invalidan la vista previa. `SolicitudId` evita duplicados al reintentar. La migración `AddCorreccionesCostosInventario` añade únicamente la tabla de auditoría y bloquea su reversión si contiene registros.
+
+## Preparación contable septiembre 2026
+
+El 25/09/2026 se agregaron 21 cuentas a Ferreteria Demo y se abrió septiembre de 2026 mediante los servicios existentes. Se conservaron las 11 cuentas anteriores, los 6 asientos de prueba, los períodos noviembre/diciembre y el valor de inventario de GTQ 200245. La herramienta `tools/SistemaContable.PrepararCatalogo` recibe empresa, año y mes; por defecto simula dentro de una transacción que revierte. Solo `--aplicar` confirma. Rechaza códigos incompatibles y cuentas padre utilizadas en asientos; una segunda ejecución no duplica registros. La conexión se suministra por variable de entorno, nunca se guarda en el código.
+
+Nuevo asiento propone la fecha actual en America/Guatemala y el período abierto que la contiene. No se fija permanentemente septiembre ni se selecciona un período futuro como sustituto. El usuario puede cambiar la fecha y se mantienen las validaciones de período.
+
+Se prepararon cuentas de inventario, costo de ventas, ajustes, caja/bancos/clientes/proveedores USD, recepciones pendientes, diferencias cambiarias y redondeo. Los nombres GTQ/USD identifican su uso previsto; aún no imponen moneda a la cuenta ni habilitan saldos contables en moneda original. La cuenta de apertura por conciliar es temporal y no recibió saldo.
+
+La siguiente implementación debe conservar GTQ como base y USD como moneda de operación: importe original, tasa aplicada, fecha y fuente de tasa, conversión a GTQ y vínculos al documento. Los asientos actuales solo guardan Debe/Haber en moneda base; están pendientes los campos y flujos de contabilidad multimoneda, las diferencias cambiarias, la integración automática con inventario y el asiento inicial conciliado. Banguat proporciona la referencia diaria; la tasa usada se debe congelar por documento y no reemplazar por tasas posteriores.
+
+Validación: simulación, aplicación y repetición idempotente verificadas; frontend compila, lint sin errores y 30 pruebas aprobadas.
