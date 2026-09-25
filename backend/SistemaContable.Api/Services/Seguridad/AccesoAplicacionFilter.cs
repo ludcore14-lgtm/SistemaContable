@@ -43,10 +43,13 @@ public sealed class AccesoAplicacionFilter(ApplicationDbContext db) : IAsyncAuth
             "Inventario" => method switch { "GET" => CatalogoPermisos.InventarioCatalogoVer, "POST" => CatalogoPermisos.InventarioCatalogoCrear, "PUT" => CatalogoPermisos.InventarioCatalogoEditar, "PATCH" when action == "Activar" => CatalogoPermisos.InventarioCatalogoEditar, "PATCH" when action == "Desactivar" => CatalogoPermisos.InventarioCatalogoEliminar, _ => null },
             _ => null
         };
-        var allowed = permission != null && await (
+        var permisos = controller == "TipoCambioInventario" && method == "GET"
+            ? new[] { CatalogoPermisos.InventarioValoracionVer, CatalogoPermisos.InventarioValoracionCrear, CatalogoPermisos.InventarioMovimientosCrear, CatalogoPermisos.InventarioAjustesCrear }
+            : permission == null ? Array.Empty<string>() : new[] { permission };
+        var allowed = permisos.Length > 0 && await (
             from ur in db.UsuarioEmpresaRoles join r in db.Roles on ur.RolId equals r.Id
             join rp in db.RolPermisos on r.Id equals rp.RolId join p in db.Permisos on rp.PermisoId equals p.Id
-            where ur.UsuarioEmpresaId == member.Id && r.EmpresaId == empresaId && r.Activo && p.Activo && p.Codigo == permission select p.Id).AnyAsync(ct);
+            where ur.UsuarioEmpresaId == member.Id && r.EmpresaId == empresaId && r.Activo && p.Activo && permisos.Contains(p.Codigo) select p.Id).AnyAsync(ct);
         if (!allowed) context.Result = new ForbidResult();
     }
 }

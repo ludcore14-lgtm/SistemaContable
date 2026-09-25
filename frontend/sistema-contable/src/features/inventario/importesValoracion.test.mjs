@@ -15,3 +15,10 @@ test('Conserva texto libre y costos pendientes', () => {
   assert.equal(parseValoracion('{"costoPromedio":null}').costoPromedio, null)
   assert.equal(textoValor('78.00000000'), '78.00')
 })
+
+test('Costos se presentan con hasta cuatro decimales y redondeo decimal exacto', () => {
+  assert.equal(textoValor('7.63682'), '7.6368')
+  assert.equal(textoValor('9.99995'), '10.00')
+  assert.equal(textoValor('123456789123456789.12345'), '123,456,789,123,456,789.1235')
+  assert.equal(textoValor('7.63682', 6), '7.63682')
+})

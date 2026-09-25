@@ -35,6 +35,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<SistemaContable.Api.Services.Inventario.AjustesInventarioService>();
         services.AddScoped<SistemaContable.Api.Services.Inventario.KardexInventarioService>();
         services.AddScoped<SistemaContable.Api.Services.Inventario.ValoracionInventarioService>();
+        services.AddHttpClient<SistemaContable.Api.Services.Inventario.TipoCambioBanguatService>(c => c.Timeout = TimeSpan.FromSeconds(12));
 
         services.AddScoped<IPasswordService, PasswordService>();
         services.AddScoped<IJwtTokenService, JwtTokenService>();

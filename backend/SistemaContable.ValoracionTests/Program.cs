@@ -24,6 +24,7 @@ builder.Logging.ClearProviders(); builder.WebHost.UseUrls(args.Contains("--previ
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins("http://127.0.0.1:5181").AllowAnyHeader().AllowAnyMethod()));
 builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseSqlServer(connection));
 builder.Services.AddApplicationServices();
+builder.Services.AddHttpClient<SistemaContable.Api.Services.Inventario.TipoCambioBanguatService>().ConfigurePrimaryHttpMessageHandler(() => new BanguatPruebaHandler());
 builder.Services.AddSingleton<Microsoft.Extensions.Options.IOptions<JwtSettings>>(Microsoft.Extensions.Options.Options.Create(new JwtSettings { Key = key, Issuer = "tests", Audience = "tests", ExpirationMinutes = 10 }));
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o => o.TokenValidationParameters = new TokenValidationParameters { ValidateIssuer = true, ValidIssuer = "tests", ValidateAudience = true, ValidAudience = "tests", ValidateIssuerSigningKey = true, IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)), ValidateLifetime = true });
 builder.Services.AddAuthorization(o => o.AddPolicy("SuperUsuario", p => p.RequireAuthenticatedUser().RequireClaim("esSuperUsuario", "true")));
@@ -71,10 +72,15 @@ try
     client.DefaultRequestHeaders.Authorization = new("Bearer", regularToken);
     await Status(await client.GetAsync(valoracion + $"?articuloId={articulo.Id}"), HttpStatusCode.Forbidden, "Costos requieren permiso propio");
     await Status(await client.PostAsJsonAsync(valoracion + "/apertura", Apertura(aperturaId)), HttpStatusCode.Forbidden, "Sin permiso no abre valoración");
+    var cambioUrl = $"/api/empresas/{empresa.Id}/inventario-tipo-cambio";
+    await Status(await client.GetAsync(cambioUrl), HttpStatusCode.Forbidden, "Tasa requiere permiso de inventario");
     var permiso = await db.Permisos.SingleAsync(x => x.Codigo == CatalogoPermisos.InventarioValoracionVer);
     db.RolPermisos.Add(new RolPermiso { RolId = rol.Id, PermisoId = permiso.Id }); await db.SaveChangesAsync();
     await Status(await client.GetAsync(valoracion + $"?articuloId={articulo.Id}"), HttpStatusCode.OK, "Ver permite consultar sin otros permisos");
     await Status(await client.PostAsJsonAsync(valoracion + "/apertura", Apertura(aperturaId)), HttpStatusCode.Forbidden, "Ver no permite apertura");
+    var cambioHttp = await client.GetFromJsonAsync<JsonObject>(cambioUrl);
+    Pass(cambioHttp!["tipoCambio"]!.GetValue<decimal>() == 7.63682m, "Permiso de valoración permite consultar tasa por HTTP");
+    await Status(await client.GetAsync(cambioUrl.Replace(empresa.Id.ToString(),otra.Id.ToString())), HttpStatusCode.Forbidden, "Tasa respeta empresa de sesión");
     client.DefaultRequestHeaders.Authorization = new("Bearer", adminToken);
     await Status(await client.PostAsJsonAsync(root, Movimiento("Entrada", 10, null, central.Id)), HttpStatusCode.OK, "Movimiento previo a valoración conserva funcionamiento");
     await Status(await client.PostAsJsonAsync(root, Movimiento("Entrada", 1, null, central.Id, Costo(10))), HttpStatusCode.Conflict, "No acepta costos antes de apertura");
@@ -82,6 +88,17 @@ try
     await Status(await client.PostAsJsonAsync(valoracion + "/apertura", Apertura(aperturaId, tc: 0)), HttpStatusCode.BadRequest, "Tipo de cambio cero rechazado");
     await Status(await client.PostAsJsonAsync(valoracion + "/apertura", Apertura(aperturaId, moneda: "GTQ")), HttpStatusCode.BadRequest, "GTQ exige tipo de cambio 1");
     await Status(await client.PostAsJsonAsync(valoracion + "/apertura", Apertura(aperturaId, costo: -1)), HttpStatusCode.BadRequest, "Costo negativo rechazado");
+    await Status(await client.PostAsJsonAsync(valoracion + "/apertura", Apertura(aperturaId, costo: 2.00001m)), HttpStatusCode.BadRequest, "Costo con cinco decimales rechazado");
+    Pass(new SistemaContable.Api.DTOs.Inventario.CostoInventarioInput(1.2345m, "USD", 7.63682m).EnQuetzales() == 9.4277m, "Conversión redondea a cuatro decimales");
+    string XmlCambio(string fecha, string tasa) => $"<root xmlns=\"http://www.banguat.gob.gt/variables/ws/\"><VarDolar><fecha>{fecha}</fecha><referencia>{tasa}</referencia></VarDolar></root>";
+    var hoy = new DateOnly(2026,9,24);
+    var tasaDia = System.Text.Json.JsonSerializer.SerializeToNode(SistemaContable.Api.Services.Inventario.TipoCambioBanguatService.Interpretar(XmlCambio("24/09/2026", "7.63682"), hoy))!;
+    Pass(tasaDia["tipoCambio"]!.GetValue<decimal>() == 7.63682m, "Banguat conserva precisión de tasa oficial");
+    foreach (var xml in new[] { XmlCambio("23/09/2026", "7.6"), XmlCambio("25/09/2026", "7.6"), XmlCambio("24/09/2026", "0"), XmlCambio("24/09/2026", "texto") }) {
+        bool rechazada = false;
+        try { SistemaContable.Api.Services.Inventario.TipoCambioBanguatService.Interpretar(xml, hoy); } catch (InvalidOperationException) { rechazada = true; }
+        Pass(rechazada, "Banguat rechaza fecha o tasa no utilizable");
+    }
     await Status(await client.PostAsJsonAsync(valoracion + "/apertura", Apertura(aperturaId)), HttpStatusCode.OK, "Apertura USD convierte a GTQ");
     async Task<(decimal Cantidad, decimal Valor)> Estado() { var v = await db.ValoracionesInventario.AsNoTracking().SingleAsync(x => x.ArticuloId == articulo.Id); return (v.CantidadValorada,v.ValorTotal); }
     Pass(await Estado() == (10m,150m) && await Saldo(central.Id) == 10m, "Apertura valora sin modificar cantidades");
@@ -129,3 +146,12 @@ try
     Console.WriteLine($"COMPLETADO: {passed} comprobaciones valoración.");
 }
 finally { await app.StopAsync(); await db.Database.EnsureDeletedAsync(); }
+
+sealed class BanguatPruebaHandler : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        var fecha = DateTime.UtcNow.AddHours(-6).ToString("dd/MM/yyyy");
+        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($"<root xmlns=\"http://www.banguat.gob.gt/variables/ws/\"><VarDolar><fecha>{fecha}</fecha><referencia>7.63682</referencia></VarDolar></root>") });
+    }
+}

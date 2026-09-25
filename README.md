@@ -64,7 +64,7 @@ El saldo del período y la existencia actual se muestran separados. La conciliac
 
 ## Costos y valoración
 
-Promedio ponderado móvil por artículo y empresa, compartido por todas sus bodegas. La moneda base es GTQ. Las aperturas y entradas admiten costo documentado en GTQ o USD; para USD se ingresa el tipo de cambio expresado en quetzales por un dólar. Se conservan moneda, costo original y tipo de cambio de cada operación. El costo convertido se redondea a 6 decimales y los valores se conservan a 8 decimales.
+Promedio ponderado móvil por artículo y empresa, compartido por todas sus bodegas. La moneda base es GTQ. Las aperturas y entradas admiten costo documentado en GTQ o USD; para USD se ingresa el tipo de cambio expresado en quetzales por un dólar. Se conservan moneda, costo original y tipo de cambio de cada operación. Los nuevos costos ingresados admiten hasta 4 decimales. El costo convertido se redondea a 4 decimales y los valores se conservan a 8 decimales.
 
 La pantalla Costos y valoración utiliza `inventario.valoracion.ver` para consultar y `inventario.valoracion.crear` para registrar la apertura. Super Usuario mantiene su bypass; los demás roles requieren asignación explícita. Los costos no se incluyen en los historiales generales de movimientos o ajustes.
 
@@ -75,3 +75,10 @@ Después de la apertura, las entradas y ajustes positivos requieren costo y reca
 Endpoints: `GET /api/empresas/{empresaId}/inventario-valoracion/opciones`, `GET /api/empresas/{empresaId}/inventario-valoracion?articuloId=...&pagina=1` y `POST /api/empresas/{empresaId}/inventario-valoracion/apertura`. El historial de costos tiene páginas de 50 registros e incluye usuario y referencia. La migración `AddValoracionInventario` crea tablas nuevas; su reversión se bloquea si existen registros para proteger la auditoría.
 
 Este alcance cubre conversión de costos de inventario a GTQ. No implementa contabilidad general en dos monedas, diferencias cambiarias ni asientos automáticos.
+### Consulta del tipo de cambio diario
+
+Al seleccionar USD, los formularios consultan `GET /api/empresas/{empresaId}/inventario-tipo-cambio`. La API consume por HTTPS la operación oficial `TipoCambioDia` de Banguat, valida una única tasa positiva y exige la fecha actual de Guatemala. La pantalla muestra fecha y fuente; conserva los decimales de la tasa oficial (hasta seis), mientras los costos ingresados y convertidos usan cuatro. Si el usuario ya escribió una tasa, la respuesta no la reemplaza. Ante indisponibilidad o fecha distinta, muestra el error y permite ingreso manual documentado.
+
+La consulta exige sesión, empresa de sesión y alguno de los permisos de consulta/apertura de valoración, creación de movimientos o creación de ajustes. No envía datos de inventario a Banguat. Los registros históricos conservan sus valores; no se cambió la precisión de las columnas existentes.
+
+Validación de esta ampliación: 51 comprobaciones de valoración y 29 pruebas frontend, compilación y lint. Consulta real oficial verificada el 24/09/2026; la disponibilidad futura depende de Banguat. La edición de costos desde valoración sigue pendiente de definir si afecta existencias actuales o solo futuras entradas.
