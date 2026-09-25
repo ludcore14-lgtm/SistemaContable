@@ -128,3 +128,7 @@ Compras > Proveedores permite consultar, crear, editar y desactivar proveedores 
 GET/POST /api/empresas/{empresaId}/proveedores y PUT /{id} requieren compras.proveedores.ver/crear/editar respectivamente. Super Usuario conserva bypass dentro de la empresa de sesión. Código e identificación son únicos por empresa; la versión de edición evita sobrescribir cambios concurrentes. No se asignan permisos automáticamente a roles.
 
 AddProveedores agrega solo el catálogo. Validación: 18 pruebas HTTP en base desechable, compilación backend/frontend y lint aprobados. La migración se aplicó el 25/09/2026 sin registrar proveedores reales ni alterar inventario/asientos. Revisión visual autenticada pendiente por sesión vencida. Facturas, impuestos y cuentas por pagar quedan pendientes de definir el tratamiento fiscal solicitado al usuario.
+
+Definición de compras confirmada por el usuario: precios netos sin IVA; impuesto separado; contemplar régimen general, pequeño contribuyente y operaciones exentas; tomar SAP Business One como referencia funcional. El tratamiento fiscal por documento debe verificarse antes de implementar facturación; esta definición no activa cálculos ni facturas todavía.
+
+Menú lateral: grupos cerrados inicialmente y al seleccionar Inicio; cada encabezado despliega únicamente su grupo. Compras > Proveedores verificado con sesión de admin el 25/09/2026, incluyendo consulta del catálogo vacío. Compilación frontend y lint aprobados tras el cambio.
