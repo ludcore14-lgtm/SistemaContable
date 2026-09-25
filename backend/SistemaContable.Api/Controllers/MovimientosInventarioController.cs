@@ -8,8 +8,12 @@ namespace SistemaContable.Api.Controllers;
 
 [ApiController]
 [Route("api/empresas/{empresaId:guid}/inventario-movimientos")]
-public sealed class MovimientosInventarioController(MovimientosInventarioService service) : ControllerBase
+public sealed class MovimientosInventarioController(MovimientosInventarioService service, KardexInventarioService kardex) : ControllerBase
 {
+    [HttpGet("kardex")]
+    public Task<IActionResult> Kardex(Guid empresaId, Guid articuloId, Guid? bodegaId, DateOnly desde, DateOnly hasta, CancellationToken ct, int pagina = 1) =>
+        Ejecutar(async () => Ok(await kardex.ConsultarAsync(empresaId, articuloId, bodegaId, desde, hasta, pagina, ct)));
+
     [HttpGet("opciones")]
     public async Task<IActionResult> Opciones(Guid empresaId, CancellationToken ct) => Ok(await service.OpcionesAsync(empresaId, ct));
 

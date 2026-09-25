@@ -1,10 +1,10 @@
 import { useState } from 'react'
-export type Pagina = 'inicio' | 'cuentas' | 'empresas' | 'asientos' | 'libros' | 'inventario' | 'movimientos' | 'ajustes' | 'usuarios' | 'roles'
+export type Pagina = 'inicio' | 'cuentas' | 'empresas' | 'asientos' | 'libros' | 'inventario' | 'movimientos' | 'ajustes' | 'kardex' | 'usuarios' | 'roles'
 export type OpcionMenu = { id: Pagina; label: string }
 const grupos: { nombre: string; paginas: Pagina[] }[] = [
   { nombre: 'Principal', paginas: ['inicio'] },
   { nombre: 'Contabilidad', paginas: ['cuentas', 'asientos', 'libros'] },
-  { nombre: 'Inventarios', paginas: ['inventario', 'movimientos', 'ajustes'] },
+  { nombre: 'Inventarios', paginas: ['inventario', 'movimientos', 'ajustes', 'kardex'] },
   { nombre: 'Administración', paginas: ['empresas', 'usuarios', 'roles'] },
 ]
 export default function MenuLateral({ opciones, activa, navegar, usuario, salir }: { opciones: OpcionMenu[]; activa?: Pagina; navegar: (p: Pagina) => void; usuario: string; salir: () => void }) {
