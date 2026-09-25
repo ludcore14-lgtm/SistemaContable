@@ -14,7 +14,7 @@ export default function ProveedoresPage() {
  return <main className="app-shell"><header className="topbar"><div><p className="eyebrow">Compras</p><h1>Proveedores</h1><p>Datos de proveedores y moneda preferida para futuras compras.</p></div>{puede('compras.proveedores.crear')&&<button disabled={busy} onClick={()=>abrir(null)}>Nuevo proveedor</button>}</header>
  {error&&<p role="alert" className="message error">{error}</p>}
  {abierto&&<form className="empresa-list" onSubmit={e=>void guardar(e)}><h2>{edit?'Editar proveedor':'Nuevo proveedor'}</h2><fieldset disabled={busy}><div className="form-grid">
- <label>Código<input required maxLength={30} value={form.codigo} onChange={e=>setForm({...form,codigo:e.target.value})}/></label>
+ <label>Código<input readOnly value={edit?.codigo??"Se asignará automáticamente al guardar"}/></label>
  <label>Nombre o razón social<input required maxLength={200} value={form.nombre} onChange={e=>setForm({...form,nombre:e.target.value})}/></label>
  <label>NIT o identificación (opcional)<input maxLength={40} value={form.identificacion} onChange={e=>setForm({...form,identificacion:e.target.value})}/></label>
  <label>Moneda preferida<select value={form.monedaPreferida} onChange={e=>setForm({...form,monedaPreferida:e.target.value})}><option>GTQ</option><option>USD</option></select></label>

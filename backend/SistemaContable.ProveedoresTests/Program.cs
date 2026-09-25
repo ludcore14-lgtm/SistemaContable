@@ -59,7 +59,7 @@ try
     async Task Status(HttpResponseMessage response, HttpStatusCode code, string name) => Pass(response.StatusCode == code, name + $" (HTTP {(int)response.StatusCode})");
 
     var url=$"/api/empresas/{empresa.Id}/proveedores";
-    object Datos(string codigo="P1",string? nit="123-X",string moneda="USD",Guid? version=null,bool activo=true)=>new{codigo,nombre="Proveedor prueba",identificacion=nit,monedaPreferida=moneda,version,activo};
+    object Datos(string codigo="P1",string? nit="123-X",string moneda="USD",Guid? version=null,bool activo=true)=>new{codigo,nombre=codigo=="P1"?"Proveedor prueba":codigo,identificacion=nit,monedaPreferida=moneda,version,activo};
     await Status(await client.GetAsync(url),HttpStatusCode.Unauthorized,"Consulta anónima rechazada");
     var admin=(await Login("admin"))["token"]!.GetValue<string>();var oper=(await Login("oper"))["token"]!.GetValue<string>();
     client.DefaultRequestHeaders.Authorization=new("Bearer",oper);
@@ -69,8 +69,8 @@ try
     var creado=await client.PostAsJsonAsync(url,Datos());await Status(creado,HttpStatusCode.Created,"Crear proveedor USD");
     var row=(await creado.Content.ReadFromJsonAsync<JsonObject>())!;var id=row["id"]!.GetValue<Guid>();var v=row["version"]!.GetValue<Guid>();
     Pass(row["creadoPor"]!.GetValue<string>()=="admin","Auditoría deriva del usuario autenticado");
-    await Status(await client.PostAsJsonAsync(url,Datos(" p1 ",null)),HttpStatusCode.Conflict,"Código normalizado duplicado rechazado");
-    await Status(await client.PostAsJsonAsync(url,Datos("P2")),HttpStatusCode.Conflict,"Identificación duplicada rechazada");
+    await Status(await client.PostAsJsonAsync(url,Datos("  proveedor   PRUEBA  ",null)),HttpStatusCode.Conflict,"Código normalizado duplicado rechazado");
+    await Status(await client.PostAsJsonAsync(url,Datos("P2","123x")),HttpStatusCode.Conflict,"Identificación duplicada rechazada");
     await Status(await client.PostAsJsonAsync(url,Datos("P2",null,"EUR")),HttpStatusCode.BadRequest,"Moneda inválida rechazada");
     await Status(await client.PostAsJsonAsync(url,Datos(" ",null)),HttpStatusCode.BadRequest,"Código vacío rechazado");
     await Status(await client.PutAsJsonAsync(url+"/"+id,Datos(version:Guid.NewGuid())),HttpStatusCode.Conflict,"Edición obsoleta rechazada");
@@ -83,6 +83,13 @@ try
     await Status(await client.GetAsync(url),HttpStatusCode.OK,"Rol con permiso consulta");
     await Status(await client.PostAsJsonAsync(url,Datos("P2",null,"GTQ")),HttpStatusCode.Created,"Rol autorizado crea GTQ");
     await Status(await client.PutAsJsonAsync(url+"/"+id,Datos(version:v)),HttpStatusCode.Forbidden,"Crear no concede editar");
+    client.DefaultRequestHeaders.Authorization=new("Bearer",admin);
+    var juntos=await Task.WhenAll(client.PostAsJsonAsync(url,Datos("Concurrente A",null)),client.PostAsJsonAsync(url,Datos("Concurrente B",null)));
+    Pass(juntos.All(x=>x.StatusCode==HttpStatusCode.Created),"Altas concurrentes exitosas");
+    var codigos=await db.Proveedores.Select(x=>x.Codigo).ToListAsync();
+    Pass(codigos.Distinct().Count()==codigos.Count&&codigos.All(x=>x.StartsWith("PRV-")),"Códigos automáticos únicos");
+    var repetidos=await Task.WhenAll(client.PostAsJsonAsync(url,Datos("Mismo nombre",null)),client.PostAsJsonAsync(url,Datos("Mismo nombre",null)));
+    Pass(repetidos.Count(x=>x.StatusCode==HttpStatusCode.Created)==1&&repetidos.Count(x=>x.StatusCode==HttpStatusCode.Conflict)==1,"Duplicado simultáneo se rechaza");
     await db.Empresas.Where(x=>x.Id==empresa.Id).ExecuteUpdateAsync(x=>x.SetProperty(e=>e.Activa,false));
     client.DefaultRequestHeaders.Authorization=new("Bearer",admin);
     await Status(await client.PostAsJsonAsync(url,Datos("P3",null)),HttpStatusCode.Conflict,"Empresa inactiva bloquea escrituras");
