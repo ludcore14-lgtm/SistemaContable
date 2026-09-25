@@ -1,6 +1,8 @@
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using SistemaContable.Api.Controllers;
 using SistemaContable.Api.Data;
 using SistemaContable.Api.Extensions;
@@ -9,7 +11,12 @@ using SistemaContable.Api.Models.Entities;
 
 // Base exclusiva y efímera: nunca usa la conexión del proyecto ni datos existentes.
 var database = "SistemaContable_ReglasTests_" + Guid.NewGuid().ToString("N");
-var connection = $"Server=(localdb)\\MSSQLLocalDB;Database={database};Integrated Security=true;TrustServerCertificate=true";
+var connection = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder
+{
+    DataSource = Environment.GetEnvironmentVariable("SISTEMA_TEST_SQL_SERVER") ?? @"(localdb)\MSSQLLocalDB",
+    InitialCatalog = database, IntegratedSecurity = true, TrustServerCertificate = true,
+    ConnectTimeout = 10
+}.ConnectionString;
 var builder = WebApplication.CreateBuilder(args);
 builder.Environment.EnvironmentName = "Development";
 builder.Logging.ClearProviders();
@@ -25,7 +32,28 @@ await using var db = new ApplicationDbContext(options);
 var passed = 0;
 try
 {
-    await db.Database.MigrateAsync();
+    var migrator = db.GetService<IMigrator>();
+    await migrator.MigrateAsync("20260918062126_AddSecurity");
+    var legacyEmpresa = Guid.NewGuid(); var legacyUnidad = Guid.NewGuid();
+    var legacyBodega = Guid.NewGuid(); var legacyArticulo = Guid.NewGuid();
+    var legacyFecha = new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
+    await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO Empresas (Id, Nombre, Activa, CreatedAtUtc) VALUES ({legacyEmpresa}, N'Legado', 1, {legacyFecha})");
+    await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO CatalogosInventario (Id, EmpresaId, Tipo, Codigo, Nombre, Activo, CreatedAtUtc, UpdatedAtUtc) VALUES ({legacyUnidad}, {legacyEmpresa}, 'unidades', 'UND', N'Unidad histórica', 1, {legacyFecha}, {legacyFecha}), ({legacyBodega}, {legacyEmpresa}, 'bodegas', 'B', N'Bodega histórica', 0, {legacyFecha}, {legacyFecha})");
+    await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO CatalogosInventario (Id, EmpresaId, Tipo, Codigo, Nombre, Activo, UnidadMedidaId, CreatedAtUtc) VALUES ({legacyArticulo}, {legacyEmpresa}, 'productos', 'P', N'Artículo histórico', 1, {legacyUnidad}, {legacyFecha})");
+    await migrator.MigrateAsync();
+    var migrated = await db.Articulos.AsNoTracking().SingleAsync(x => x.Id == legacyArticulo);
+    if (migrated.UnidadMedidaId != legacyUnidad || migrated.CreatedAtUtc != legacyFecha || migrated.Nombre != "Artículo histórico" || migrated.BodegaPredeterminadaId != null || migrated.TipoProducto != null)
+        throw new Exception("La migración alteró el artículo histórico.");
+    if ((await db.Bodegas.AsNoTracking().SingleAsync(x => x.Id == legacyBodega)).Activo || (await db.UnidadesMedida.AsNoTracking().SingleAsync(x => x.Id == legacyUnidad)).UpdatedAtUtc != legacyFecha)
+        throw new Exception("La migración alteró estado/auditoría de maestros.");
+    if (await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS [Value] FROM sys.tables WHERE name='CatalogosInventario'").SingleAsync() != 0)
+        throw new Exception("Permanece la tabla unificada.");
+    Console.WriteLine($"PASS {++passed}: Migración conserva IDs, relaciones, auditoría y estado; elimina tabla unificada");
+    await migrator.MigrateAsync("20260918062126_AddSecurity");
+    if (await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS [Value] FROM CatalogosInventario").SingleAsync() != 3)
+        throw new Exception("La reversión perdió datos.");
+    await migrator.MigrateAsync();
+    Console.WriteLine($"PASS {++passed}: Reversión y reaplicación conservan datos anteriores");
     var empresa = new Empresa { Nombre = "Pruebas aisladas" };
     var cuenta = new CuentaContable { EmpresaId = empresa.Id, Codigo = "1", Nombre = "Caja" };
     db.AddRange(empresa, cuenta);
@@ -125,6 +153,79 @@ try
     await Request("PUT", ep, new { anio = 2026, mes = 11 }, 409, "Período duplicado");
     await Request("PUT", ep, new { anio = 1999, mes = 1 }, 400, "Año inválido");
     await Request("PUT", ep, new { anio = 2026, mes = 13 }, 400, "Mes inválido");
+    // Catálogos de inventarios: persistencia, reglas y aislamiento por empresa.
+    var inv = root + "/inventario/";
+    var unidad = (await Request("POST", inv + "unidades", new { codigo = "und", nombre = " Unidad " }, 201, "Crear unidad"))!;
+    var uid = unidad["id"]!.GetValue<string>();
+    Check(unidad["codigo"]!.GetValue<string>() == "UND" && unidad["nombre"]!.GetValue<string>() == "Unidad", "Normaliza código y nombre");
+    await Request("POST", inv + "unidades", new { codigo = "UND", nombre = "Duplicada" }, 409, "Código duplicado");
+    var bodega = (await Request("POST", inv + "bodegas", new { codigo = "CENTRAL", nombre = "Bodega central" }, 201, "Crear bodega"))!;
+    var bid = bodega["id"]!.GetValue<string>();
+    var unidad2 = (await Request("POST", inv + "unidades", new { codigo = "KG", nombre = "Kilogramo" }, 201, "Crear otra unidad"))!;
+    var u2id = unidad2["id"]!.GetValue<string>();
+    var producto = (await Request("POST", inv + "productos", new { codigo = "P-001", nombre = "Tornillo", unidadMedidaId = uid, bodegaPredeterminadaId = bid, tipoProducto = "Venta" }, 201, "Crear producto"))!;
+    var prid = producto["id"]!.GetValue<string>();
+    await Request("PATCH", inv + "unidades/" + uid + "/desactivar", null, 409, "Unidad asignada protegida");
+    await Request("PUT", inv + "productos/" + prid, new { codigo = "P-001", nombre = "Tornillo cambiado", unidadMedidaId = u2id, bodegaPredeterminadaId = bid, tipoProducto = "Venta" }, 409, "Unidad base inmutable");
+    var productoEditado = (await Request("PUT", inv + "productos/" + prid, new { codigo = "P-001", nombre = "Tornillo galvanizado", unidadMedidaId = uid, bodegaPredeterminadaId = bid, tipoProducto = "Venta" }, 200, "Editar producto"))!;
+    Check(JsonNode.DeepEquals(producto["createdAtUtc"], productoEditado["createdAtUtc"]) && productoEditado["updatedAtUtc"] is not null, "Auditoría de catálogo");
+    await Request("POST", inv + "productos", new { codigo = "P-002", nombre = "Sin unidad" }, 400, "Producto exige unidad");
+    await Request("POST", inv + "productos", new { codigo = "P-002", nombre = "Sin unidad", unidadMedidaId = Guid.Empty }, 400, "Unidad vacía");
+    await Request("POST", inv + "bodegas", new { codigo = "B-002", nombre = "Bodega", unidadMedidaId = uid }, 400, "Bodega no admite unidad");
+    await Request("POST", inv + "unidades", new { codigo = "A B", nombre = "Unidad" }, 400, "Código con espacios");
+    await Request("POST", inv + "unidades", new { codigo = "M", nombre = " " }, 400, "Nombre blanco");
+    await Request("POST", inv + "unidades", new { codigo = new string('X', 31), nombre = "Unidad" }, 400, "Código excesivo");
+    await Request("PATCH", inv + "unidades/" + u2id + "/desactivar", null, 200, "Desactivar unidad libre");
+    await Request("POST", inv + "productos", new { codigo = "P-002", nombre = "Inactivo", unidadMedidaId = u2id, bodegaPredeterminadaId = bid, tipoProducto = "Venta" }, 409, "Rechaza unidad inactiva");
+    await Request("PATCH", inv + "unidades/" + u2id + "/activar", null, 200, "Reactivar unidad");
+    await Request("PATCH", inv + "productos/" + prid + "/desactivar", null, 200, "Desactivar producto");
+    await Request("POST", inv + "productos", new { codigo = "p-001", nombre = "Duplicado inactivo", unidadMedidaId = uid, bodegaPredeterminadaId = bid, tipoProducto = "Venta" }, 409, "Inactivo conserva código");
+    var lista = await client.GetFromJsonAsync<JsonArray>(inv + "productos");
+    Check(lista!.Count == 1 && !lista[0]!["activo"]!.GetValue<bool>(), "Listado conserva producto inactivo");
+    await Request("PATCH", inv + "productos/" + prid + "/activar", null, 200, "Reactivar producto");
+    var otra = new Empresa { Nombre = "Segunda empresa pruebas" };
+    db.Empresas.Add(otra); await db.SaveChangesAsync();
+    var invOtra = $"/api/empresas/{otra.Id}/inventario/";
+    await Request("POST", invOtra + "productos", new { codigo = "P-001", nombre = "Cruce", unidadMedidaId = uid, bodegaPredeterminadaId = bid, tipoProducto = "Venta" }, 409, "No usa unidad de otra empresa");
+    await Request("PUT", invOtra + "productos/" + prid, new { codigo = "P-001", nombre = "Cruce", unidadMedidaId = uid, bodegaPredeterminadaId = bid, tipoProducto = "Venta" }, 404, "No edita producto de otra empresa");
+    await Request("PATCH", invOtra + "productos/" + prid + "/desactivar", null, 404, "No desactiva producto ajeno");
+    var otraLista = await client.GetFromJsonAsync<JsonArray>(invOtra + "productos");
+    Check(otraLista!.Count == 0, "No lista productos ajenos");
+    await Request("POST", invOtra + "unidades", new { codigo = "UND", nombre = "Unidad" }, 201, "Mismo código permitido en otra empresa");
+    var bodega2 = (await Request("POST", inv + "bodegas", new { codigo = "SEC", nombre = "Secundaria" }, 201, "Crear segunda bodega"))!;
+    var b2id = bodega2["id"]!.GetValue<string>();
+    await Request("POST", inv + "productos", new { codigo = "SIN-B", nombre = "Sin bodega", unidadMedidaId = uid, tipoProducto = "Venta" }, 400, "Exige bodega");
+    await Request("POST", inv + "productos", new { codigo = "SIN-T", nombre = "Sin tipo", unidadMedidaId = uid, bodegaPredeterminadaId = bid }, 400, "Exige clasificación");
+    await Request("POST", inv + "productos", new { codigo = "MAL-T", nombre = "Tipo inválido", unidadMedidaId = uid, bodegaPredeterminadaId = bid, tipoProducto = "Otro" }, 400, "Rechaza clasificación desconocida");
+    await Request("PATCH", inv + "bodegas/" + bid + "/desactivar", null, 409, "Protege bodega predeterminada");
+    await Request("PATCH", inv + "bodegas/" + b2id + "/desactivar", null, 200, "Desactiva bodega libre");
+    await Request("POST", inv + "productos", new { codigo = "B-INACTIVA", nombre = "Inválido", unidadMedidaId = uid, bodegaPredeterminadaId = b2id, tipoProducto = "Venta" }, 409, "Rechaza bodega inactiva");
+    await Request("PATCH", inv + "bodegas/" + b2id + "/activar", null, 200, "Reactiva bodega libre");
+    var bAjena = (await Request("POST", invOtra + "bodegas", new { codigo = "CENTRAL", nombre = "Bodega ajena" }, 201, "Crea bodega en otra empresa"))!;
+    await Request("POST", inv + "productos", new { codigo = "B-AJENA", nombre = "Inválido", unidadMedidaId = uid, bodegaPredeterminadaId = bAjena["id"]!.GetValue<string>(), tipoProducto = "Venta" }, 409, "Rechaza bodega ajena");
+    await Request("POST", inv + "productos", new { codigo = "NO-BODEGA", nombre = "Inválido", unidadMedidaId = uid, bodegaPredeterminadaId = uid, tipoProducto = "Venta" }, 409, "Una unidad no puede ser bodega");
+    foreach (var clasificacion in new[] { "ActivoFijo", "Produccion", "Venta" })
+        await Request("PUT", inv + "productos/" + prid, new { codigo = "P-001", nombre = "Tornillo", unidadMedidaId = uid, bodegaPredeterminadaId = b2id, tipoProducto = clasificacion }, 200, "Clasificación editable: " + clasificacion);
+    Check(await db.ArticulosBodegas.CountAsync(x => x.ArticuloId == Guid.Parse(prid)) == 2, "Cambio de bodega conserva ambas asignaciones sin duplicar artículo");
+    Check(await db.Articulos.CountAsync(x => x.EmpresaId == empresa.Id) == 1 && await db.Bodegas.CountAsync(x => x.EmpresaId == empresa.Id) == 2 && await db.UnidadesMedida.CountAsync(x => x.EmpresaId == empresa.Id) == 2, "Datos en tablas independientes; errores no insertan registros");
+    try
+    {
+        await migrator.MigrateAsync("20260918062126_AddSecurity");
+        throw new Exception("Reversión debió bloquear la pérdida de asignaciones.");
+    }
+    catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 51001)
+    { Console.WriteLine($"PASS {++passed}: Bloquea reversión destructiva de asignaciones/clasificación"); }
+    Check(await db.ArticulosBodegas.CountAsync(x => x.ArticuloId == Guid.Parse(prid)) == 2, "Reversión rechazada conserva asignaciones");
+    // La reversión puede haber retirado migraciones posteriores antes del bloqueo.
+    // Restaura el esquema actual antes de continuar las consultas de esta base de pruebas.
+    await migrator.MigrateAsync();
+    otra.Activa = false; await db.SaveChangesAsync();
+    await Request("POST", invOtra + "bodegas", new { codigo = "B", nombre = "Bodega" }, 409, "Empresa inactiva solo consulta");
+    var inactivaLista = await client.GetAsync(invOtra + "unidades");
+    Check(inactivaLista.IsSuccessStatusCode, "Consulta de empresa inactiva");
+    await Request("GET", inv + "desconocido", null, 404, "Catálogo inexistente");
+    await Request("GET", $"/api/empresas/{Guid.NewGuid()}/inventario/productos", null, 404, "Empresa inexistente");
+
     Console.WriteLine($"RESULTADO: {passed} comprobaciones correctas.");
 }
 finally

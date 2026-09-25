@@ -1,0 +1,29 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace SistemaContable.Api.DTOs.Inventario;
+
+public class CatalogoInventarioRequest
+{
+    [Required(ErrorMessage = "El código es obligatorio.")]
+    [StringLength(30, ErrorMessage = "El código admite hasta 30 caracteres.")]
+    [RegularExpression(@"^[a-zA-Z0-9][a-zA-Z0-9._-]*$", ErrorMessage = "Usa letras, números, punto, guion o guion bajo en el código, sin espacios.")]
+    public required string Codigo { get; set; }
+
+    [Required(ErrorMessage = "El nombre es obligatorio.")]
+    [StringLength(200, ErrorMessage = "El nombre admite hasta 200 caracteres.")]
+    public required string Nombre { get; set; }
+
+    public Guid? UnidadMedidaId { get; set; }
+    public Guid? BodegaPredeterminadaId { get; set; }
+    public string? TipoProducto { get; set; }
+    public bool? PermiteDecimales { get; set; }
+}
+
+public sealed record CatalogoInventarioResponse(Guid Id, Guid EmpresaId, string Tipo,
+    string Codigo, string Nombre, bool Activo,
+    Guid? UnidadMedidaId,
+    Guid? BodegaPredeterminadaId,
+    string? TipoProducto,
+    bool? PermiteDecimales,
+    DateTimeOffset CreatedAtUtc,
+    DateTimeOffset? UpdatedAtUtc);

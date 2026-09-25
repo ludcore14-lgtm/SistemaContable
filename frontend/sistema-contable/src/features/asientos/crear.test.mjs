@@ -30,3 +30,12 @@ test('Serializa el máximo decimal exacto como número JSON y escapa texto', () 
   const result = parseAsientos(json); assert.equal(result.detalles[0].debe, f.detalles[0].debe); assert.equal(result.concepto, f.concepto); assert.equal(result.numero, 5)
   assert.equal(result.detalles[0].id, undefined)
 })
+
+test('Exige dos líneas y evita pérdida de centavos al sumar', () => {
+  const f = form(); f.detalles = [f.detalles[0]]
+  assert.match(validar(f, periodos, cuentas), /dos líneas/)
+  f.detalles = [{ ...form().detalles[0], debe: '0.10' }, { ...form().detalles[0], id: '3', debe: '0.20' }, { ...form().detalles[1], haber: '0.30' }]
+  assert.equal(validar(f, periodos, cuentas), null)
+  f.detalles[2].haber = '0.31'
+  assert.match(validar(f, periodos, cuentas), /cuadrado/)
+})

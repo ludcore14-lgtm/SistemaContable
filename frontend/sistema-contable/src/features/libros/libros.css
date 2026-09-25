@@ -1,0 +1,14 @@
+.libros-page .libros-aviso { margin: 0 0 24px; background: #fffbeb; color: #854d0e; }
+.libros-filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-top: 24px; }
+.libros-filtros .libro-cuenta { grid-column: 1 / -1; }
+.libros-contexto { margin: 20px 0; }
+.libro-referencia { display: block; color: #475569; }
+.libros-page td { overflow-wrap: anywhere; }
+.libros-page tfoot { background: #f8fafc; font-weight: 700; }
+.libros-page tfoot th { padding: 16px 12px; }
+.libro-saldos { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 20px; }
+.libros-page .table-wrap:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+@media(max-width: 600px) {
+  .libros-filtros { grid-template-columns: minmax(0, 1fr); }
+  .libros-page table { min-width: 780px; }
+}

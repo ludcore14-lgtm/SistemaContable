@@ -73,6 +73,7 @@ function AsientosWorkspace({ empresaId, activa }: { empresaId: string; activa: b
     {creating && <NuevoAsiento empresaId={empresaId} onClose={() => setCreating(false)} onSaved={row => {
       setCreating(false); setRows(old => [row, ...old].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.numero - a.numero));
       setSelected(row.id); setSearch(''); setStatus('todos'); setDesde(''); setHasta(''); setSuccess(`Asiento #${row.numero} guardado correctamente.`)
+      setError(''); setAttempt(old => old + 1)
     }} />}
     <section className="empresa-list" aria-label="Listado de asientos">
       <div className="list-heading"><h2>Asientos de la empresa</h2><div className="actions"><button onClick={refresh} disabled={loading}>Actualizar</button><button className="primary-button" disabled={!activa || loading || Boolean(error)} onClick={() => { setSuccess(''); setCreating(true) }}>Nuevo asiento</button></div></div>

@@ -1,4 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
+using SistemaContable.Api.Data;
 using SistemaContable.Api.DTOs.Empresas;
 using SistemaContable.Api.Services.Empresas;
 
@@ -6,14 +9,22 @@ namespace SistemaContable.Api.Controllers;
 
 [ApiController]
 [Route("api/empresas")]
-public sealed class EmpresasController(IEmpresaService empresaService) : ControllerBase
+public sealed class EmpresasController(IEmpresaService empresaService, ApplicationDbContext db) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType<IReadOnlyCollection<EmpresaResponse>>(StatusCodes.Status200OK)]
-    public Task<IReadOnlyCollection<EmpresaResponse>> GetAll(
+    public async Task<IReadOnlyCollection<EmpresaResponse>> GetAll(
         [FromQuery] bool incluirInactivas,
-        CancellationToken cancellationToken) =>
-        empresaService.GetAllAsync(incluirInactivas, cancellationToken);
+        CancellationToken cancellationToken)
+    {
+        var all = await empresaService.GetAllAsync(incluirInactivas, cancellationToken);
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub"), out var userId)) return [];
+        if (!Guid.TryParse(User.FindFirstValue("empresaId"), out var empresaSesion)) return [];
+        all = all.Where(x => x.Id == empresaSesion).ToArray();
+        if (await db.Usuarios.AnyAsync(x => x.Id == userId && x.Activo && x.EsSuperUsuario, cancellationToken)) return all;
+        var ids = await db.UsuarioEmpresas.Where(x => x.UsuarioId == userId && x.Activo).Select(x => x.EmpresaId).ToArrayAsync(cancellationToken);
+        return all.Where(x => ids.Contains(x.Id) && x.Activa).ToArray();
+    }
 
     [HttpGet("{id:guid}")]
     [ProducesResponseType<EmpresaResponse>(StatusCodes.Status200OK)]

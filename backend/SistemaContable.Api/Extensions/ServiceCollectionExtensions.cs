@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SistemaContable.Api.Data;
 using SistemaContable.Api.Services.Empresas;
 using SistemaContable.Api.Services.Contabilidad;
+using SistemaContable.Api.Services.Seguridad;
 
 namespace SistemaContable.Api.Extensions;
 
@@ -29,6 +30,18 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICuentaContableService, CuentaContableService>();
         services.AddScoped<IPeriodoContableService, PeriodoContableService>();
         services.AddScoped<IAsientoContableService, AsientoContableService>();
+        services.AddScoped<SistemaContable.Api.Services.Inventario.CatalogoInventarioService>();
+        services.AddScoped<SistemaContable.Api.Services.Inventario.MovimientosInventarioService>();
+        services.AddScoped<SistemaContable.Api.Services.Inventario.AjustesInventarioService>();
+
+        services.AddScoped<IPasswordService, PasswordService>();
+        services.AddScoped<IJwtTokenService, JwtTokenService>();
+        services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<
+            IInicializacionSeguridadService,
+            InicializacionSeguridadService>();
+        services.AddScoped<IPermisoCatalogoService, PermisoCatalogoService>();
+        services.AddScoped<IRolService, RolService>();
 
         return services;
     }

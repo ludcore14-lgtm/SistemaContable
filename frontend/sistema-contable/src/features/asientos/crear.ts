@@ -18,6 +18,15 @@ export function leerImporte(value: string): bigint {
 export function balance(lineas: LineaForm[]) {
   return lineas.reduce((sum, row) => ({ debe: sum.debe + leerImporte(row.debe), haber: sum.haber + leerImporte(row.haber) }), { debe: 0n, haber: 0n })
 }
+export function validarLinea(row: LineaForm, disponibles: Cuenta[]): string | null {
+  if (!disponibles.some(c => c.id === row.cuentaContableId)) return 'Selecciona una cuenta activa de movimiento.'
+  if (row.descripcion.trim().length > 300) return 'La descripción admite 300 caracteres.'
+  try {
+    const debe = leerImporte(row.debe), haber = leerImporte(row.haber)
+    if ((debe > 0n) === (haber > 0n)) return 'Ingresa un importe en Debe o Haber, solo en uno.'
+  } catch (e) { return (e as Error).message }
+  return null
+}
 export function validar(form: AsientoForm, periodos: Periodo[], cuentas: Cuenta[]): string | null {
   const periodo = periodos.find(p => p.id === form.periodoContableId && !p.cerrado)
   if (!periodo) return 'Selecciona un período abierto.'
@@ -28,14 +37,10 @@ export function validar(form: AsientoForm, periodos: Periodo[], cuentas: Cuenta[
     if (value.trim().length > max) return `${name}: máximo ${max} caracteres.`
   }
   if (form.detalles.length < 2) return 'Agrega al menos dos líneas.'
-  const validas = new Set(cuentasMovimiento(cuentas).map(c => c.id))
+  const disponibles = cuentasMovimiento(cuentas)
   for (const [index, row] of form.detalles.entries()) {
-    if (!validas.has(row.cuentaContableId)) return `Línea ${index + 1}: selecciona una cuenta activa de movimiento.`
-    if (row.descripcion.trim().length > 300) return `Línea ${index + 1}: la descripción admite 300 caracteres.`
-    try {
-      const debe = leerImporte(row.debe), haber = leerImporte(row.haber)
-      if ((debe > 0n) === (haber > 0n)) return `Línea ${index + 1}: ingresa un importe en Debe o Haber, solo en uno.`
-    } catch (e) { return `Línea ${index + 1}: ${(e as Error).message}` }
+    const error = validarLinea(row, disponibles)
+    if (error) return `Línea ${index + 1}: ${error}`
   }
   const sum = balance(form.detalles)
   if (sum.debe !== sum.haber) return 'El asiento no está cuadrado. Revisa la diferencia entre Debe y Haber.'
