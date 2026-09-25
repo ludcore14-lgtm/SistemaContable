@@ -1,0 +1,91 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.IdentityModel.Tokens;
+using SistemaContable.Api.Configuration;
+using SistemaContable.Api.Controllers;
+using SistemaContable.Api.Data;
+using SistemaContable.Api.Extensions;
+using SistemaContable.Api.Models.Entities;
+using SistemaContable.Api.Services.Seguridad;
+
+var database = "SistemaContable_ProveedoresTests_" + Guid.NewGuid().ToString("N");
+var connection = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder { DataSource = Environment.GetEnvironmentVariable("SISTEMA_TEST_SQL_SERVER") ?? @"(localdb)\MSSQLLocalDB", InitialCatalog = database, IntegratedSecurity = true, TrustServerCertificate = true }.ConnectionString;
+var key = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(64));
+var password = Environment.GetEnvironmentVariable("SISTEMA_TEST_PASSWORD") ?? Guid.NewGuid().ToString("N") + "A!";
+var builder = WebApplication.CreateBuilder(args);
+builder.Logging.ClearProviders(); builder.WebHost.UseUrls(args.Contains("--preview") ? "http://127.0.0.1:5088" : "http://127.0.0.1:0");
+builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins("http://127.0.0.1:5181").AllowAnyHeader().AllowAnyMethod()));
+builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseSqlServer(connection));
+builder.Services.AddApplicationServices();
+
+builder.Services.AddSingleton<Microsoft.Extensions.Options.IOptions<JwtSettings>>(Microsoft.Extensions.Options.Options.Create(new JwtSettings { Key = key, Issuer = "tests", Audience = "tests", ExpirationMinutes = 10 }));
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o => o.TokenValidationParameters = new TokenValidationParameters { ValidateIssuer = true, ValidIssuer = "tests", ValidateAudience = true, ValidAudience = "tests", ValidateIssuerSigningKey = true, IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)), ValidateLifetime = true });
+builder.Services.AddAuthorization(o => o.AddPolicy("SuperUsuario", p => p.RequireAuthenticatedUser().RequireClaim("esSuperUsuario", "true")));
+builder.Services.AddScoped<AccesoAplicacionFilter>();
+builder.Services.AddControllers(o => o.Filters.AddService<AccesoAplicacionFilter>()).AddApplicationPart(typeof(AuthController).Assembly);
+await using var app = builder.Build(); app.UseMiddleware<SistemaContable.Api.Middleware.ExceptionHandlingMiddleware>(); app.UseCors(); app.UseAuthentication(); app.UseAuthorization(); app.MapControllers();
+await using var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlServer(connection).Options);
+int passed = 0;
+void Pass(bool result, string name) { if (!result) throw new Exception(name); Console.WriteLine($"PASS {++passed}: {name}"); }
+try
+{
+    await db.Database.MigrateAsync();
+    var empresa = new Empresa { Nombre = "Bodegas de prueba" }; var otra = new Empresa { Nombre = "Empresa ajena" };
+    var usuario = new Usuario { Nombre = "Administrador de prueba", NombreUsuario = "admin", PasswordHash = new PasswordService().HashPassword(password), EsSuperUsuario = true };
+    var normal = new Usuario { Nombre = "Operador", NombreUsuario = "oper", PasswordHash = new PasswordService().HashPassword(password) };
+    var unidad = new UnidadMedida { EmpresaId = empresa.Id, Codigo = "UND", Nombre = "Unidad" };
+    var central = new Bodega { EmpresaId = empresa.Id, Codigo = "C", Nombre = "Central" };
+    var tienda = new Bodega { EmpresaId = empresa.Id, Codigo = "T", Nombre = "Tienda" };
+    var vacia = new Bodega { EmpresaId = empresa.Id, Codigo = "V", Nombre = "VacÃ­a" };
+    var ajena = new Bodega { EmpresaId = otra.Id, Codigo = "A", Nombre = "Ajena" };
+    var articulo = new Articulo { EmpresaId = empresa.Id, Codigo = "P1", Nombre = "Producto de prueba", UnidadMedidaId = unidad.Id, BodegaPredeterminadaId = central.Id, TipoProducto = "Venta" };
+    var articulo2 = new Articulo { EmpresaId = empresa.Id, Codigo = "P2", Nombre = "Otro producto", UnidadMedidaId = unidad.Id, BodegaPredeterminadaId = central.Id, TipoProducto = "Venta" };
+    var link = new UsuarioEmpresa { UsuarioId = normal.Id, EmpresaId = empresa.Id, Activo = true };
+    var rol = new Rol { EmpresaId = empresa.Id, Nombre = "Operador", Activo = true };
+    db.AddRange(empresa, otra, usuario, normal, unidad, central, tienda, vacia, ajena, articulo, articulo2, link, rol);
+    db.ArticulosBodegas.Add(new ArticuloBodega { EmpresaId = empresa.Id, ArticuloId = articulo.Id, BodegaId = central.Id });
+    db.UsuarioEmpresaRoles.Add(new UsuarioEmpresaRol { UsuarioEmpresaId = link.Id, RolId = rol.Id });
+    await db.SaveChangesAsync(); await new PermisoCatalogoService(db).SincronizarAsync();
+    await app.StartAsync(); using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+    var root = $"/api/empresas/{empresa.Id}/inventario-movimientos";
+    async Task<JsonObject> Login(string nombre) => (await (await client.PostAsJsonAsync("/api/auth/login", new { nombreUsuario = nombre, password, empresaId = empresa.Id })).Content.ReadFromJsonAsync<JsonObject>())!;
+    async Task Status(HttpResponseMessage response, HttpStatusCode code, string name) => Pass(response.StatusCode == code, name + $" (HTTP {(int)response.StatusCode})");
+
+    var url=$"/api/empresas/{empresa.Id}/proveedores";
+    object Datos(string codigo="P1",string? nit="123-X",string moneda="USD",Guid? version=null,bool activo=true)=>new{codigo,nombre="Proveedor prueba",identificacion=nit,monedaPreferida=moneda,version,activo};
+    await Status(await client.GetAsync(url),HttpStatusCode.Unauthorized,"Consulta anónima rechazada");
+    var admin=(await Login("admin"))["token"]!.GetValue<string>();var oper=(await Login("oper"))["token"]!.GetValue<string>();
+    client.DefaultRequestHeaders.Authorization=new("Bearer",oper);
+    await Status(await client.GetAsync(url),HttpStatusCode.Forbidden,"Consulta sin permiso rechazada");
+    await Status(await client.PostAsJsonAsync(url,Datos()),HttpStatusCode.Forbidden,"Creación sin permiso rechazada");
+    client.DefaultRequestHeaders.Authorization=new("Bearer",admin);
+    var creado=await client.PostAsJsonAsync(url,Datos());await Status(creado,HttpStatusCode.Created,"Crear proveedor USD");
+    var row=(await creado.Content.ReadFromJsonAsync<JsonObject>())!;var id=row["id"]!.GetValue<Guid>();var v=row["version"]!.GetValue<Guid>();
+    Pass(row["creadoPor"]!.GetValue<string>()=="admin","Auditoría deriva del usuario autenticado");
+    await Status(await client.PostAsJsonAsync(url,Datos(" p1 ",null)),HttpStatusCode.Conflict,"Código normalizado duplicado rechazado");
+    await Status(await client.PostAsJsonAsync(url,Datos("P2")),HttpStatusCode.Conflict,"Identificación duplicada rechazada");
+    await Status(await client.PostAsJsonAsync(url,Datos("P2",null,"EUR")),HttpStatusCode.BadRequest,"Moneda inválida rechazada");
+    await Status(await client.PostAsJsonAsync(url,Datos(" ",null)),HttpStatusCode.BadRequest,"Código vacío rechazado");
+    await Status(await client.PutAsJsonAsync(url+"/"+id,Datos(version:Guid.NewGuid())),HttpStatusCode.Conflict,"Edición obsoleta rechazada");
+    await Status(await client.PutAsJsonAsync(url+"/"+id,Datos(version:v,activo:false)),HttpStatusCode.OK,"Desactivar conserva registro");
+    await Status(await client.PutAsJsonAsync(url+"/"+id,Datos(version:v)),HttpStatusCode.Conflict,"Versión anterior no sobrescribe");
+    Pass(await db.Proveedores.CountAsync()==1&&!await db.Proveedores.Where(x=>x.Id==id).Select(x=>x.Activo).SingleAsync(),"No crea duplicados ni elimina historial");
+    await Status(await client.GetAsync(url.Replace(empresa.Id.ToString(),otra.Id.ToString())),HttpStatusCode.Forbidden,"Superusuario respeta empresa de sesión");
+    foreach(var codigo in new[]{CatalogoPermisos.ProveedoresVer,CatalogoPermisos.ProveedoresCrear})db.RolPermisos.Add(new RolPermiso{RolId=rol.Id,PermisoId=(await db.Permisos.SingleAsync(x=>x.Codigo==codigo)).Id});await db.SaveChangesAsync();
+    client.DefaultRequestHeaders.Authorization=new("Bearer",oper);
+    await Status(await client.GetAsync(url),HttpStatusCode.OK,"Rol con permiso consulta");
+    await Status(await client.PostAsJsonAsync(url,Datos("P2",null,"GTQ")),HttpStatusCode.Created,"Rol autorizado crea GTQ");
+    await Status(await client.PutAsJsonAsync(url+"/"+id,Datos(version:v)),HttpStatusCode.Forbidden,"Crear no concede editar");
+    await db.Empresas.Where(x=>x.Id==empresa.Id).ExecuteUpdateAsync(x=>x.SetProperty(e=>e.Activa,false));
+    client.DefaultRequestHeaders.Authorization=new("Bearer",admin);
+    await Status(await client.PostAsJsonAsync(url,Datos("P3",null)),HttpStatusCode.Conflict,"Empresa inactiva bloquea escrituras");
+    Console.WriteLine($"COMPLETADO: {passed} comprobaciones de proveedores.");
+}
+finally { await app.StopAsync(); await db.Database.EnsureDeletedAsync(); }

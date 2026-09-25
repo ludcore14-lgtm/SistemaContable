@@ -2,6 +2,9 @@ namespace SistemaContable.Api.Services.Seguridad;
 
 public static class CatalogoPermisos
 {
+    public const string ProveedoresVer = "compras.proveedores.ver";
+    public const string ProveedoresCrear = "compras.proveedores.crear";
+    public const string ProveedoresEditar = "compras.proveedores.editar";
     public const string InventarioContabilidadVer = "inventario.contabilidad.ver";
     public const string InventarioContabilidadAdministrar = "inventario.contabilidad.administrar";
     public const string InventarioCostosCorregir = "inventario.costos.corregir";
@@ -92,6 +95,9 @@ public static class CatalogoPermisos
 
     public static IReadOnlyCollection<DefinicionPermiso> Todos { get; } =
 [
+    new(ProveedoresVer, "Ver proveedores", "Compras", "Consultar proveedores de la empresa."),
+    new(ProveedoresCrear, "Crear proveedores", "Compras", "Registrar proveedores de la empresa."),
+    new(ProveedoresEditar, "Editar proveedores", "Compras", "Modificar o desactivar proveedores de la empresa."),
     // CONTABILIDAD - PLAN DE CUENTAS
     new(
         CuentasVer,

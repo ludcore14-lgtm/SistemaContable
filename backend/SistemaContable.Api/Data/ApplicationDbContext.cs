@@ -6,6 +6,7 @@ namespace SistemaContable.Api.Data;
 public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
     : DbContext(options)
 {
+    public DbSet<Proveedor> Proveedores => Set<Proveedor>();
     public DbSet<IntegracionInventario> IntegracionesInventario => Set<IntegracionInventario>();
     public DbSet<AsientoInventario> AsientosInventario => Set<AsientoInventario>();
     public DbSet<CorreccionCostoInventario> CorreccionesCostosInventario => Set<CorreccionCostoInventario>();
@@ -31,6 +32,7 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.ConfigurarProveedores();
         modelBuilder.ConfigurarMovimientos();
         modelBuilder.ConfigurarValoracion();
         modelBuilder.ConfigurarCorreccionesCosto();

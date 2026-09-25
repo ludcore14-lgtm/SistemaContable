@@ -120,3 +120,11 @@ La activación exige existencias conciliadas con valoración, catálogo válido,
 Stock, costo y asiento se confirman juntos; cualquier error revierte todo. Los reintentos no duplican documentos. Se acumulan valores exactos antes de redondear a centavos para mantener conciliación, conservando un vínculo incluso cuando no corresponde un asiento por importe cero. Los asientos vinculados no admiten edición/anulación independiente y la cuenta de inventario integrada no admite movimientos manuales.
 
 Instalación del 25/09/2026: migraciones aplicadas; integración todavía sin activar, sin asiento de apertura real. Se conservaron los seis asientos anteriores y el valor de inventario GTQ 200245. Validación: 449 comprobaciones backend (incluidas 22 multimoneda y 31 integración), 31 pruebas frontend, compilación y lint aprobados. Suites nuevas: SistemaContable.AsientosMonedaTests y SistemaContable.IntegracionInventarioTests; utilizan bases desechables aisladas.
+
+## Proveedores
+
+Compras > Proveedores permite consultar, crear, editar y desactivar proveedores por empresa. Conserva código, nombre, identificación opcional, contacto, moneda preferida GTQ/USD y usuario de creación/última edición. La preferencia no restringe la moneda de futuras operaciones y la identificación no se valida ante SAT. No se eliminan proveedores desde la API.
+
+GET/POST /api/empresas/{empresaId}/proveedores y PUT /{id} requieren compras.proveedores.ver/crear/editar respectivamente. Super Usuario conserva bypass dentro de la empresa de sesión. Código e identificación son únicos por empresa; la versión de edición evita sobrescribir cambios concurrentes. No se asignan permisos automáticamente a roles.
+
+AddProveedores agrega solo el catálogo. Validación: 18 pruebas HTTP en base desechable, compilación backend/frontend y lint aprobados. La migración se aplicó el 25/09/2026 sin registrar proveedores reales ni alterar inventario/asientos. Revisión visual autenticada pendiente por sesión vencida. Facturas, impuestos y cuentas por pagar quedan pendientes de definir el tratamiento fiscal solicitado al usuario.
