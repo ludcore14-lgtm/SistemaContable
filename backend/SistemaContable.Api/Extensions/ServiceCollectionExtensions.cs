@@ -34,6 +34,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<SistemaContable.Api.Services.Inventario.MovimientosInventarioService>();
         services.AddScoped<SistemaContable.Api.Services.Inventario.AjustesInventarioService>();
         services.AddScoped<SistemaContable.Api.Services.Inventario.KardexInventarioService>();
+        services.AddScoped<SistemaContable.Api.Services.Inventario.ValoracionInventarioService>();
 
         services.AddScoped<IPasswordService, PasswordService>();
         services.AddScoped<IJwtTokenService, JwtTokenService>();

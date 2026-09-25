@@ -193,6 +193,53 @@ namespace SistemaContable.Api.Migrations
                     b.ToTable("Bodegas", (string)null);
                 });
 
+            modelBuilder.Entity("SistemaContable.Api.Models.Entities.CostoMovimientoInventario", b =>
+                {
+                    b.Property<Guid>("MovimientoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("CantidadFinal")
+                        .HasPrecision(28, 4)
+                        .HasColumnType("decimal(28,4)");
+
+                    b.Property<decimal>("CostoAplicado")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.Property<decimal?>("CostoDocumento")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<decimal?>("CostoEntrada")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<string>("MonedaDocumento")
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<decimal?>("TipoCambio")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<decimal>("ValorFinal")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.Property<decimal>("ValorMovimiento")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.Property<Guid>("ValoracionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("MovimientoId");
+
+                    b.HasIndex("ValoracionId");
+
+                    b.ToTable("CostosMovimientosInventario", (string)null);
+                });
+
             modelBuilder.Entity("SistemaContable.Api.Models.Entities.CuentaContable", b =>
                 {
                     b.Property<Guid>("Id")
@@ -730,6 +777,95 @@ namespace SistemaContable.Api.Migrations
                     b.ToTable("UsuarioEmpresaRoles", (string)null);
                 });
 
+            modelBuilder.Entity("SistemaContable.Api.Models.Entities.ValoracionInventario", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ArticuloId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("CantidadApertura")
+                        .HasPrecision(28, 4)
+                        .HasColumnType("decimal(28,4)");
+
+                    b.Property<decimal>("CantidadValorada")
+                        .HasPrecision(28, 4)
+                        .HasColumnType("decimal(28,4)");
+
+                    b.Property<decimal>("CostoApertura")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<decimal>("CostoDocumento")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Moneda")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<string>("MonedaDocumento")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Referencia")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("SolicitudId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("TipoCambio")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UsuarioNombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal>("ValorTotal")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.HasIndex("EmpresaId", "ArticuloId")
+                        .IsUnique();
+
+                    b.HasIndex("EmpresaId", "SolicitudId")
+                        .IsUnique();
+
+                    b.ToTable("ValoracionesInventario", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Valoracion_Saldos", "[CantidadValorada] >= 0 AND [ValorTotal] >= 0 AND [CostoApertura] >= 0");
+                        });
+                });
+
             modelBuilder.Entity("SistemaContable.Api.Models.Entities.Articulo", b =>
                 {
                     b.HasOne("SistemaContable.Api.Models.Entities.Empresa", null)
@@ -789,6 +925,21 @@ namespace SistemaContable.Api.Migrations
                     b.HasOne("SistemaContable.Api.Models.Entities.Empresa", null)
                         .WithMany()
                         .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SistemaContable.Api.Models.Entities.CostoMovimientoInventario", b =>
+                {
+                    b.HasOne("SistemaContable.Api.Models.Entities.MovimientoInventario", null)
+                        .WithOne()
+                        .HasForeignKey("SistemaContable.Api.Models.Entities.CostoMovimientoInventario", "MovimientoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaContable.Api.Models.Entities.ValoracionInventario", null)
+                        .WithMany()
+                        .HasForeignKey("ValoracionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -936,6 +1087,22 @@ namespace SistemaContable.Api.Migrations
                         .WithMany()
                         .HasForeignKey("UsuarioEmpresaId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SistemaContable.Api.Models.Entities.ValoracionInventario", b =>
+                {
+                    b.HasOne("SistemaContable.Api.Models.Entities.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaContable.Api.Models.Entities.Articulo", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaId", "ArticuloId")
+                        .HasPrincipalKey("EmpresaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 #pragma warning restore 612, 618

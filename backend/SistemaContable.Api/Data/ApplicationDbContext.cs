@@ -6,6 +6,8 @@ namespace SistemaContable.Api.Data;
 public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
     : DbContext(options)
 {
+    public DbSet<ValoracionInventario> ValoracionesInventario => Set<ValoracionInventario>();
+    public DbSet<CostoMovimientoInventario> CostosMovimientosInventario => Set<CostoMovimientoInventario>();
     public DbSet<MovimientoInventario> MovimientosInventario => Set<MovimientoInventario>();
     public DbSet<ExistenciaInventario> ExistenciasInventario => Set<ExistenciaInventario>();
     public DbSet<Empresa> Empresas => Set<Empresa>();
@@ -27,6 +29,7 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ConfigurarMovimientos();
+        modelBuilder.ConfigurarValoracion();
         ConfigurarMaestro<UnidadMedida>(modelBuilder, "UnidadesMedida");
         modelBuilder.Entity<UnidadMedida>(entity =>
         {

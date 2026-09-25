@@ -45,13 +45,14 @@ dotnet run --project backend/SistemaContable.SeguridadTests
 dotnet run --project backend/SistemaContable.MovimientosTests
 dotnet run --project backend/SistemaContable.AjustesTests
 dotnet run --project backend/SistemaContable.KardexTests
+dotnet run --project backend/SistemaContable.ValoracionTests
 cd frontend/sistema-contable
 npm test
 npm run build
 npm run lint
 ```
 
-Última validación: 107 comprobaciones de reglas, 67 de seguridad, 52 de movimientos, 44 de ajustes y 26 pruebas del frontend aprobadas. La suite de reglas prueba servicios y controladores sin el filtro de autorización; la suite de seguridad y las suites de movimientos y ajustes verifican la autorización HTTP.
+Última validación: 107 comprobaciones de reglas, 67 de seguridad, 52 de movimientos, 44 de ajustes, 32 de Kardex, 41 de valoración y 28 pruebas del frontend aprobadas. Compilación y lint del frontend aprobados. La suite de reglas prueba servicios y controladores sin el filtro de autorización; la suite de seguridad y las suites de movimientos y ajustes verifican la autorización HTTP.
 
 ## Kardex por artículo
 
@@ -60,3 +61,17 @@ La pantalla Kardex requiere `inventario.movimientos.ver` y consulta `GET /api/em
 Los días se interpretan en America/Guatemala (UTC-6), incluyendo el día final completo. Los movimientos se ordenan por fecha y número. El saldo inicial se deriva de movimientos anteriores; los acumulados no se reinician al cambiar de página. En todas las bodegas, un traslado aparece como entrada y salida iguales, con efecto neto cero. Los ajustes conservan su identificación y auditoría.
 
 El saldo del período y la existencia actual se muestran separados. La conciliación compara todo el historial, incluidos movimientos posteriores, contra las existencias actuales; cualquier saldo heredado sin movimiento genera una diferencia visible. Esta consulta no corrige ni modifica datos. El cálculo recorre el historial completo del artículo seleccionado para detectar diferencias; la respuesta se pagina a 50 filas.
+
+## Costos y valoración
+
+Promedio ponderado móvil por artículo y empresa, compartido por todas sus bodegas. La moneda base es GTQ. Las aperturas y entradas admiten costo documentado en GTQ o USD; para USD se ingresa el tipo de cambio expresado en quetzales por un dólar. Se conservan moneda, costo original y tipo de cambio de cada operación. El costo convertido se redondea a 6 decimales y los valores se conservan a 8 decimales.
+
+La pantalla Costos y valoración utiliza `inventario.valoracion.ver` para consultar y `inventario.valoracion.crear` para registrar la apertura. Super Usuario mantiene su bypass; los demás roles requieren asignación explícita. Los costos no se incluyen en los historiales generales de movimientos o ajustes.
+
+La apertura requiere costo documentado, motivo, confirmación y coincidencia con la existencia actual. No modifica cantidades ni permite una segunda apertura del mismo artículo. TECLADO permanece pendiente de apertura: sus existencias son 2 en BODEGA GENERAL y 5 en BODEGA INFORMATICA, total 7; no se ha supuesto un costo.
+
+Después de la apertura, las entradas y ajustes positivos requieren costo y recalculan el promedio. Las salidas y ajustes negativos consumen el promedio vigente. Los traslados y correcciones entre bodegas mantienen el valor total. La salida de toda la existencia consume el valor restante para evitar residuos. Los cambios de stock y costo se guardan en la misma transacción, con bloqueo e idempotencia; una discrepancia entre cantidad valorada y existencia impide registrar nuevos movimientos valorados.
+
+Endpoints: `GET /api/empresas/{empresaId}/inventario-valoracion/opciones`, `GET /api/empresas/{empresaId}/inventario-valoracion?articuloId=...&pagina=1` y `POST /api/empresas/{empresaId}/inventario-valoracion/apertura`. El historial de costos tiene páginas de 50 registros e incluye usuario y referencia. La migración `AddValoracionInventario` crea tablas nuevas; su reversión se bloquea si existen registros para proteger la auditoría.
+
+Este alcance cubre conversión de costos de inventario a GTQ. No implementa contabilidad general en dos monedas, diferencias cambiarias ni asientos automáticos.

@@ -6,7 +6,7 @@ using SistemaContable.Api.Models.Entities;
 
 namespace SistemaContable.Api.Services.Inventario;
 
-public sealed class AjustesInventarioService(ApplicationDbContext db)
+public sealed class AjustesInventarioService(ApplicationDbContext db, ValoracionInventarioService valoracion)
 {
     private const decimal Maximo = 999999999.9999m;
 
@@ -84,6 +84,7 @@ public sealed class AjustesInventarioService(ApplicationDbContext db)
                     "Esta solicitud ya se utilizó con otros datos. Recarga el formulario.");
             }
 
+            await valoracion.ValidarReintentoAsync(previo.Id, input.Costo, ct);
             await tx.CommitAsync(ct);
             return previo;
         }
@@ -238,6 +239,7 @@ public sealed class AjustesInventarioService(ApplicationDbContext db)
             UsuarioNombre = usuario.NombreUsuario
         };
 
+        await valoracion.AplicarAsync(movimiento, input.Costo, ct);
         db.MovimientosInventario.Add(movimiento);
 
         await db.SaveChangesAsync(ct);
@@ -504,6 +506,7 @@ public async Task<MovimientoInventario> CorreccionEntreBodegasAsync(
         UsuarioNombre = usuario.NombreUsuario
     };
 
+    await valoracion.AplicarAsync(movimiento, null, ct);
     db.MovimientosInventario.Add(movimiento);
 
     await db.SaveChangesAsync(ct);

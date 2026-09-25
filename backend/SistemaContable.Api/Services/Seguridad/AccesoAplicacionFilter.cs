@@ -37,6 +37,7 @@ public sealed class AccesoAplicacionFilter(ApplicationDbContext db) : IAsyncAuth
             "CuentasContables" => method switch { "GET" => CatalogoPermisos.CuentasVer, "POST" => CatalogoPermisos.CuentasCrear, "PUT" => CatalogoPermisos.CuentasEditar, "DELETE" => CatalogoPermisos.CuentasEliminar, _ => null },
             "PeriodosContables" => method == "GET" ? CatalogoPermisos.PeriodosVer : CatalogoPermisos.PeriodosAdministrar,
             "AsientosContables" => method switch { "GET" => CatalogoPermisos.AsientosVer, "POST" => CatalogoPermisos.AsientosCrear, "PUT" => CatalogoPermisos.AsientosEditar, "PATCH" when action == "Anular" => CatalogoPermisos.AsientosAnular, _ => null },
+            "ValoracionInventario" => method switch { "GET" => CatalogoPermisos.InventarioValoracionVer, "POST" => CatalogoPermisos.InventarioValoracionCrear, _ => null },
             "MovimientosInventario" => method switch { "GET" => CatalogoPermisos.InventarioMovimientosVer, "POST" => CatalogoPermisos.InventarioMovimientosCrear, _ => null },
             "AjustesInventario" => method switch { "GET" => CatalogoPermisos.InventarioAjustesVer, "POST" => CatalogoPermisos.InventarioAjustesCrear, _ => null},
             "Inventario" => method switch { "GET" => CatalogoPermisos.InventarioCatalogoVer, "POST" => CatalogoPermisos.InventarioCatalogoCrear, "PUT" => CatalogoPermisos.InventarioCatalogoEditar, "PATCH" when action == "Activar" => CatalogoPermisos.InventarioCatalogoEditar, "PATCH" when action == "Desactivar" => CatalogoPermisos.InventarioCatalogoEliminar, _ => null },

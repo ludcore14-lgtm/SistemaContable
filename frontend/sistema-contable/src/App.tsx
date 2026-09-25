@@ -3,6 +3,7 @@ import EmpresasPage from './features/empresas/EmpresasPage'
 import CuentasPage from './features/cuentas/CuentasPage'
 import AsientosPage from './features/asientos/AsientosPage'
 import LibrosPage from './features/libros/LibrosPage'
+import ValoracionPage from './features/inventario/ValoracionPage'
 import KardexPage from './features/inventario/KardexPage'
 import MovimientosPage from './features/inventario/MovimientosPage'
 import InventarioPage from './features/inventario/InventarioPage'
@@ -40,6 +41,7 @@ export default function App() {
     { id: 'asientos', label: 'Asientos', visible: puede('contabilidad.asientos.ver') },
     { id: 'libros', label: 'Libros contables', visible: puede('contabilidad.asientos.ver') && puede('contabilidad.cuentas.ver') },
     { id: 'movimientos', label: 'Movimientos de bodega', visible: puede('inventario.movimientos.ver') },
+    { id: 'valoracion', label: 'Costos y valoración', visible: puede('inventario.valoracion.ver') },
     { id: 'kardex', label: 'Kardex por artículo', visible: puede('inventario.movimientos.ver') },
     { id: 'ajustes', label: 'Ajustes de inventario', visible: puede('inventario.ajustes.ver') },
     { id: 'inventario', label: 'Catálogos', visible: puede('inventario.catalogo.ver') },
@@ -49,10 +51,10 @@ export default function App() {
   const active = available.some(x => x.id === page) ? page : available[0]?.id
   return <div className={`application-layout ${menuAbierto ? '' : 'menu-closed'}`}>
     {menuAbierto && <MenuLateral opciones={available} activa={active} navegar={setPage} usuario={sesion.nombreUsuario} salir={() => guardarSesion(null)} />}
-    <div className="application-content"><header className="application-header"><button aria-label={menuAbierto ? 'Ocultar menú' : 'Mostrar menú'} aria-expanded={menuAbierto} onClick={() => setMenuAbierto(v => !v)}>☰ Menú</button><p>{active === 'inicio' ? 'SistemaContable' : active === 'usuarios' || active === 'roles' || active === 'empresas' ? 'Administración' : (active === 'inventario' || active === 'movimientos' || active === 'ajustes' || active === 'kardex') ? 'Inventarios' : 'Contabilidad'} <span aria-hidden="true">/</span> <strong>{available.find(x => x.id === active)?.label ?? 'Inicio'}</strong></p></header>
+    <div className="application-content"><header className="application-header"><button aria-label={menuAbierto ? 'Ocultar menú' : 'Mostrar menú'} aria-expanded={menuAbierto} onClick={() => setMenuAbierto(v => !v)}>☰ Menú</button><p>{active === 'inicio' ? 'SistemaContable' : active === 'usuarios' || active === 'roles' || active === 'empresas' ? 'Administración' : (active === 'inventario' || active === 'movimientos' || active === 'ajustes' || active === 'kardex' || active === 'valoracion') ? 'Inventarios' : 'Contabilidad'} <span aria-hidden="true">/</span> <strong>{available.find(x => x.id === active)?.label ?? 'Inicio'}</strong></p></header>
     <div className="session-company"><span>Empresa activa</span><strong>{sesion.empresas.find(x => x.id === sesion.empresaId)?.nombre ?? 'Sin empresa seleccionada'}</strong><small>Para cambiar de empresa, cierra sesión e ingresa nuevamente.</small></div>
     <div key={`${sesion.usuarioId}-${sesion.empresaId ?? ''}`}>
-      {active === 'inicio' ? <main className="app-shell welcome-screen"><h1>Bienvenido, {sesion.nombre}</h1></main> : active === 'usuarios' || active === 'roles' ? <AdministracionPage key={active} vista={active} /> : active === 'empresas' ? <EmpresasPage /> : !sesion.empresaId ? <main className="app-shell"><h1>Bienvenido, {sesion.nombre}</h1><p>{sesion.empresas.length ? 'Selecciona una empresa para trabajar.' : 'Todavía no tienes empresas asignadas. Contacta al SuperUsuario.'}</p></main> : active === 'asientos' ? <AsientosPage /> : active === 'libros' ? <LibrosPage /> : active === 'kardex' ? <KardexPage /> : active === 'ajustes' ? <MovimientosPage key="ajustes" ajustes /> : active === 'movimientos' ? <MovimientosPage key="movimientos" /> : active === 'inventario' ? <InventarioPage /> : active === 'cuentas' ? <CuentasPage /> : <main className="app-shell"><p>No tienes permisos de consulta asignados para esta empresa.</p></main>}
+      {active === 'inicio' ? <main className="app-shell welcome-screen"><h1>Bienvenido, {sesion.nombre}</h1></main> : active === 'usuarios' || active === 'roles' ? <AdministracionPage key={active} vista={active} /> : active === 'empresas' ? <EmpresasPage /> : !sesion.empresaId ? <main className="app-shell"><h1>Bienvenido, {sesion.nombre}</h1><p>{sesion.empresas.length ? 'Selecciona una empresa para trabajar.' : 'Todavía no tienes empresas asignadas. Contacta al SuperUsuario.'}</p></main> : active === 'asientos' ? <AsientosPage /> : active === 'libros' ? <LibrosPage /> : active === 'valoracion' ? <ValoracionPage /> : active === 'kardex' ? <KardexPage /> : active === 'ajustes' ? <MovimientosPage key="ajustes" ajustes /> : active === 'movimientos' ? <MovimientosPage key="movimientos" /> : active === 'inventario' ? <InventarioPage /> : active === 'cuentas' ? <CuentasPage /> : <main className="app-shell"><p>No tienes permisos de consulta asignados para esta empresa.</p></main>}
     </div>
     </div>
   </div>

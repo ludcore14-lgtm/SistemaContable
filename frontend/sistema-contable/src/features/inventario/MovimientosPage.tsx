@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
+import CostoFields from './CostoFields'
+import { costoInicial, costoJson } from './costo'
 import AjusteForm from './AjusteForm'
 import { request } from '../../api/client'
 import { obtenerSesion, puede } from '../../api/sesion'
 
 type Bodega = { id: string; codigo: string; nombre: string; activo: boolean }
-type Articulo = Bodega & { unidad: string; tipoProducto: string | null ; bodegaPredeterminadaId: string | null ; permiteDecimales: boolean}
+type Articulo = Bodega & { unidad: string; tipoProducto: string | null ; bodegaPredeterminadaId: string | null ; permiteDecimales: boolean; valoracionActiva: boolean}
 export type Opciones = { articulos: Articulo[]; bodegas: Bodega[] }
 export type Existencia = { articuloId: string; codigo: string; articulo: string; bodegaId: string; bodega: string; unidad: string; cantidad: number }
 type Movimiento = { id: string; numero: number; fecha: string; tipo: string; esAjuste: boolean; articulo: string; codigo: string; unidad: string; origen: string | null; destino: string | null; cantidad: number; saldoOrigen: number | null; saldoDestino: number | null; motivo: string; referencia: string; usuario: string }
@@ -63,6 +65,7 @@ export default function MovimientosPage({ ajustes = false }: { ajustes?: boolean
 }
 
 function MovimientoForm({ base, opciones, existencias, deshabilitado, registrado }: { base: string; opciones: Opciones; existencias: Existencia[]; deshabilitado: boolean; registrado: () => void }) {
+  const [costo, setCosto] = useState(costoInicial)
   const [tipo, setTipo] = useState('Entrada'); const [articuloId, setArticuloId] = useState('')
   const [origen, setOrigen] = useState(''); const [destino, setDestino] = useState('')
   const [cantidad, setCantidad] = useState(''); const [motivo, setMotivo] = useState(''); const [referencia, setReferencia] = useState('')
@@ -76,18 +79,19 @@ function MovimientoForm({ base, opciones, existencias, deshabilitado, registrado
     if (tipo === 'Traslado' && origen === destino) { setError('El origen y el destino deben ser bodegas diferentes.'); return }
     setBusy(true)
     try {
-      const result = await request<{ numero: number }>(base, { method: 'POST', body: JSON.stringify({ solicitudId, tipo, articuloId, bodegaOrigenId: tipo === 'Entrada' ? null : origen, bodegaDestinoId: tipo === 'Salida' ? null : destino, cantidad: Number(cantidad), motivo: motivo.trim(), referencia: referencia.trim() }) })
-      setSuccess(`Movimiento #${result.numero} registrado. Las existencias fueron actualizadas.`); setCantidad(''); setMotivo(''); setReferencia(''); setSolicitudId(crypto.randomUUID()); registrado()
+      const result = await request<{ numero: number }>(base, { method: 'POST', body: JSON.stringify({ costo: tipo === "Entrada" && articulo?.valoracionActiva ? costoJson(costo) : null, solicitudId, tipo, articuloId, bodegaOrigenId: tipo === 'Entrada' ? null : origen, bodegaDestinoId: tipo === 'Salida' ? null : destino, cantidad: Number(cantidad), motivo: motivo.trim(), referencia: referencia.trim() }) })
+      setSuccess(`Movimiento #${result.numero} registrado. Las existencias fueron actualizadas.`); setCantidad(''); setCosto(costoInicial); setMotivo(''); setReferencia(''); setSolicitudId(crypto.randomUUID()); registrado()
     } catch (e) { setError(mensaje(e)) } finally { setBusy(false) }
   }}>
     <h2>Registrar movimiento</h2><p className="form-help">Un artículo por movimiento. Las cantidades se confirman al registrar.</p>
     <fieldset disabled={busy || deshabilitado}>
       <label>Operación<select value={tipo} onChange={e => { setTipo(e.target.value); setError(''); setSuccess('') }}><option>Entrada</option><option>Salida</option><option>Traslado</option></select></label>
-      <label>Artículo<select required value={articuloId} onChange={e => { setArticuloId(e.target.value); setCantidad(''); setError(''); setSuccess(''); const b = opciones.articulos.find(x => x.id === e.target.value) ?.bodegaPredeterminadaId ?? ''; setOrigen(b); setDestino(tipo === 'Entrada' ? b : ''); }} > <option value="">Selecciona un artículo</option> {opciones.articulos .filter(x => x.activo && x.tipoProducto) .map(x => ( <option key={x.id} value={x.id}> {x.codigo} · {x.nombre} </option> ))}</select></label>
+      <label>Artículo<select required value={articuloId} onChange={e => { setArticuloId(e.target.value); setCosto(costoInicial); setCantidad(''); setError(''); setSuccess(''); const b = opciones.articulos.find(x => x.id === e.target.value) ?.bodegaPredeterminadaId ?? ''; setOrigen(b); setDestino(tipo === 'Entrada' ? b : ''); }} > <option value="">Selecciona un artículo</option> {opciones.articulos .filter(x => x.activo && x.tipoProducto) .map(x => ( <option key={x.id} value={x.id}> {x.codigo} · {x.nombre} </option> ))}</select></label>
       {tipo !== 'Entrada' && <label>Bodega de origen<select required value={origen} onChange={e => setOrigen(e.target.value)}><option value="">Selecciona una bodega</option>{opciones.bodegas.filter(x => x.activo).map(x => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select></label>}
       {tipo !== 'Salida' && <label>Bodega de destino<select required value={destino} onChange={e => setDestino(e.target.value)}><option value="">Selecciona una bodega</option>{opciones.bodegas.filter(x => x.activo && (tipo !== 'Traslado' || x.id !== origen)).map(x => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select></label>}
       {tipo !== 'Entrada' && articuloId && origen && <p className="stock-hint">Disponible en origen: <strong>{cantidadTexto(saldo)} {articulo?.unidad}</strong></p>}
       <label>Cantidad {articulo && `(${articulo.unidad})`} <input required type="number" min={articulo?.permiteDecimales ? '0.0001' : '1'} max="999999999.9999" step={articulo?.permiteDecimales ? '0.0001' : '1'} value={cantidad}onChange={e => { setCantidad(e.target.value); setError(''); }}/> {articulo && ( <small>  {articulo.permiteDecimales ? 'Esta unidad permite cantidades con un máximo de 4 decimales.'  : 'Esta unidad solo permite cantidades enteras.'}  </small> )}</label>
+      {tipo === "Entrada" && articulo?.valoracionActiva && <CostoFields value={costo} onChange={setCosto} />}
       <label>Motivo<textarea required maxLength={300} rows={3} placeholder="Ej. Carga inicial, ajuste por conteo o traslado a tienda" value={motivo} onChange={e => setMotivo(e.target.value)} /></label>
       <label>Referencia (opcional)<input maxLength={100} placeholder="Documento o movimiento relacionado" value={referencia} onChange={e => setReferencia(e.target.value)} /></label>
       <p className="form-help">El movimiento confirmado se conserva en el historial. Para corregirlo, registra un movimiento compensatorio e indica la referencia.</p>

@@ -1,0 +1,12 @@
+const campos = new Set(['costoApertura', 'valorTotal', 'costoPromedio', 'costoAplicado', 'valorMovimiento', 'valorFinal', 'costoDocumento', 'tipoCambio'])
+export function parseValoracion<T>(text: string): T {
+  return JSON.parse(text.replace(/("(?:\\.|[^"\\])*")(\s*:\s*)(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|"(?:\\.|[^"\\])*"/g,
+    (match, key: string | undefined, colon: string, value: string) => key && campos.has(JSON.parse(key)) ? `${key}${colon}"${value}"` : match)) as T
+}
+export function textoValor(value: number | string, digits = 6): string {
+  if (typeof value === 'number') return value.toLocaleString('es-GT', { minimumFractionDigits: 2, maximumFractionDigits: digits })
+  const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(value)
+  if (!m) throw new Error('Importe recibido con formato inválido.')
+  const fraction = (m[3] ?? '').replace(/0+$/, '').padEnd(2, '0')
+  return `${m[1]}${BigInt(m[2]).toLocaleString('es-GT')}.${fraction}`
+}

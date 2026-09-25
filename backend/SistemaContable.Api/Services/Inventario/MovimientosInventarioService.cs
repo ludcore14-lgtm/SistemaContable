@@ -6,7 +6,7 @@ using SistemaContable.Api.Models.Entities;
 
 namespace SistemaContable.Api.Services.Inventario;
 
-public sealed class MovimientosInventarioService(ApplicationDbContext db)
+public sealed class MovimientosInventarioService(ApplicationDbContext db, ValoracionInventarioService valoracion)
 {
     private const decimal Maximo = 999999999.9999m;
 
@@ -15,7 +15,7 @@ public sealed class MovimientosInventarioService(ApplicationDbContext db)
         articulos = await (from a in db.Articulos.AsNoTracking()
             join u in db.UnidadesMedida on a.UnidadMedidaId equals u.Id
             where a.EmpresaId == empresaId orderby a.Codigo
-            select new{a.Id, a.Codigo,a.Nombre,a.Activo,a.BodegaPredeterminadaId,a.TipoProducto,unidad = u.Nombre,permiteDecimales = u.PermiteDecimales}).ToListAsync(ct),
+            select new{a.Id, a.Codigo,a.Nombre,a.Activo,a.BodegaPredeterminadaId,a.TipoProducto,unidad = u.Nombre,permiteDecimales = u.PermiteDecimales, valoracionActiva = db.ValoracionesInventario.Any(v => v.EmpresaId == empresaId && v.ArticuloId == a.Id)}).ToListAsync(ct),
         bodegas = await db.Bodegas.AsNoTracking().Where(x => x.EmpresaId == empresaId).OrderBy(x => x.Codigo)
             .Select(x => new { x.Id, x.Codigo, x.Nombre, x.Activo }).ToListAsync(ct)
     };
@@ -75,6 +75,7 @@ public sealed class MovimientosInventarioService(ApplicationDbContext db)
             if (previo.EsAjuste || previo.UsuarioId != usuarioId || previo.Tipo != input.Tipo || previo.ArticuloId != input.ArticuloId || previo.BodegaOrigenId != input.BodegaOrigenId ||
                 previo.BodegaDestinoId != input.BodegaDestinoId || previo.Cantidad != input.Cantidad || previo.Motivo != input.Motivo.Trim() || previo.Referencia != (input.Referencia?.Trim() ?? ""))
                 throw new InvalidOperationException("Esta solicitud ya se utilizÃ³ con otros datos. Recarga el formulario.");
+            await valoracion.ValidarReintentoAsync(previo.Id, input.Costo, ct);
             await tx.CommitAsync(ct);
             return previo;
         }
@@ -116,6 +117,7 @@ public sealed class MovimientosInventarioService(ApplicationDbContext db)
             SaldoOrigen = origen?.Cantidad, SaldoDestino = destino?.Cantidad, Motivo = input.Motivo.Trim(), Referencia = input.Referencia?.Trim() ?? "",
             UsuarioId = usuarioId, UsuarioNombre = usuario.NombreUsuario
         };
+        await valoracion.AplicarAsync(movimiento, input.Costo, ct);
         db.MovimientosInventario.Add(movimiento);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);

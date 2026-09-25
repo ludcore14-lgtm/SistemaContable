@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "test": "node --test src/features/inventario/validar.test.mjs src/features/libros/calculos.test.mjs src/api/errores.test.mjs src/features/cuentas/tree.test.mjs src/features/asientos/importes.test.mjs src/features/asientos/crear.test.mjs",
+    "test": "node --test src/features/inventario/importesValoracion.test.mjs src/features/inventario/validar.test.mjs src/features/libros/calculos.test.mjs src/api/errores.test.mjs src/features/cuentas/tree.test.mjs src/features/asientos/importes.test.mjs src/features/asientos/crear.test.mjs",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview"
