@@ -38,6 +38,7 @@ public sealed class AccesoAplicacionFilter(ApplicationDbContext db) : IAsyncAuth
             "PeriodosContables" => method == "GET" ? CatalogoPermisos.PeriodosVer : CatalogoPermisos.PeriodosAdministrar,
             "AsientosContables" => method switch { "GET" => CatalogoPermisos.AsientosVer, "POST" => CatalogoPermisos.AsientosCrear, "PUT" => CatalogoPermisos.AsientosEditar, "PATCH" when action == "Anular" => CatalogoPermisos.AsientosAnular, _ => null },
             "CorreccionesCostoInventario" => method switch { "GET" => CatalogoPermisos.InventarioValoracionVer, "POST" => CatalogoPermisos.InventarioCostosCorregir, _ => null },
+            "ContabilidadInventario" => method switch { "GET" => CatalogoPermisos.InventarioContabilidadVer, "POST" => CatalogoPermisos.InventarioContabilidadAdministrar, _ => null },
             "ValoracionInventario" => method switch { "GET" => CatalogoPermisos.InventarioValoracionVer, "POST" => CatalogoPermisos.InventarioValoracionCrear, _ => null },
             "MovimientosInventario" => method switch { "GET" => CatalogoPermisos.InventarioMovimientosVer, "POST" => CatalogoPermisos.InventarioMovimientosCrear, _ => null },
             "AjustesInventario" => method switch { "GET" => CatalogoPermisos.InventarioAjustesVer, "POST" => CatalogoPermisos.InventarioAjustesCrear, _ => null},
@@ -46,6 +47,7 @@ public sealed class AccesoAplicacionFilter(ApplicationDbContext db) : IAsyncAuth
         };
         var permisos = controller == "TipoCambioInventario" && method == "GET"
             ? new[] { CatalogoPermisos.InventarioCostosCorregir, CatalogoPermisos.InventarioValoracionVer, CatalogoPermisos.InventarioValoracionCrear, CatalogoPermisos.InventarioMovimientosCrear, CatalogoPermisos.InventarioAjustesCrear }
+            : controller == "TipoCambioContable" && method == "GET" ? new[] { CatalogoPermisos.AsientosVer, CatalogoPermisos.AsientosCrear, CatalogoPermisos.AsientosEditar }
             : permission == null ? Array.Empty<string>() : new[] { permission };
         var allowed = permisos.Length > 0 && await (
             from ur in db.UsuarioEmpresaRoles join r in db.Roles on ur.RolId equals r.Id

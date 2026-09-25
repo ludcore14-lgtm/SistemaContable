@@ -1,7 +1,7 @@
 import { centavos } from './importes.ts'
 
 export type LineaForm = { id: string; cuentaContableId: string; descripcion: string; debe: string; haber: string }
-export type AsientoForm = { periodoContableId: string; fecha: string; numero: string; concepto: string; tipoDocumento: string; documentoReferencia: string; createdBy: string; detalles: LineaForm[] }
+export type AsientoForm = { moneda?: string; tipoCambio?: string; fuenteTipoCambio?: string; fechaTipoCambio?: string; periodoContableId: string; fecha: string; numero: string; concepto: string; tipoDocumento: string; documentoReferencia: string; createdBy: string; detalles: LineaForm[] }
 export type Periodo = { id: string; anio: number; mes: number; fechaInicio: string; fechaFin: string; cerrado: boolean }
 type Cuenta = { id: string; cuentaPadreId: string | null; activa: boolean }
 export function cuentasMovimiento<T extends Cuenta>(cuentas: T[]): T[] {
@@ -44,6 +44,7 @@ export function validar(form: AsientoForm, periodos: Periodo[], cuentas: Cuenta[
   }
   const sum = balance(form.detalles)
   if (sum.debe !== sum.haber) return 'El asiento no está cuadrado. Revisa la diferencia entre Debe y Haber.'
+  try { conversionGTQ(form) } catch(e) { return (e as Error).message }
   return null
 }
 function decimal(value: string) {
@@ -58,4 +59,21 @@ export function serializar(form: AsientoForm): string {
     return `${text.slice(0, -1)},"debe":${decimal(row.debe)},"haber":${decimal(row.haber)}}`
   })
   return `${JSON.stringify({ ...head, numero: Number(numero) }).slice(0, -1)},"detalles":[${lines.join(',')}]}`
+}
+
+export function conversionGTQ(form: AsientoForm) {
+  const moneda = form.moneda ?? 'GTQ'
+  const tasaTexto = form.tipoCambio ?? '1'
+  if (!['GTQ', 'USD'].includes(moneda) || !/^\d+(?:\.\d{1,6})?$/.test(tasaTexto)) throw new Error('Indica moneda y tipo de cambio válidos, con hasta seis decimales.')
+  const [entero, fraccion = ''] = tasaTexto.split('.')
+  const tasa = BigInt(entero) * 1000000n + BigInt(fraccion.padEnd(6, '0'))
+  if (tasa <= 0n || tasa > 9999999999n || moneda === 'GTQ' && tasa !== 1000000n) throw new Error('La tasa debe ser positiva. Para GTQ debe ser 1.')
+  if (moneda === 'USD' && (!(form.fuenteTipoCambio ?? '').trim() || (form.fuenteTipoCambio ?? '').trim().length > 100 || form.fechaTipoCambio !== form.fecha)) throw new Error('Indica fuente y fecha de la tasa correspondiente al asiento.')
+  const convertir = (valor: string) => (leerImporte(valor) * tasa + 500000n) / 1000000n
+  const lineas = form.detalles.map(d => ({ debe: convertir(d.debe), haber: convertir(d.haber) }))
+  if (lineas.some(d => d.debe > 999999999999999999n || d.haber > 999999999999999999n)) throw new Error('La conversión a GTQ supera el máximo permitido.')
+  if (lineas.some(d => d.debe === 0n && d.haber === 0n)) throw new Error('Una línea se convierte en cero quetzales. Revisa los importes.')
+  const total = lineas.reduce((a,d) => ({ debe: a.debe + d.debe, haber: a.haber + d.haber }), { debe: 0n, haber: 0n })
+  if (total.debe !== total.haber) throw new Error('La conversión por línea deja una diferencia de redondeo en GTQ. Agrupa líneas de la misma cuenta o registra la diferencia explícitamente en un asiento GTQ documentado.')
+  return total
 }

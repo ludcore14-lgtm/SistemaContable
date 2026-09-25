@@ -2,6 +2,8 @@ namespace SistemaContable.Api.Services.Seguridad;
 
 public static class CatalogoPermisos
 {
+    public const string InventarioContabilidadVer = "inventario.contabilidad.ver";
+    public const string InventarioContabilidadAdministrar = "inventario.contabilidad.administrar";
     public const string InventarioCostosCorregir = "inventario.costos.corregir";
     public const string InventarioValoracionVer = "inventario.valoracion.ver";
     public const string InventarioValoracionCrear = "inventario.valoracion.crear";
@@ -158,6 +160,8 @@ public static class CatalogoPermisos
 
     new(InventarioMovimientosVer, "Ver existencias y movimientos", "Inventario", "Permite consultar existencias e historial por bodega."),
     new(InventarioMovimientosCrear, "Registrar movimientos", "Inventario", "Permite registrar entradas, salidas y traslados."),
+    new(InventarioContabilidadVer, "Ver integración contable de inventario", "Inventario", "Permite consultar cuentas, conciliación y documentos contabilizados."),
+    new(InventarioContabilidadAdministrar, "Activar integración contable de inventario", "Inventario", "Permite registrar la apertura y activar asientos automáticos."),
     new(InventarioCostosCorregir, "Corregir costos de inventario", "Inventario", "Permite corregir de forma auditada costos de entradas sin movimientos posteriores."),
     new(InventarioValoracionVer, "Ver valoración de inventario", "Inventario", "Permite consultar costos y valoración en GTQ."),
     new(InventarioValoracionCrear, "Abrir valoración de inventario", "Inventario", "Permite registrar la apertura auditada de costos."),

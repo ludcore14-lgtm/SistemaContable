@@ -5,7 +5,7 @@ using SistemaContable.Api.DTOs.Inventario;
 using SistemaContable.Api.Models.Entities;
 namespace SistemaContable.Api.Services.Inventario;
 
-public sealed class ValoracionInventarioService(ApplicationDbContext db)
+public sealed class ValoracionInventarioService(ApplicationDbContext db, ContabilizacionInventarioService contabilidad)
 {
     private static decimal Redondear(decimal n) => decimal.Round(n, 8, MidpointRounding.AwayFromZero);
     private async Task Bloquear(Guid empresa, CancellationToken ct)
@@ -41,7 +41,9 @@ public sealed class ValoracionInventarioService(ApplicationDbContext db)
             Moneda = "GTQ", CantidadApertura = cantidad, CostoApertura = costo, CantidadValorada = cantidad, ValorTotal = Redondear(cantidad * costo),
             MonedaDocumento = input.Costo.Moneda, CostoDocumento = input.Costo.CostoUnitario, TipoCambio = input.Costo.TipoCambio,
             UsuarioId = usuario, UsuarioNombre = actor.NombreUsuario, Motivo = motivo, Referencia = referencia };
-        db.ValoracionesInventario.Add(apertura); await db.SaveChangesAsync(ct); await tx.CommitAsync(ct); return apertura;
+        db.ValoracionesInventario.Add(apertura);
+        await contabilidad.PrepararAsync(empresa,"AperturaArticulo",apertura.Id,apertura.ValorTotal,"Apertura",input.Costo.Moneda,actor.NombreUsuario,ct);
+        await db.SaveChangesAsync(ct); await tx.CommitAsync(ct); return apertura;
     }
     // Se ejecuta dentro de la transacción y bloqueo del movimiento físico, antes de SaveChanges.
     public async Task AplicarAsync(MovimientoInventario m, CostoInventarioInput? input, CancellationToken ct)
@@ -49,7 +51,7 @@ public sealed class ValoracionInventarioService(ApplicationDbContext db)
         var estado = await db.ValoracionesInventario.SingleOrDefaultAsync(x => x.EmpresaId == m.EmpresaId && x.ArticuloId == m.ArticuloId, ct);
         if (estado == null)
         {
-            if (input != null) throw new InvalidOperationException("Realiza primero la apertura de valoración del artículo.");
+            if (input != null || await contabilidad.ActivaAsync(m.EmpresaId,ct)) throw new InvalidOperationException("Realiza primero la apertura de valoración del artículo.");
             return;
         }
         var cantidad = await db.ExistenciasInventario.Where(x => x.EmpresaId == m.EmpresaId && x.ArticuloId == m.ArticuloId).SumAsync(x => (decimal?)x.Cantidad, ct) ?? 0m;
@@ -72,6 +74,7 @@ public sealed class ValoracionInventarioService(ApplicationDbContext db)
         db.CostosMovimientosInventario.Add(new CostoMovimientoInventario { MovimientoId = m.Id, ValoracionId = estado.Id,
             CostoEntrada = input?.EnQuetzales(), CostoDocumento = input?.CostoUnitario, MonedaDocumento = input?.Moneda, TipoCambio = input?.TipoCambio,
             CostoAplicado = costo, ValorMovimiento = valor, CantidadFinal = estado.CantidadValorada, ValorFinal = estado.ValorTotal });
+        if(m.Tipo != "Traslado") await contabilidad.PrepararAsync(m.EmpresaId,"Movimiento",m.Id,m.Tipo=="Entrada"?valor:-valor,m.EsAjuste?"Ajuste":m.Tipo,input?.Moneda,m.UsuarioNombre,ct);
     }
     public async Task ValidarReintentoAsync(Guid movimiento, CostoInventarioInput? costo, CancellationToken ct)
     {

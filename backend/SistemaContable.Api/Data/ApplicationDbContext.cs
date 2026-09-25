@@ -6,6 +6,8 @@ namespace SistemaContable.Api.Data;
 public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
     : DbContext(options)
 {
+    public DbSet<IntegracionInventario> IntegracionesInventario => Set<IntegracionInventario>();
+    public DbSet<AsientoInventario> AsientosInventario => Set<AsientoInventario>();
     public DbSet<CorreccionCostoInventario> CorreccionesCostosInventario => Set<CorreccionCostoInventario>();
     public DbSet<ValoracionInventario> ValoracionesInventario => Set<ValoracionInventario>();
     public DbSet<CostoMovimientoInventario> CostosMovimientosInventario => Set<CostoMovimientoInventario>();
@@ -32,6 +34,7 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
         modelBuilder.ConfigurarMovimientos();
         modelBuilder.ConfigurarValoracion();
         modelBuilder.ConfigurarCorreccionesCosto();
+        modelBuilder.ConfigurarIntegracionInventario();
         ConfigurarMaestro<UnidadMedida>(modelBuilder, "UnidadesMedida");
         modelBuilder.Entity<UnidadMedida>(entity =>
         {
@@ -150,6 +153,9 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
         modelBuilder.Entity<AsientoContable>(entity =>
         {
+            entity.Property(x => x.Moneda).HasMaxLength(3).HasDefaultValue("GTQ");
+            entity.Property(x => x.TipoCambio).HasPrecision(18,6).HasDefaultValue(1m);
+            entity.Property(x => x.FuenteTipoCambio).HasMaxLength(100).HasDefaultValue("Moneda base");
             entity.ToTable("AsientosContables");
 
             entity.HasKey(asiento => asiento.Id);
@@ -202,6 +208,8 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
         modelBuilder.Entity<DetalleAsiento>(entity =>
         {
+            entity.Property(x => x.DebeOriginal).HasPrecision(18,2);
+            entity.Property(x => x.HaberOriginal).HasPrecision(18,2);
             entity.ToTable("DetallesAsiento");
 
             entity.HasKey(detalle => detalle.Id);

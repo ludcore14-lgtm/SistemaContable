@@ -3,7 +3,7 @@
 export function parseAsientos<T>(text: string): T {
   return JSON.parse(text.replace(/("(?:\\.|[^"\\])*")(\s*:\s*)(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|"(?:\\.|[^"\\])*"/g,
     (match, key: string | undefined, colon: string, value: string) =>
-      key && ['debe', 'haber'].includes(JSON.parse(key)) ? `${key}${colon}"${value}"` : match)) as T
+      key && ['debe', 'haber', 'debeOriginal', 'haberOriginal', 'tipoCambio'].includes(JSON.parse(key)) ? `${key}${colon}"${value}"` : match)) as T
 }
 
 export function centavos(value: string): bigint {

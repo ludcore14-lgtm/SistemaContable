@@ -5,7 +5,7 @@ using SistemaContable.Api.DTOs.Inventario;
 using SistemaContable.Api.Models.Entities;
 namespace SistemaContable.Api.Services.Inventario;
 
-public sealed class CorreccionCostoService(ApplicationDbContext db)
+public sealed class CorreccionCostoService(ApplicationDbContext db, ContabilizacionInventarioService contabilidad)
 {
     private static decimal R(decimal n) => decimal.Round(n, 8, MidpointRounding.AwayFromZero);
     public async Task<CorreccionCostoInventario> ProcesarAsync(Guid empresa, Guid usuario, CorreccionCostoRequest input, bool confirmar, CancellationToken ct)
@@ -64,6 +64,7 @@ public sealed class CorreccionCostoService(ApplicationDbContext db)
         {
             estado.ValorTotal = nuevo;
             db.CorreccionesCostosInventario.Add(correccion);
+            await contabilidad.PrepararAsync(empresa,"Correccion",correccion.Id,diferencia,"Ajuste",input.Costo.Moneda,actor.NombreUsuario,ct);
             await db.SaveChangesAsync(ct);
         }
         await tx.CommitAsync(ct);

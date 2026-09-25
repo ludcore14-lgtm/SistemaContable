@@ -75,7 +75,7 @@ Después de la apertura, las entradas y ajustes positivos requieren costo y reca
 
 Endpoints: `GET /api/empresas/{empresaId}/inventario-valoracion/opciones`, `GET /api/empresas/{empresaId}/inventario-valoracion?articuloId=...&pagina=1` y `POST /api/empresas/{empresaId}/inventario-valoracion/apertura`. El historial de costos tiene páginas de 50 registros e incluye usuario y referencia. La migración `AddValoracionInventario` crea tablas nuevas; su reversión se bloquea si existen registros para proteger la auditoría.
 
-Este alcance cubre conversión de costos de inventario a GTQ. No implementa contabilidad general en dos monedas, diferencias cambiarias ni asientos automáticos.
+La valoración conserva GTQ como base. Los asientos multimoneda y la integración opcional se describen al final; las diferencias cambiarias de liquidación y cierre siguen pendientes.
 ### Consulta del tipo de cambio diario
 
 Al seleccionar USD, los formularios consultan `GET /api/empresas/{empresaId}/inventario-tipo-cambio`. La API consume por HTTPS la operación oficial `TipoCambioDia` de Banguat, valida una única tasa positiva y exige la fecha actual de Guatemala. La pantalla muestra fecha y fuente; conserva los decimales de la tasa oficial (hasta seis), mientras los costos ingresados y convertidos usan cuatro. Si el usuario ya escribió una tasa, la respuesta no la reemplaza. Ante indisponibilidad o fecha distinta, muestra el error y permite ingreso manual documentado.
@@ -92,7 +92,7 @@ El rol necesita `inventario.valoracion.ver` para abrir la pantalla y `inventario
 
 La vista previa calcula diferencia = cantidad de la entrada × costo nuevo convertido − valor efectivo anterior de esa entrada. Solo esa diferencia se añade al valor actual; no se impone el costo de una entrada como promedio de todo el artículo. Por ejemplo, 1000 unidades a Q100 y 1000 a Q0, corregidas estas últimas a Q100, conservan 2000 unidades y pasan de Q100000 a Q200000, promedio Q100.
 
-Las entradas y sus costos históricos permanecen intactos. Un documento separado registra la entrada, corrección anterior si existe, costo anterior/nuevo, valor anterior/nuevo, diferencia, promedios, usuario, fecha, motivo, referencia, moneda y tasa. Se pueden realizar nuevas correcciones de esa misma entrada mientras siga siendo el último movimiento; cada una parte del costo efectivo anterior. Las salidas futuras utilizan el promedio corregido. No se generan asientos contables automáticos.
+Las entradas y sus costos históricos permanecen intactos. Un documento separado registra la entrada, corrección anterior si existe, costo anterior/nuevo, valor anterior/nuevo, diferencia, promedios, usuario, fecha, motivo, referencia, moneda y tasa. Se pueden realizar nuevas correcciones de esa misma entrada mientras siga siendo el último movimiento; cada una parte del costo efectivo anterior. Las salidas futuras utilizan el promedio corregido. Con integración contable activa, la diferencia genera un asiento vinculado en la misma transacción.
 
 API bajo `/api/empresas/{empresaId}/inventario-valoracion/correcciones`: POST `vista-previa` calcula sin guardar; POST confirma usando cantidad, valor y corrección anterior revisados; GET recibe `articuloId` y `pagina` para consultar 50 correcciones por página. Una transacción y el mismo bloqueo de los movimientos protegen los cálculos; cambios concurrentes invalidan la vista previa. `SolicitudId` evita duplicados al reintentar. La migración `AddCorreccionesCostosInventario` añade únicamente la tabla de auditoría y bloquea su reversión si contiene registros.
 
@@ -104,6 +104,19 @@ Nuevo asiento propone la fecha actual en America/Guatemala y el período abierto
 
 Se prepararon cuentas de inventario, costo de ventas, ajustes, caja/bancos/clientes/proveedores USD, recepciones pendientes, diferencias cambiarias y redondeo. Los nombres GTQ/USD identifican su uso previsto; aún no imponen moneda a la cuenta ni habilitan saldos contables en moneda original. La cuenta de apertura por conciliar es temporal y no recibió saldo.
 
-La siguiente implementación debe conservar GTQ como base y USD como moneda de operación: importe original, tasa aplicada, fecha y fuente de tasa, conversión a GTQ y vínculos al documento. Los asientos actuales solo guardan Debe/Haber en moneda base; están pendientes los campos y flujos de contabilidad multimoneda, las diferencias cambiarias, la integración automática con inventario y el asiento inicial conciliado. Banguat proporciona la referencia diaria; la tasa usada se debe congelar por documento y no reemplazar por tasas posteriores.
+La siguiente implementación debe conservar GTQ como base y USD como moneda de operación: importe original, tasa aplicada, fecha y fuente de tasa, conversión a GTQ y vínculos al documento. Esta preparación fue ampliada por la implementación descrita a continuación; siguen pendientes las diferencias cambiarias y la confirmación del asiento inicial conciliado. Banguat proporciona la referencia diaria; la tasa usada se debe congelar por documento y no reemplazar por tasas posteriores.
 
 Validación: simulación, aplicación y repetición idempotente verificadas; frontend compila, lint sin errores y 30 pruebas aprobadas.
+## Asientos multimoneda e integración de inventario
+
+Los asientos manuales admiten GTQ o USD, conservando importes originales, tipo de cambio (hasta seis decimales), fecha y fuente. Los libros siguen en GTQ. La conversión redondea cada línea a centavos y rechaza descuadres por redondeo; no agrega diferencias silenciosamente. El botón Banguat consulta la referencia del día y exige que coincida con la fecha del asiento. No hay revaluación cambiaria automática ni liquidación de cuentas por cobrar/pagar en USD.
+
+La migración AddAsientosMultimoneda conserva los asientos anteriores como GTQ y copia sus importes a los campos originales. AddIntegracionContableInventario incorpora configuración y vínculos de auditoría. Ambas protegen su reversión cuando existen datos nuevos.
+
+Inventarios > Integración contable permite revisar la apertura y activar la contabilización futura. GET /api/empresas/{empresaId}/inventario-contabilidad requiere inventario.contabilidad.ver; POST /activar requiere inventario.contabilidad.administrar. Los permisos no se asignan automáticamente; Super Usuario conserva su bypass.
+
+La activación exige existencias conciliadas con valoración, catálogo válido, período actual abierto y cuenta de inventario sin asientos previos. Registra débito a 1.1.4.1 y crédito temporal a 3.1 por el valor revisado. Después, entradas normales usan 2.3.1/2.3.2 según moneda, salidas 5.1 y ajustes/correcciones 4.2/6.1. Los traslados no cambian el valor contable. Esta configuración no sustituye facturación ni determina impuestos.
+
+Stock, costo y asiento se confirman juntos; cualquier error revierte todo. Los reintentos no duplican documentos. Se acumulan valores exactos antes de redondear a centavos para mantener conciliación, conservando un vínculo incluso cuando no corresponde un asiento por importe cero. Los asientos vinculados no admiten edición/anulación independiente y la cuenta de inventario integrada no admite movimientos manuales.
+
+Instalación del 25/09/2026: migraciones aplicadas; integración todavía sin activar, sin asiento de apertura real. Se conservaron los seis asientos anteriores y el valor de inventario GTQ 200245. Validación: 449 comprobaciones backend (incluidas 22 multimoneda y 31 integración), 31 pruebas frontend, compilación y lint aprobados. Suites nuevas: SistemaContable.AsientosMonedaTests y SistemaContable.IntegracionInventarioTests; utilizan bases desechables aisladas.

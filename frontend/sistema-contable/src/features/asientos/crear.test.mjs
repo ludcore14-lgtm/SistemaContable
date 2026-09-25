@@ -39,3 +39,11 @@ test('Exige dos líneas y evita pérdida de centavos al sumar', () => {
   f.detalles[2].haber = '0.31'
   assert.match(validar(f, periodos, cuentas), /cuadrado/)
 })
+
+test('Conversión USD calcula centavos exactos y rechaza descuadre por redondeo', async () => {
+  const { conversionGTQ } = await import('./crear.ts')
+  const f = { moneda: 'USD', tipoCambio: '7.63682', fuenteTipoCambio: 'Documento', fecha: '2026-09-25', fechaTipoCambio: '2026-09-25', detalles: [{ debe: '100', haber: '' }, { debe: '', haber: '100' }] }
+  assert.deepEqual(conversionGTQ(f), { debe: 76368n, haber: 76368n })
+  assert.throws(() => conversionGTQ({ ...f, tipoCambio: '7.5', detalles: [{ debe: '0.01', haber: '' }, { debe: '0.01', haber: '' }, { debe: '', haber: '0.02' }] }))
+  assert.throws(() => conversionGTQ({ ...f, fechaTipoCambio: '2026-09-24' }))
+})

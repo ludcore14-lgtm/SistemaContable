@@ -3,8 +3,9 @@ import { parseAsientos, totales } from '../features/asientos/importes'
 import { serializar } from '../features/asientos/crear'
 import type { AsientoForm } from '../features/asientos/crear'
 
-export type DetalleAsiento = { id: string; cuentaContableId: string; linea: number; descripcion: string | null; debe: string; haber: string }
+export type DetalleAsiento = { id: string; cuentaContableId: string; linea: number; descripcion: string | null; debeOriginal: string; haberOriginal: string; debe: string; haber: string }
 export type Asiento = {
+  moneda: string; tipoCambio: string; fechaTipoCambio: string | null; fuenteTipoCambio: string;
   id: string; empresaId: string; periodoContableId: string; fecha: string; numero: number; concepto: string
   tipoDocumento: string | null; documentoReferencia: string | null; createdBy: string | null
   createdAtUtc: string; updatedAtUtc: string | null; anulado: boolean; fechaAnulacionUtc: string | null

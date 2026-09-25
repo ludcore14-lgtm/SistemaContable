@@ -2,6 +2,11 @@ namespace SistemaContable.Api.DTOs.Contabilidad;
 
 public sealed class AsientoContableCrearDto
 {
+    public string Moneda { get; set; } = "GTQ";
+    public decimal TipoCambio { get; set; } = 1m;
+    public DateOnly? FechaTipoCambio { get; set; }
+    public string FuenteTipoCambio { get; set; } = "Manual";
+
     public Guid PeriodoContableId { get; set; }
 
     public DateOnly Fecha { get; set; }

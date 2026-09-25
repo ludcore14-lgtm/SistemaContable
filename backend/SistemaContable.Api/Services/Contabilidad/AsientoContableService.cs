@@ -105,6 +105,10 @@ public sealed class AsientoContableService(
             dto.Detalles,
             cancellationToken);
 
+        var moneda = dto.Moneda ?? "GTQ";
+        var convertidos = MonedaAsiento.Convertir(moneda, dto.TipoCambio, dto.Fecha, dto.FechaTipoCambio, dto.FuenteTipoCambio, dto.Detalles);
+        await ValidarDetallesAsync(empresaId, convertidos, cancellationToken);
+
         var asiento = new AsientoContable
         {
             EmpresaId = empresaId,
@@ -114,7 +118,10 @@ public sealed class AsientoContableService(
             Concepto = dto.Concepto.Trim(),
             TipoDocumento = NormalizarTexto(dto.TipoDocumento),
             DocumentoReferencia = NormalizarTexto(dto.DocumentoReferencia),
-            CreatedBy = NormalizarTexto(dto.CreatedBy)
+            CreatedBy = NormalizarTexto(dto.CreatedBy),
+            Moneda = moneda, TipoCambio = dto.TipoCambio,
+            FechaTipoCambio = moneda == "USD" ? dto.FechaTipoCambio : dto.Fecha,
+            FuenteTipoCambio = moneda == "USD" ? dto.FuenteTipoCambio.Trim() : "Moneda base"
         };
 
         dbContext.AsientosContables.Add(asiento);
@@ -129,8 +136,9 @@ public sealed class AsientoContableService(
                 CuentaContableId = detalleDto.CuentaContableId,
                 Linea = indice + 1,
                 Descripcion = NormalizarTexto(detalleDto.Descripcion),
-                Debe = detalleDto.Debe,
-                Haber = detalleDto.Haber
+                DebeOriginal = detalleDto.Debe, HaberOriginal = detalleDto.Haber,
+                Debe = convertidos[indice].Debe,
+                Haber = convertidos[indice].Haber
             };
 
             dbContext.DetallesAsiento.Add(detalle);
@@ -165,6 +173,12 @@ public sealed class AsientoContableService(
         {
             return null;
         }
+
+        if (asiento.Moneda == "USD" && dto.Moneda == null)
+            throw new ArgumentException("Para modificar un asiento USD debes indicar explícitamente su moneda, tasa e importes originales.");
+
+        if (await dbContext.AsientosInventario.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken))
+            throw new InvalidOperationException("Este asiento está vinculado al inventario. Se corrige mediante el documento de origen, no editando o anulando el asiento manualmente.");
 
         if (asiento.Anulado)
         {
@@ -213,8 +227,15 @@ public sealed class AsientoContableService(
             dto.Detalles,
             cancellationToken);
 
+        var moneda = dto.Moneda ?? "GTQ";
+        var convertidos = MonedaAsiento.Convertir(moneda, dto.TipoCambio, dto.Fecha, dto.FechaTipoCambio, dto.FuenteTipoCambio, dto.Detalles);
+        await ValidarDetallesAsync(empresaId, convertidos, cancellationToken);
+
         ValidarLongitudes(dto.Concepto, dto.TipoDocumento, dto.DocumentoReferencia);
 
+        asiento.Moneda = moneda; asiento.TipoCambio = dto.TipoCambio;
+        asiento.FechaTipoCambio = moneda == "USD" ? dto.FechaTipoCambio : dto.Fecha;
+        asiento.FuenteTipoCambio = moneda == "USD" ? dto.FuenteTipoCambio.Trim() : "Moneda base";
         asiento.PeriodoContableId = nuevoPeriodo.Id;
         asiento.Fecha = dto.Fecha;
         asiento.Numero = dto.Numero;
@@ -240,8 +261,9 @@ public sealed class AsientoContableService(
                 CuentaContableId = detalleDto.CuentaContableId,
                 Linea = indice + 1,
                 Descripcion = NormalizarTexto(detalleDto.Descripcion),
-                Debe = detalleDto.Debe,
-                Haber = detalleDto.Haber
+                DebeOriginal = detalleDto.Debe, HaberOriginal = detalleDto.Haber,
+                Debe = convertidos[indice].Debe,
+                Haber = convertidos[indice].Haber
             };
 
             dbContext.DetallesAsiento.Add(detalle);
@@ -276,6 +298,9 @@ public sealed class AsientoContableService(
         {
             return null;
         }
+
+        if (await dbContext.AsientosInventario.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken))
+            throw new InvalidOperationException("Este asiento está vinculado al inventario. Se corrige mediante el documento de origen, no editando o anulando el asiento manualmente.");
 
         if (asiento.Anulado)
         {
@@ -501,6 +526,8 @@ public sealed class AsientoContableService(
             .Distinct()
             .ToList();
 
+        if (await dbContext.IntegracionesInventario.AnyAsync(x => x.EmpresaId == empresaId && cuentasIds.Contains(x.InventarioId), cancellationToken))
+            throw new InvalidOperationException("La cuenta de inventario está integrada. Sus importes deben registrarse mediante documentos de inventario.");
         var cuentas = await dbContext.CuentasContables
             .AsNoTracking()
             .Where(cuenta =>
@@ -599,6 +626,7 @@ public sealed class AsientoContableService(
         return new AsientoContableRespuestaDto
         {
             Id = asiento.Id,
+            Moneda = asiento.Moneda, TipoCambio = asiento.TipoCambio, FechaTipoCambio = asiento.FechaTipoCambio, FuenteTipoCambio = asiento.FuenteTipoCambio,
             EmpresaId = asiento.EmpresaId,
             PeriodoContableId = asiento.PeriodoContableId,
             Fecha = asiento.Fecha,
@@ -623,6 +651,7 @@ public sealed class AsientoContableService(
                         CuentaContableId = detalle.CuentaContableId,
                         Linea = detalle.Linea,
                         Descripcion = detalle.Descripcion,
+                        DebeOriginal = detalle.DebeOriginal, HaberOriginal = detalle.HaberOriginal,
                         Debe = detalle.Debe,
                         Haber = detalle.Haber
                     })

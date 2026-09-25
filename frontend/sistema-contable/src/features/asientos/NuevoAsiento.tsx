@@ -4,7 +4,8 @@ import { cuentasApi } from '../../api/cuentas'
 import { asientosApi } from '../../api/asientos'
 import type { Asiento } from '../../api/asientos'
 import type { Cuenta } from '../cuentas/types'
-import { balance, cuentasMovimiento, validar, validarLinea } from './crear'
+import MonedaAsientoFields from './MonedaAsientoFields'
+import { conversionGTQ, balance, cuentasMovimiento, validar, validarLinea } from './crear'
 import type { AsientoForm, LineaForm, Periodo } from './crear'
 import { importe } from './importes'
 
@@ -22,7 +23,7 @@ export default function NuevoAsiento({ empresaId, onClose, onSaved }: { empresaI
   const [attempt, setAttempt] = useState(0)
   const [periodos, setPeriodos] = useState<Periodo[]>([])
   const [cuentas, setCuentas] = useState<Cuenta[]>([])
-  const [form, setForm] = useState<AsientoForm>(() => ({ periodoContableId: '', fecha: fechaInicial, numero: '', concepto: '', tipoDocumento: '', documentoReferencia: '', createdBy: '', detalles: [linea(), linea()] }))
+  const [form, setForm] = useState<AsientoForm>(() => ({ moneda: 'GTQ', tipoCambio: '1', fuenteTipoCambio: 'Moneda base', fechaTipoCambio: fechaInicial, periodoContableId: '', fecha: fechaInicial, numero: '', concepto: '', tipoDocumento: '', documentoReferencia: '', createdBy: '', detalles: [linea(), linea()] }))
   useEffect(() => { const node = dialog.current; node?.showModal(); return () => node?.close() }, [])
   useEffect(() => {
     const controller = new AbortController()
@@ -32,19 +33,21 @@ export default function NuevoAsiento({ empresaId, onClose, onSaved }: { empresaI
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
   }, [empresaId, attempt, fechaInicial])
+  let baseGTQ: { debe: bigint; haber: bigint } | null = null
+  try { baseGTQ = conversionGTQ(form) } catch { /* La validación explica el dato pendiente. */ }
   const disponibles = cuentasMovimiento(cuentas).sort((a, b) => a.codigo.localeCompare(b.codigo, 'es', { numeric: true }))
   const abiertos = periodos.filter(p => !p.cerrado)
   const periodo = abiertos.find(p => p.id === form.periodoContableId)
   const validation = validar(form, periodos, cuentas)
   let sum: { debe: bigint; haber: bigint } | null = null
   try { sum = balance(form.detalles) } catch { /* El mensaje de validación identifica la línea. */ }
-  const setField = (key: keyof Omit<AsientoForm, 'detalles'>, value: string) => { setError(''); setForm(old => ({ ...old, [key]: value })) }
+  const setField = (key: keyof Omit<AsientoForm, 'detalles'>, value: string) => { setError(''); setForm(old => ({ ...old, [key]: value, ...(key === 'fecha' ? { fechaTipoCambio: value, ...(old.moneda === 'USD' ? { tipoCambio: '', fuenteTipoCambio: 'Documento' } : {}) } : {}) })) }
   const changeLine = (id: string, key: keyof LineaForm, value: string) => {
     setError(''); setForm(old => ({ ...old, detalles: old.detalles.map(row => row.id === id ? { ...row, [key]: value } : row) }))
   }
   const close = () => {
     if (submitting.current) return
-    const dirty = form.numero || form.concepto || form.fecha !== fechaInicial || form.periodoContableId !== periodoInicial.current || form.tipoDocumento || form.documentoReferencia || form.createdBy || form.detalles.some(row => row.cuentaContableId || row.descripcion || row.debe || row.haber)
+    const dirty = form.moneda === 'USD' || form.numero || form.concepto || form.fecha !== fechaInicial || form.periodoContableId !== periodoInicial.current || form.tipoDocumento || form.documentoReferencia || form.createdBy || form.detalles.some(row => row.cuentaContableId || row.descripcion || row.debe || row.haber)
     if (!dirty || window.confirm('¿Descartar este asiento sin guardar?')) onClose()
   }
   async function save(event: React.SubmitEvent<HTMLFormElement>) {
@@ -83,8 +86,11 @@ export default function NuevoAsiento({ empresaId, onClose, onSaved }: { empresaI
               <td data-label="Debe"><input aria-describedby={`error-${row.id} lineas-ayuda`} aria-invalid={Boolean(problema)} aria-label={`Debe línea ${index + 1}`} inputMode="decimal" placeholder="0.00" value={row.debe} onChange={e => changeLine(row.id, 'debe', e.target.value)} /></td><td data-label="Haber"><input aria-describedby={`error-${row.id} lineas-ayuda`} aria-invalid={Boolean(problema)} aria-label={`Haber línea ${index + 1}`} inputMode="decimal" placeholder="0.00" value={row.haber} onChange={e => changeLine(row.id, 'haber', e.target.value)} /></td><td><button type="button" aria-label={`Quitar línea ${index + 1}`} disabled={form.detalles.length <= 2} onClick={() => { setError(''); setForm(old => ({ ...old, detalles: old.detalles.filter(line => line.id !== row.id) })); requestAnimationFrame(() => document.getElementById('agregar-linea')?.focus()) }}>Quitar</button></td></tr>})}
           </tbody></table></div>
           <button id="agregar-linea" type="button" onClick={() => { setError(''); setForm(old => ({ ...old, detalles: [...old.detalles, linea()] })) }}>Agregar línea</button>
+          <MonedaAsientoFields empresaId={empresaId} fecha={form.fecha} moneda={form.moneda ?? 'GTQ'} tasa={form.tipoCambio ?? '1'} fuente={form.fuenteTipoCambio ?? ''} onChange={(moneda, tipoCambio, fuenteTipoCambio) => { setError(''); setForm(old => ({ ...old, moneda, tipoCambio, fuenteTipoCambio, fechaTipoCambio: old.fecha })) }} />
+          <p>Totales en moneda del documento: {form.moneda ?? 'GTQ'}.</p>
           <div className="nuevo-asiento-totales" role="status">{sum ? <><span>Debe: <strong>{importe(sum.debe)}</strong></span><span>Haber: <strong>{importe(sum.haber)}</strong></span><span>Diferencia: <strong>{importe(sum.debe - sum.haber)}</strong></span></> : 'Revisa el formato de los importes para calcular los totales.'}</div>
           <p className={`asiento-balance ${!sum || sum.debe !== sum.haber ? 'unbalanced' : ''}`} role="status">{!sum ? 'Importes inválidos' : sum.debe === 0n && sum.haber === 0n ? 'Sin importes: completa las líneas' : sum.debe === sum.haber ? 'Asiento cuadrado' : 'Asiento descuadrado'}</p>
+          {form.moneda === 'USD' && baseGTQ && <p role="status">Equivalente GTQ: Debe {importe(baseGTQ.debe)} · Haber {importe(baseGTQ.haber)}.</p>}
           <p id="validacion-asiento" className="form-help" aria-live="polite">{validation ?? 'Listo para guardar. El servidor validará el asiento.'}</p>
           <button className="primary-button" type="submit" aria-describedby="validacion-asiento" disabled={Boolean(validation) || saving}>{saving ? 'Guardando…' : 'Guardar asiento'}</button>
         </fieldset>

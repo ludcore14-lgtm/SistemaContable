@@ -130,6 +130,23 @@ namespace SistemaContable.Api.Migrations
                     b.Property<DateTimeOffset?>("FechaAnulacionUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<DateOnly?>("FechaTipoCambio")
+                        .HasColumnType("date");
+
+                    b.Property<string>("FuenteTipoCambio")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasDefaultValue("Moneda base");
+
+                    b.Property<string>("Moneda")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)")
+                        .HasDefaultValue("GTQ");
+
                     b.Property<string>("MotivoAnulacion")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -139,6 +156,12 @@ namespace SistemaContable.Api.Migrations
 
                     b.Property<Guid>("PeriodoContableId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("TipoCambio")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)")
+                        .HasDefaultValue(1m);
 
                     b.Property<string>("TipoDocumento")
                         .HasMaxLength(50)
@@ -155,6 +178,56 @@ namespace SistemaContable.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("AsientosContables", (string)null);
+                });
+
+            modelBuilder.Entity("SistemaContable.Api.Models.Entities.AsientoInventario", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AsientoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("DocumentoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("ImporteContable")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Origen")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<decimal>("ValorBaseFinal")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.Property<decimal>("VariacionValor")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AsientoId")
+                        .IsUnique()
+                        .HasFilter("[AsientoId] IS NOT NULL");
+
+                    b.HasIndex("EmpresaId", "Origen", "DocumentoId")
+                        .IsUnique();
+
+                    b.ToTable("AsientosInventario", (string)null);
                 });
 
             modelBuilder.Entity("SistemaContable.Api.Models.Entities.Bodega", b =>
@@ -434,11 +507,19 @@ namespace SistemaContable.Api.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<decimal>("DebeOriginal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("Descripcion")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
                     b.Property<decimal>("Haber")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("HaberOriginal")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
@@ -512,6 +593,83 @@ namespace SistemaContable.Api.Migrations
                         {
                             t.HasCheckConstraint("CK_Existencias_NoNegativas", "[Cantidad] >= 0");
                         });
+                });
+
+            modelBuilder.Entity("SistemaContable.Api.Models.Entities.IntegracionInventario", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AperturaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("EntradaGtqId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("EntradaUsdId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("FechaInicio")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("InventarioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("NegativoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PositivoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("SalidaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("SolicitudId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Usuario")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("ValorApertura")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.Property<decimal>("ValorBase")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AperturaId");
+
+                    b.HasIndex("EmpresaId")
+                        .IsUnique();
+
+                    b.HasIndex("EntradaGtqId");
+
+                    b.HasIndex("EntradaUsdId");
+
+                    b.HasIndex("InventarioId");
+
+                    b.HasIndex("NegativoId");
+
+                    b.HasIndex("PositivoId");
+
+                    b.HasIndex("SalidaId");
+
+                    b.ToTable("IntegracionesInventario", (string)null);
                 });
 
             modelBuilder.Entity("SistemaContable.Api.Models.Entities.MovimientoInventario", b =>
@@ -1050,6 +1208,20 @@ namespace SistemaContable.Api.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SistemaContable.Api.Models.Entities.AsientoInventario", b =>
+                {
+                    b.HasOne("SistemaContable.Api.Models.Entities.AsientoContable", null)
+                        .WithMany()
+                        .HasForeignKey("AsientoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SistemaContable.Api.Models.Entities.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SistemaContable.Api.Models.Entities.Bodega", b =>
                 {
                     b.HasOne("SistemaContable.Api.Models.Entities.Empresa", null)
@@ -1142,6 +1314,57 @@ namespace SistemaContable.Api.Migrations
                         .WithMany()
                         .HasForeignKey("EmpresaId", "BodegaId")
                         .HasPrincipalKey("EmpresaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SistemaContable.Api.Models.Entities.IntegracionInventario", b =>
+                {
+                    b.HasOne("SistemaContable.Api.Models.Entities.CuentaContable", null)
+                        .WithMany()
+                        .HasForeignKey("AperturaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaContable.Api.Models.Entities.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaContable.Api.Models.Entities.CuentaContable", null)
+                        .WithMany()
+                        .HasForeignKey("EntradaGtqId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaContable.Api.Models.Entities.CuentaContable", null)
+                        .WithMany()
+                        .HasForeignKey("EntradaUsdId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaContable.Api.Models.Entities.CuentaContable", null)
+                        .WithMany()
+                        .HasForeignKey("InventarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaContable.Api.Models.Entities.CuentaContable", null)
+                        .WithMany()
+                        .HasForeignKey("NegativoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaContable.Api.Models.Entities.CuentaContable", null)
+                        .WithMany()
+                        .HasForeignKey("PositivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaContable.Api.Models.Entities.CuentaContable", null)
+                        .WithMany()
+                        .HasForeignKey("SalidaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
