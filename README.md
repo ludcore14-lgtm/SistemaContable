@@ -151,3 +151,5 @@ Referencias funcionales/fiscales consultadas:
 - SAP B1, factura basada en recepción: https://help.sap.com/docs/SAP_BUSINESS_ONE/87e1767ca7584b8f8d60775347637b07/ed643101072341febf439fd102b6bba2.html
 - SAT, régimen de pequeño contribuyente y crédito fiscal: https://portal.sat.gob.gt/portal/descarga/1817/orientacion-legal-y-derechos-de-contribuyentes/11584/regimen-del-pequeno-contribuyente.pdf
 - SAT, tarifa general: https://portal.sat.gob.gt/portal/descarga/5001/capacitacion-presentaciones/17206/iva-general-oct2017.pdf
+
+Revisión visual autenticada completada: menú Compras, proveedor activo, fecha y cuentas predeterminadas cargan correctamente. General muestra IVA crédito fiscal; pequeño contribuyente/exenta lo ocultan. Cero recepciones elegibles y cero facturas; no se registraron documentos. Se corrigió el desbordamiento del formulario en panel estrecho y se verificó en pantalla. Frontend compila y lint aprobado.

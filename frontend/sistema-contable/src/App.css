@@ -56,3 +56,11 @@ input[type="password"] { -webkit-text-security: disc; font-family: system-ui, sa
 .movement-pagination { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-top: 20px; font-size: .85rem; }
 @media(max-width: 1180px) { .movements-layout { grid-template-columns: 1fr; } .movement-form { max-width: 600px; } }
 @media(max-width: 600px) { .movement-filters { grid-template-columns: 1fr; } }
+.compras-page fieldset { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: 16px; }
+.compras-page .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 16px; }
+.compras-page .form-grid label { min-width: 0; }
+.compras-page .form-grid input, .compras-page .form-grid select { min-width: 0; max-width: 100%; }
+.compras-page .checkbox { gap: 10px; align-items: flex-start; }
+.compras-page .checkbox input { flex: 0 0 auto; margin-top: 3px; }
+.compras-page .table-wrap { min-width: 0; max-width: 100%; }
+.compras-page p, .compras-page li { overflow-wrap: anywhere; }
