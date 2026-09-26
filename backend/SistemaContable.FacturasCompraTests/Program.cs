@@ -1,0 +1,122 @@
+using SistemaContable.Api.Services.Compras;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.IdentityModel.Tokens;
+using SistemaContable.Api.Configuration;
+using SistemaContable.Api.Controllers;
+using SistemaContable.Api.Data;
+using SistemaContable.Api.Extensions;
+using SistemaContable.Api.Models.Entities;
+using SistemaContable.Api.Services.Seguridad;
+
+var database = "SistemaContable_FacturasTests_" + Guid.NewGuid().ToString("N");
+var connection = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder { DataSource = Environment.GetEnvironmentVariable("SISTEMA_TEST_SQL_SERVER") ?? @"(localdb)\MSSQLLocalDB", InitialCatalog = database, IntegratedSecurity = true, TrustServerCertificate = true }.ConnectionString;
+var key = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(64));
+var password = Environment.GetEnvironmentVariable("SISTEMA_TEST_PASSWORD") ?? Guid.NewGuid().ToString("N") + "A!";
+var builder = WebApplication.CreateBuilder(args);
+builder.Logging.ClearProviders(); builder.WebHost.UseUrls(args.Contains("--preview") ? "http://127.0.0.1:5088" : "http://127.0.0.1:0");
+builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins("http://127.0.0.1:5181").AllowAnyHeader().AllowAnyMethod()));
+builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseSqlServer(connection));
+builder.Services.AddApplicationServices();
+
+builder.Services.AddSingleton<Microsoft.Extensions.Options.IOptions<JwtSettings>>(Microsoft.Extensions.Options.Options.Create(new JwtSettings { Key = key, Issuer = "tests", Audience = "tests", ExpirationMinutes = 10 }));
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o => o.TokenValidationParameters = new TokenValidationParameters { ValidateIssuer = true, ValidIssuer = "tests", ValidateAudience = true, ValidAudience = "tests", ValidateIssuerSigningKey = true, IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)), ValidateLifetime = true });
+builder.Services.AddAuthorization(o => o.AddPolicy("SuperUsuario", p => p.RequireAuthenticatedUser().RequireClaim("esSuperUsuario", "true")));
+builder.Services.AddScoped<AccesoAplicacionFilter>();
+builder.Services.AddControllers(o => o.Filters.AddService<AccesoAplicacionFilter>()).AddApplicationPart(typeof(AuthController).Assembly);
+await using var app = builder.Build(); app.UseMiddleware<SistemaContable.Api.Middleware.ExceptionHandlingMiddleware>(); app.UseCors(); app.UseAuthentication(); app.UseAuthorization(); app.MapControllers();
+await using var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlServer(connection).Options);
+int passed = 0;
+void Pass(bool result, string name) { if (!result) throw new Exception(name); Console.WriteLine($"PASS {++passed}: {name}"); }
+try
+{
+    await db.Database.MigrateAsync();
+    var empresa = new Empresa { Nombre = "Bodegas de prueba" }; var otra = new Empresa { Nombre = "Empresa ajena" };
+    var usuario = new Usuario { Nombre = "Administrador de prueba", NombreUsuario = "admin", PasswordHash = new PasswordService().HashPassword(password), EsSuperUsuario = true };
+    var normal = new Usuario { Nombre = "Operador", NombreUsuario = "oper", PasswordHash = new PasswordService().HashPassword(password) };
+    var unidad = new UnidadMedida { EmpresaId = empresa.Id, Codigo = "UND", Nombre = "Unidad" };
+    var central = new Bodega { EmpresaId = empresa.Id, Codigo = "C", Nombre = "Central" };
+    var tienda = new Bodega { EmpresaId = empresa.Id, Codigo = "T", Nombre = "Tienda" };
+    var vacia = new Bodega { EmpresaId = empresa.Id, Codigo = "V", Nombre = "Vacía" };
+    var ajena = new Bodega { EmpresaId = otra.Id, Codigo = "A", Nombre = "Ajena" };
+    var articulo = new Articulo { EmpresaId = empresa.Id, Codigo = "P1", Nombre = "Producto de prueba", UnidadMedidaId = unidad.Id, BodegaPredeterminadaId = central.Id, TipoProducto = "Venta" };
+    var articulo2 = new Articulo { EmpresaId = empresa.Id, Codigo = "P2", Nombre = "Otro producto", UnidadMedidaId = unidad.Id, BodegaPredeterminadaId = central.Id, TipoProducto = "Venta" };
+    var link = new UsuarioEmpresa { UsuarioId = normal.Id, EmpresaId = empresa.Id, Activo = true };
+    var rol = new Rol { EmpresaId = empresa.Id, Nombre = "Operador", Activo = true };
+    db.AddRange(empresa, otra, usuario, normal, unidad, central, tienda, vacia, ajena, articulo, articulo2, link, rol);
+    db.ArticulosBodegas.Add(new ArticuloBodega { EmpresaId = empresa.Id, ArticuloId = articulo.Id, BodegaId = central.Id });
+    db.UsuarioEmpresaRoles.Add(new UsuarioEmpresaRol { UsuarioEmpresaId = link.Id, RolId = rol.Id });
+    await db.SaveChangesAsync(); await new PermisoCatalogoService(db).SincronizarAsync();
+    await app.StartAsync(); using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+    var root = $"/api/empresas/{empresa.Id}/inventario-movimientos";
+    async Task<JsonObject> Login(string nombre) => (await (await client.PostAsJsonAsync("/api/auth/login", new { nombreUsuario = nombre, password, empresaId = empresa.Id })).Content.ReadFromJsonAsync<JsonObject>())!;
+    async Task Status(HttpResponseMessage response, HttpStatusCode code, string name) => Pass(response.StatusCode == code, name + $" (HTTP {(int)response.StatusCode})");
+    Task<decimal> Saldo(Guid bodega) => db.ExistenciasInventario.Where(x => x.EmpresaId == empresa.Id && x.ArticuloId == articulo.Id && x.BodegaId == bodega).Select(x => x.Cantidad).SingleOrDefaultAsync();
+
+
+
+ var url=$"/api/empresas/{empresa.Id}/facturas-compra";
+ await Status(await client.GetAsync(url),HttpStatusCode.Unauthorized,"Consulta anónima rechazada");
+ var admin=(await Login("admin"))["token"]!.GetValue<string>();var oper=(await Login("oper"))["token"]!.GetValue<string>();
+ client.DefaultRequestHeaders.Authorization=new("Bearer",oper);
+ await Status(await client.GetAsync(url+"/opciones"),HttpStatusCode.Forbidden,"Opciones sin permiso rechazadas");
+ await Status(await client.PostAsJsonAsync(url,new FacturaCompraRequest()),HttpStatusCode.Forbidden,"Creación sin permiso rechazada");
+ var codigos=new[]{"1.1.4.1","2.3.1","2.3.2","5.1","4.2","6.1","3.1","2.1","2.2","1.1.5.1"};
+ var cuentas=codigos.Select(c=>new CuentaContable{EmpresaId=empresa.Id,Codigo=c,Nombre=c,Tipo=c.StartsWith("1")?TipoCuenta.Activo:c.StartsWith("2")?TipoCuenta.Pasivo:c.StartsWith("3")?TipoCuenta.Patrimonio:c.StartsWith("4")?TipoCuenta.Ingreso:c.StartsWith("5")?TipoCuenta.Costo:TipoCuenta.Gasto}).ToList();
+ var hoy=DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-6));var periodo=new PeriodoContable{EmpresaId=empresa.Id,Anio=hoy.Year,Mes=hoy.Month,FechaInicio=new(hoy.Year,hoy.Month,1),FechaFin=new(hoy.Year,hoy.Month,DateTime.DaysInMonth(hoy.Year,hoy.Month))};
+ var proveedor=new Proveedor{EmpresaId=empresa.Id,Codigo="PRV-000001",Nombre="Proveedor prueba",Identificacion="TEST",CreadoPor="admin"};db.AddRange(cuentas);db.AddRange(periodo,proveedor);await db.SaveChangesAsync();
+ foreach(var codigo in new[]{CatalogoPermisos.FacturasCompraVer,CatalogoPermisos.FacturasCompraCrear})db.RolPermisos.Add(new RolPermiso{RolId=rol.Id,PermisoId=(await db.Permisos.SingleAsync(x=>x.Codigo==codigo)).Id});await db.SaveChangesAsync();
+ await Status(await client.GetAsync(url+"/opciones"),HttpStatusCode.OK,"Rol asignado consulta opciones");
+ client.DefaultRequestHeaders.Authorization=new("Bearer",admin);
+ var valoracion=$"/api/empresas/{empresa.Id}/inventario-valoracion";
+ await Status(await client.PostAsJsonAsync(valoracion+"/apertura",new{solicitudId=Guid.NewGuid(),articuloId=articulo.Id,cantidadEsperada=0,costo=new{costoUnitario=0,moneda="GTQ",tipoCambio=1},motivo="Prueba"}),HttpStatusCode.OK,"Abrir valoración de prueba");
+ await Status(await client.PostAsJsonAsync($"/api/empresas/{empresa.Id}/inventario-contabilidad/activar",new{solicitudId=Guid.NewGuid(),valorEsperado=0}),HttpStatusCode.OK,"Activar integración de prueba");
+ async Task<Guid> Entrada(decimal costo,string moneda="GTQ",decimal tasa=1){var res=await client.PostAsJsonAsync(root,new{solicitudId=Guid.NewGuid(),articuloId=articulo.Id,tipo="Entrada",cantidad=2,bodegaDestinoId=central.Id,motivo="Compra prueba",costo=new{costoUnitario=costo,moneda,tipoCambio=tasa}});res.EnsureSuccessStatusCode();return(await res.Content.ReadFromJsonAsync<JsonObject>())!["id"]!.GetValue<Guid>();}
+ FacturaCompraRequest Datos(Guid movimiento,string referencia="F-1",string tratamiento="General",string moneda="USD",decimal tasa=7.5m)=>new(){SolicitudId=Guid.NewGuid(),ProveedorId=proveedor.Id,Referencia=referencia,Fecha=hoy,Vencimiento=hoy.AddDays(30),Moneda=moneda,TipoCambio=tasa,Tratamiento=tratamiento,MotivoFiscal=tratamiento=="General"?"":"Documento fiscal revisado",CreditoFiscalConfirmado=tratamiento=="General",CuentaProveedorId=cuentas.Single(x=>x.Codigo==(moneda=="USD"?"2.2":"2.1")).Id,CuentaIvaId=tratamiento=="General"?cuentas.Single(x=>x.Codigo=="1.1.5.1").Id:null,Movimientos=[movimiento]};
+ async Task Revisar(FacturaCompraRequest f){var res=await client.PostAsJsonAsync(url+"/vista-previa",f);if(!res.IsSuccessStatusCode)throw new Exception(await res.Content.ReadAsStringAsync());var o=(await res.Content.ReadFromJsonAsync<JsonObject>())!;f.HuellaEsperada=o["huella"]!.GetValue<string>();}
+ var entrada=await Entrada(100,"USD",7.5m);
+ var f=Datos(entrada);
+ var malo=Datos(entrada);malo.CreditoFiscalConfirmado=false;await Status(await client.PostAsJsonAsync(url+"/vista-previa",malo),HttpStatusCode.BadRequest,"Crédito fiscal requiere revisión explícita");
+ malo=Datos(entrada);malo.TipoCambio=7.6m;await Status(await client.PostAsJsonAsync(url+"/vista-previa",malo),HttpStatusCode.Conflict,"Diferencia de tasa no se oculta");
+ malo=Datos(entrada);malo.ProveedorId=Guid.NewGuid();await Status(await client.PostAsJsonAsync(url+"/vista-previa",malo),HttpStatusCode.BadRequest,"Proveedor ajeno/inexistente rechazado");
+ malo=Datos(entrada);malo.CuentaIvaId=cuentas.Single(x=>x.Codigo=="1.1.4.1").Id;await Status(await client.PostAsJsonAsync(url+"/vista-previa",malo),HttpStatusCode.BadRequest,"IVA no utiliza inventario");
+ malo=Datos(entrada);malo.CuentaProveedorId=cuentas.Single(x=>x.Codigo=="2.3.1").Id;await Status(await client.PostAsJsonAsync(url+"/vista-previa",malo),HttpStatusCode.BadRequest,"Deuda no utiliza recepción pendiente");
+ await Revisar(f);Pass(await db.FacturasCompra.CountAsync()==0,"Vista previa no registra documentos");
+ var qty=await Saldo(central.Id);var val=await db.ValoracionesInventario.Select(x=>x.ValorTotal).SingleAsync();
+ client.DefaultRequestHeaders.Authorization=new("Bearer",oper);
+ // La revisión está ligada al usuario que confirma.
+ await Status(await client.PostAsJsonAsync(url,f),HttpStatusCode.Conflict,"Otro usuario requiere su propia revisión");
+ await Revisar(f);await Status(await client.PostAsJsonAsync(url,f),HttpStatusCode.OK,"Rol autorizado registra factura USD");
+ var factura=await db.FacturasCompra.AsNoTracking().SingleAsync();
+ Pass(factura.Neto==200&&factura.Iva==24&&factura.Total==224&&factura.TotalGtq==1680,"Neto e IVA separados en USD y GTQ");
+ var detalles=await db.DetallesAsiento.Where(x=>x.AsientoContableId==factura.AsientoId).ToListAsync();
+ Pass(detalles.Sum(x=>x.Debe)==1680&&detalles.Sum(x=>x.Haber)==1680&&detalles.Sum(x=>x.HaberOriginal)==224,"Asiento cuadrado con moneda original");
+ Pass(await Saldo(central.Id)==qty&&await db.ValoracionesInventario.Select(x=>x.ValorTotal).SingleAsync()==val,"Factura no cambia existencias ni valoración");
+ await Status(await client.PostAsJsonAsync(url,f),HttpStatusCode.OK,"Reintento idempotente");Pass(await db.FacturasCompra.CountAsync()==1,"No duplica deuda");
+ malo=Datos(entrada,"F-2");await Status(await client.PostAsJsonAsync(url+"/vista-previa",malo),HttpStatusCode.Conflict,"Recepción no se factura dos veces");
+ await Status(await client.GetAsync(url.Replace(empresa.Id.ToString(),otra.Id.ToString())),HttpStatusCode.Forbidden,"Aislamiento de empresa");
+ client.DefaultRequestHeaders.Authorization=new("Bearer",admin);
+ await Status(await client.PatchAsJsonAsync($"/api/empresas/{empresa.Id}/asientos-contables/{factura.AsientoId}/anular",new{motivoAnulacion="Prueba",anuladoPor="admin"}),HttpStatusCode.Conflict,"Asiento vinculado protegido");
+ await Status(await client.PostAsJsonAsync(valoracion+"/correcciones/vista-previa",new{solicitudId=Guid.NewGuid(),movimientoId=entrada,costo=new{costoUnitario=101,moneda="USD",tipoCambio=7.5m},motivo="Prueba"}),HttpStatusCode.Conflict,"Recepción facturada no admite corrección aislada");
+ var e2=await Entrada(50);var pequeno=Datos(e2,"PC-1","Pequeno","GTQ",1);await Revisar(pequeno);
+ await db.PeriodosContables.Where(x=>x.Id==periodo.Id).ExecuteUpdateAsync(x=>x.SetProperty(p=>p.Cerrado,true));
+ await Status(await client.PostAsJsonAsync(url,pequeno),HttpStatusCode.Conflict,"Período cerrado bloquea factura");Pass(await db.FacturasCompra.CountAsync()==1,"Fallo no guarda deuda parcial");
+ await db.PeriodosContables.Where(x=>x.Id==periodo.Id).ExecuteUpdateAsync(x=>x.SetProperty(p=>p.Cerrado,false));
+ var dos=await Task.WhenAll(client.PostAsJsonAsync(url,pequeno),client.PostAsJsonAsync(url,pequeno));Pass(dos.All(x=>x.StatusCode==HttpStatusCode.OK)&&await db.FacturasCompra.CountAsync()==2,"Confirmaciones concurrentes idempotentes");
+ var pc=await db.FacturasCompra.SingleAsync(x=>x.Referencia=="PC-1");Pass(pc.Iva==0&&pc.Total==100,"Pequeño no agrega 5 % ni genera crédito fiscal");
+ var e3=await Entrada(25);var exenta=Datos(e3,"EX-1","Exenta","GTQ",1);await Revisar(exenta);await Status(await client.PostAsJsonAsync(url,exenta),HttpStatusCode.OK,"Factura exenta registrada");
+ Pass((await db.FacturasCompra.SingleAsync(x=>x.Referencia=="EX-1")).Iva==0,"Exenta conserva IVA cero");
+ var e4=await Entrada(10);var dupli=Datos(e4,"EX-1","Exenta","GTQ",1);await Status(await client.PostAsJsonAsync(url+"/vista-previa",dupli),HttpStatusCode.Conflict,"Referencia duplicada por proveedor rechazada");
+ var pendiente=await client.GetFromJsonAsync<JsonObject>(url+"/pendientes");Pass(pendiente!["total"]!.GetValue<int>()==1,"Solo quedan recepciones no facturadas");
+ var cuentaPendienteUsd=cuentas.Single(x=>x.Codigo=="2.3.2").Id;var saldoPendiente=await (from d in db.DetallesAsiento join a in db.AsientosContables on d.AsientoContableId equals a.Id where d.CuentaContableId==cuentaPendienteUsd&&!a.Anulado select d.Haber-d.Debe).SumAsync();Pass(saldoPendiente==0,"Factura cancela recepción pendiente USD");
+ Console.WriteLine($"COMPLETADO: {passed} comprobaciones de facturas de compra.");
+}
+finally{await app.StopAsync();await db.Database.EnsureDeletedAsync();}
+

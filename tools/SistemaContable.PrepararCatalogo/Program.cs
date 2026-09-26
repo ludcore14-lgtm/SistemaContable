@@ -32,6 +32,8 @@ var nuevas = new (string Codigo, string Nombre, TipoCuenta Tipo, string Padre)[]
     ("1.1.3.2", "CLIENTES USD", TipoCuenta.Activo, "1.1.3"),
     ("1.1.4", "INVENTARIOS", TipoCuenta.Activo, "1.1"),
     ("1.1.4.1", "INVENTARIO DE MERCADERIAS", TipoCuenta.Activo, "1.1.4"),
+    ("1.1.5", "IMPUESTOS POR RECUPERAR", TipoCuenta.Activo, "1.1"),
+    ("1.1.5.1", "IVA CREDITO FISCAL", TipoCuenta.Activo, "1.1.5"),
     ("2.2", "PROVEEDORES USD", TipoCuenta.Pasivo, "2"),
     ("2.3", "RECEPCIONES PENDIENTES DE FACTURA", TipoCuenta.Pasivo, "2"),
     ("2.3.1", "RECEPCIONES PENDIENTES GTQ", TipoCuenta.Pasivo, "2.3"),

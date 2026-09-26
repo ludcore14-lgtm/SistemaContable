@@ -32,6 +32,7 @@ public sealed class CorreccionCostoService(ApplicationDbContext db, Contabilizac
             throw new InvalidOperationException("La empresa y el artículo deben estar activos.");
         if (await db.MovimientosInventario.AnyAsync(x => x.EmpresaId == empresa && x.ArticuloId == m.ArticuloId && x.Numero > m.Numero, ct))
             throw new InvalidOperationException("La entrada tiene movimientos posteriores del mismo artículo. Este caso requiere revisión de costos y no admite una corrección directa.");
+        if(await db.LineasFacturaCompra.AnyAsync(x=>x.EmpresaId==empresa&&x.MovimientoId==m.Id,ct)) throw new InvalidOperationException("La recepción ya fue facturada. La corrección requiere un documento de compra compensatorio.");
         var original = await db.CostosMovimientosInventario.AsNoTracking().SingleOrDefaultAsync(x => x.MovimientoId == m.Id, ct);
         if (original?.CostoEntrada == null) throw new InvalidOperationException("Esta entrada no tiene valoración registrada; no se pueden inventar costos anteriores.");
         var estado = await db.ValoracionesInventario.SingleAsync(x => x.Id == original.ValoracionId && x.EmpresaId == empresa && x.ArticuloId == m.ArticuloId, ct);

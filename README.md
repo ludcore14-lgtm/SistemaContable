@@ -132,3 +132,22 @@ AddProveedores agrega solo el catálogo. Validación: 18 pruebas HTTP en base de
 Definición de compras confirmada por el usuario: precios netos sin IVA; impuesto separado; contemplar régimen general, pequeño contribuyente y operaciones exentas; tomar SAP Business One como referencia funcional. El tratamiento fiscal por documento debe verificarse antes de implementar facturación; esta definición no activa cálculos ni facturas todavía.
 
 Menú lateral: grupos cerrados inicialmente y al seleccionar Inicio; cada encabezado despliega únicamente su grupo. Compras > Proveedores verificado con sesión de admin el 25/09/2026, incluyendo consulta del catálogo vacío. Compilación frontend y lint aprobados tras el cambio.
+
+## Facturas de compra sobre recepciones
+
+Compras > Facturas de compra registra obligaciones en GTQ/USD y sus asientos, con vista previa y confirmación explícita. La factura completa de una recepción normal cancela la cuenta de recepciones pendientes y acredita proveedores; no vuelve a ingresar mercancía ni cambia costos. Cada recepción solo puede vincularse a una factura. El documento conserva proveedor/identificación al registrar, referencia, usuario, fecha, vencimiento, moneda, tasa, tratamiento fiscal, cuentas, importes originales/GTQ y recepciones vinculadas.
+
+Se ingresa referencia documental y se eligen recepciones al costo neto ya registrado. General calcula 12 % separado y exige confirmación de procedencia del crédito fiscal; pequeño contribuyente y exenta no generan IVA crédito fiscal ni recargo del 5 %. Estos dos casos requieren referencia del tratamiento fiscal. La elegibilidad tributaria del documento no se valida ante SAT.
+
+Alcance inicial: recepciones completas contabilizadas después de activar integración, con importe positivo, sin correcciones de costo, misma moneda y tasa. Se rechazan diferencias de costo, tasa y redondeo que impidan cancelar exactamente las recepciones. No hay facturación parcial, impuestos mixtos por línea, retenciones, IVA no recuperable, importaciones, notas de crédito, anulaciones de factura ni pagos. La lista de obligaciones muestra su total original pendiente porque este módulo todavía no aplica pagos. Las recepciones heredadas no contienen proveedor: el usuario confirma expresamente su correspondencia al seleccionarlas.
+
+GET /api/empresas/{empresaId}/facturas-compra (página de 50), GET /{id}, GET /opciones y GET /pendientes (últimas 200 elegibles) exigen compras.facturas.ver. POST /vista-previa y POST raíz exigen compras.facturas.crear. Super Usuario mantiene bypass en su empresa de sesión; no se asignan permisos automáticamente a roles.
+
+Confirmación serializada con el bloqueo de inventario, huella de datos revisados y solicitud idempotente. Referencia única por proveedor/empresa, recepción única en base de datos. El asiento vinculado no admite edición/anulación manual y una recepción facturada no admite corrección de costo aislada. AddFacturasCompra bloquea reversión si existen facturas. La tasa histórica proviene de las recepciones; no se consulta Banguat para reemplazarla por la del día ni se inventa su fecha.
+
+Instalación 25/09/2026: agregadas 1.1.5 Impuestos por recuperar y 1.1.5.1 IVA crédito fiscal mediante preparación simulada y aplicada. Se conservaron siete asientos y valor de inventario GTQ 200245; cero facturas reales. Pruebas aisladas: 32 de compras, 43 de corrección de costos, 31 de integración y 22 de asientos multimoneda. Frontend: compilación y lint aprobados; se agregaron pruebas de precisión de totales de facturas. Revisión visual autenticada pendiente de inicio de sesión.
+
+Referencias funcionales/fiscales consultadas:
+- SAP B1, factura basada en recepción: https://help.sap.com/docs/SAP_BUSINESS_ONE/87e1767ca7584b8f8d60775347637b07/ed643101072341febf439fd102b6bba2.html
+- SAT, régimen de pequeño contribuyente y crédito fiscal: https://portal.sat.gob.gt/portal/descarga/1817/orientacion-legal-y-derechos-de-contribuyentes/11584/regimen-del-pequeno-contribuyente.pdf
+- SAT, tarifa general: https://portal.sat.gob.gt/portal/descarga/5001/capacitacion-presentaciones/17206/iva-general-oct2017.pdf
