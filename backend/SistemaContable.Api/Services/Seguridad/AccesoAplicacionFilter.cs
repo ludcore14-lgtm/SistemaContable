@@ -48,7 +48,7 @@ public sealed class AccesoAplicacionFilter(ApplicationDbContext db) : IAsyncAuth
             _ => null
         };
         var permisos = controller == "TipoCambioInventario" && method == "GET"
-            ? new[] { CatalogoPermisos.InventarioCostosCorregir, CatalogoPermisos.InventarioValoracionVer, CatalogoPermisos.InventarioValoracionCrear, CatalogoPermisos.InventarioMovimientosCrear, CatalogoPermisos.InventarioAjustesCrear }
+            ? new[] { CatalogoPermisos.FacturasCompraCrear, CatalogoPermisos.InventarioCostosCorregir, CatalogoPermisos.InventarioValoracionVer, CatalogoPermisos.InventarioValoracionCrear, CatalogoPermisos.InventarioMovimientosCrear, CatalogoPermisos.InventarioAjustesCrear }
             : controller == "TipoCambioContable" && method == "GET" ? new[] { CatalogoPermisos.AsientosVer, CatalogoPermisos.AsientosCrear, CatalogoPermisos.AsientosEditar }
             : permission == null ? Array.Empty<string>() : new[] { permission };
         var allowed = permisos.Length > 0 && await (

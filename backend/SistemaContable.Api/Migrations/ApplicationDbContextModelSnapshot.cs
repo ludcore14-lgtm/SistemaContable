@@ -604,6 +604,9 @@ namespace SistemaContable.Api.Migrations
                     b.Property<Guid>("AsientoId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<bool>("ConEntradaMercancia")
+                        .HasColumnType("bit");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -620,6 +623,9 @@ namespace SistemaContable.Api.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateOnly>("Fecha")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("FechaContable")
                         .HasColumnType("date");
 
                     b.Property<string>("HuellaSolicitud")

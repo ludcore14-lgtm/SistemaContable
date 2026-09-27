@@ -51,6 +51,19 @@ public sealed class MovimientosInventarioService(ApplicationDbContext db, Valora
 
     public async Task<MovimientoInventario> RegistrarAsync(Guid empresaId, Guid usuarioId, MovimientoInventarioRequest input, CancellationToken ct)
     {
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        // Una sola escritura de inventario por empresa; cubre tambiÃ©n filas de saldo aÃºn inexistentes.
+        var recurso = "inventario-movimientos-" + empresaId;
+        await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r = sys.sp_getapplock @Resource={recurso}, @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=10000; IF @r < 0 THROW 51000, 'Inventario ocupado', 1;", ct);
+        var movimiento = await RegistrarEnTransaccionAsync(empresaId, usuarioId, input, ct);
+        await tx.CommitAsync(ct);
+        return movimiento;
+    }
+
+    // Solo para documentos compuestos que ya poseen la transacción y el bloqueo de inventario.
+    internal async Task<MovimientoInventario> RegistrarEnTransaccionAsync(Guid empresaId, Guid usuarioId, MovimientoInventarioRequest input, CancellationToken ct)
+    {
+        if (db.Database.CurrentTransaction == null) throw new InvalidOperationException("Se requiere una transacción de inventario.");
         if (input.SolicitudId == Guid.Empty || input.ArticuloId == Guid.Empty) throw new ArgumentException("Selecciona un artÃ­culo y vuelve a intentar el registro.");
         if (input.Cantidad <= 0 || input.Cantidad > Maximo || decimal.Round(input.Cantidad, 4) != input.Cantidad)
             throw new ArgumentException("La cantidad debe ser positiva y tener como mÃ¡ximo cuatro decimales.");
@@ -65,10 +78,6 @@ public sealed class MovimientosInventarioService(ApplicationDbContext db, Valora
         };
         if (!valido) throw new ArgumentException("Revisa el tipo y las bodegas. Un traslado requiere dos bodegas diferentes.");
 
-        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        // Una sola escritura de inventario por empresa; cubre tambiÃ©n filas de saldo aÃºn inexistentes.
-        var recurso = "inventario-movimientos-" + empresaId;
-        await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r = sys.sp_getapplock @Resource={recurso}, @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=10000; IF @r < 0 THROW 51000, 'Inventario ocupado', 1;", ct);
         var previo = await db.MovimientosInventario.SingleOrDefaultAsync(x => x.EmpresaId == empresaId && x.SolicitudId == input.SolicitudId, ct);
         if (previo != null)
         {
@@ -76,7 +85,6 @@ public sealed class MovimientosInventarioService(ApplicationDbContext db, Valora
                 previo.BodegaDestinoId != input.BodegaDestinoId || previo.Cantidad != input.Cantidad || previo.Motivo != input.Motivo.Trim() || previo.Referencia != (input.Referencia?.Trim() ?? ""))
                 throw new InvalidOperationException("Esta solicitud ya se utilizÃ³ con otros datos. Recarga el formulario.");
             await valoracion.ValidarReintentoAsync(previo.Id, input.Costo, ct);
-            await tx.CommitAsync(ct);
             return previo;
         }
         if (!await db.Empresas.AnyAsync(x => x.Id == empresaId && x.Activa, ct)) throw new InvalidOperationException("La empresa no estÃ¡ activa.");
@@ -120,7 +128,6 @@ public sealed class MovimientosInventarioService(ApplicationDbContext db, Valora
         await valoracion.AplicarAsync(movimiento, input.Costo, ct);
         db.MovimientosInventario.Add(movimiento);
         await db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
         return movimiento;
     }
 }

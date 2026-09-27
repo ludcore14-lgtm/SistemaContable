@@ -153,3 +153,16 @@ Referencias funcionales/fiscales consultadas:
 - SAT, tarifa general: https://portal.sat.gob.gt/portal/descarga/5001/capacitacion-presentaciones/17206/iva-general-oct2017.pdf
 
 Revisión visual autenticada completada: menú Compras, proveedor activo, fecha y cuentas predeterminadas cargan correctamente. General muestra IVA crédito fiscal; pequeño contribuyente/exenta lo ocultan. Cero recepciones elegibles y cero facturas; no se registraron documentos. Se corrigió el desbordamiento del formulario en panel estrecho y se verificó en pantalla. Frontend compila y lint aprobado.
+
+
+## Factura con entrada de mercancía y fechas independientes
+
+Compras > Facturas de compra ofrece dos modalidades. La basada en recepción mantiene el flujo anterior, sin duplicar inventario. La factura con entrada permite 1–50 líneas de artículos/bodegas, cantidades conforme a su unidad y costos netos positivos de hasta cuatro decimales. Requiere valoración abierta e integración contable activa. GTQ es la base; USD conserva tasa e importes originales. El botón Banguat aplica expresamente la referencia del día a una compra nueva; las recepciones existentes conservan su tasa histórica.
+
+La vista previa no escribe movimientos ni consume números. Al confirmar, todas las entradas reutilizan las reglas de inventario dentro de la transacción y bloqueo de la factura. Cada entrada conserva su asiento de inventario; el asiento de la factura cancela las recepciones generadas, separa el IVA y registra proveedores. Cualquier fallo revierte cantidades, valoración, asientos y obligación. Solicitud idempotente y huella de revisión evitan duplicar compras. Se mantienen las restricciones de redondeo y el alcance fiscal del módulo anterior.
+
+Fecha es la del documento del proveedor; FechaContable determina el período y el asiento. La fecha del proveedor puede ser anterior a la recepción. Las entradas nuevas se registran en el día actual de Guatemala; las facturas basadas en recepciones admiten una fecha contable abierta, no futura ni anterior al documento o a sus recepciones. El detalle muestra Asiento #número, modalidad y ambas fechas. El permiso compras.facturas.crear habilita ambos flujos y la consulta de Banguat; compras.facturas.ver mantiene la consulta.
+
+Migración FacturasConEntradaYFechaContable copia la fecha anterior a FechaContable y marca las facturas existentes como basadas en recepción. Su reversión se bloquea si eliminaría fechas distintas o facturas con mercancía. Aplicada el 27/09/2026: se conservaron 2 facturas por GTQ 556, 9 movimientos y cantidad agregada 2022; no se registraron operaciones de prueba en la empresa.
+
+Verificación: 52 comprobaciones HTTP de facturas (incluyendo USD, fechas, concurrencia y fallo de persistencia posterior a las entradas), 52 de movimientos, 31 de integración; 33 pruebas frontend, compilación y lint aprobados. API actualizada en localhost:5036 con el alias estable de LocalDB. Revisión visual autenticada pendiente de inicio de sesión.

@@ -116,7 +116,44 @@ try
  var e4=await Entrada(10);var dupli=Datos(e4,"EX-1","Exenta","GTQ",1);await Status(await client.PostAsJsonAsync(url+"/vista-previa",dupli),HttpStatusCode.Conflict,"Referencia duplicada por proveedor rechazada");
  var pendiente=await client.GetFromJsonAsync<JsonObject>(url+"/pendientes");Pass(pendiente!["total"]!.GetValue<int>()==1,"Solo quedan recepciones no facturadas");
  var cuentaPendienteUsd=cuentas.Single(x=>x.Codigo=="2.3.2").Id;var saldoPendiente=await (from d in db.DetallesAsiento join a in db.AsientosContables on d.AsientoContableId equals a.Id where d.CuentaContableId==cuentaPendienteUsd&&!a.Anulado select d.Haber-d.Debe).SumAsync();Pass(saldoPendiente==0,"Factura cancela recepción pendiente USD");
+
+ var detalleFactura=await client.GetFromJsonAsync<JsonObject>(url+"/"+factura.Id);
+ Pass(detalleFactura!["asientoNumero"]!.GetValue<int>()==await db.AsientosContables.Where(x=>x.Id==factura.AsientoId).Select(x=>x.Numero).SingleAsync(),"Detalle entrega número legible del asiento");
+ var fechada=Datos(e4,"FECHAS","Exenta","GTQ",1);fechada.Fecha=hoy.AddDays(-10);fechada.FechaContable=hoy;
+ await Revisar(fechada);await Status(await client.PostAsJsonAsync(url,fechada),HttpStatusCode.OK,"Documento anterior a recepción con fecha contable actual");
+ var ff=await db.FacturasCompra.SingleAsync(x=>x.Referencia=="FECHAS");
+ Pass(ff.Fecha==hoy.AddDays(-10)&&ff.FechaContable==hoy&&await db.AsientosContables.Where(x=>x.Id==ff.AsientoId).Select(x=>x.Fecha).SingleAsync()==hoy,"Fechas separadas y asiento en período contable");
+ FacturaCompraRequest Directa(string referencia="DIRECTA",string moneda="GTQ",decimal tasa=1){var d=Datos(Guid.Empty,referencia,"General",moneda,tasa);d.Movimientos=[];d.ConEntradaMercancia=true;d.Fecha=hoy.AddDays(-5);d.FechaContable=hoy;d.Entradas=[new(){ArticuloId=articulo.Id,BodegaId=central.Id,Cantidad=3,Costo=10},new(){ArticuloId=articulo.Id,BodegaId=tienda.Id,Cantidad=2,Costo=15}];return d;}
+ var directa=Directa();var inicialStock=await Saldo(central.Id);var inicialValor=await db.ValoracionesInventario.AsNoTracking().Select(x=>x.ValorTotal).SingleAsync();
+ var inicialMov=await db.MovimientosInventario.CountAsync();var inicialAs=await db.AsientosContables.CountAsync();
+ await Revisar(directa);
+ Pass(await Saldo(central.Id)==inicialStock&&await db.MovimientosInventario.CountAsync()==inicialMov&&await db.AsientosContables.CountAsync()==inicialAs,"Vista previa directa no escribe inventario ni asientos");
+ var invalida=Directa("MALA");invalida.Entradas[1].BodegaId=ajena.Id;await Status(await client.PostAsJsonAsync(url+"/vista-previa",invalida),HttpStatusCode.BadRequest,"Bodega ajena rechazada en segunda línea");
+ invalida=Directa("DEC");invalida.Entradas[0].Costo=10.00001m;await Status(await client.PostAsJsonAsync(url+"/vista-previa",invalida),HttpStatusCode.BadRequest,"Costo con cinco decimales rechazado");
+ invalida=Directa("CANT");invalida.Entradas[0].Cantidad=1.5m;await Status(await client.PostAsJsonAsync(url+"/vista-previa",invalida),HttpStatusCode.BadRequest,"Unidad entera conserva regla en factura directa");
+ invalida=Directa("CERO");invalida.Entradas[0].Costo=0;await Status(await client.PostAsJsonAsync(url+"/vista-previa",invalida),HttpStatusCode.BadRequest,"Factura directa no admite costo cero");
+ invalida=Directa("ANTERIOR");invalida.FechaContable=hoy.AddDays(-1);await Status(await client.PostAsJsonAsync(url+"/vista-previa",invalida),HttpStatusCode.BadRequest,"Recepción directa se contabiliza en fecha actual");
+ invalida=Directa("MIXTA");invalida.Movimientos=[e4];await Status(await client.PostAsJsonAsync(url+"/vista-previa",invalida),HttpStatusCode.BadRequest,"No mezcla recepción y entrada nueva");
+ // Una falla al guardar la factura ocurre después de las dos entradas: todo debe revertirse.
+ await db.Database.ExecuteSqlRawAsync("CREATE TRIGGER PruebaFalloFactura ON FacturasCompra AFTER INSERT AS BEGIN IF EXISTS(SELECT 1 FROM inserted WHERE Referencia='FALLA-COMPUESTA') THROW 51008, 'Fallo simulado al guardar factura', 1; END");
+ var falla=Directa("FALLA-COMPUESTA");await Revisar(falla);var respuestaFallo=await client.PostAsJsonAsync(url,falla);Pass(!respuestaFallo.IsSuccessStatusCode,"Fallo simulado de persistencia rechazado");
+ Pass(await Saldo(central.Id)==inicialStock&&await db.MovimientosInventario.CountAsync()==inicialMov&&await db.AsientosContables.CountAsync()==inicialAs&&await db.ValoracionesInventario.AsNoTracking().Select(x=>x.ValorTotal).SingleAsync()==inicialValor&&!await db.FacturasCompra.AnyAsync(x=>x.Referencia=="FALLA-COMPUESTA"),"Rollback revierte entradas, valoración, asientos y factura completos");
+ await db.Database.ExecuteSqlRawAsync("DROP TRIGGER PruebaFalloFactura");
+ directa.Entradas[0].Costo=11;await Status(await client.PostAsJsonAsync(url,directa),HttpStatusCode.Conflict,"Cambiar costo invalida revisión");directa.Entradas[0].Costo=10;await Revisar(directa);
+ var confirmaciones=await Task.WhenAll(client.PostAsJsonAsync(url,directa),client.PostAsJsonAsync(url,directa));
+ Pass(confirmaciones.All(x=>x.IsSuccessStatusCode)&&await db.FacturasCompra.CountAsync(x=>x.Referencia=="DIRECTA")==1&&await db.MovimientosInventario.CountAsync()==inicialMov+2,"Doble confirmación directa crea una factura y solo dos entradas");
+ var fd=await db.FacturasCompra.AsNoTracking().SingleAsync(x=>x.Referencia=="DIRECTA");
+ Pass(fd.ConEntradaMercancia&&fd.Neto==60&&fd.Iva==7.2m&&fd.Total==67.2m&&await Saldo(central.Id)==inicialStock+3&&await Saldo(tienda.Id)==2&&await db.ValoracionesInventario.AsNoTracking().Select(x=>x.ValorTotal).SingleAsync()==inicialValor+60,"Entrada directa actualiza mercancía, costo, IVA y deuda");
+ Pass(await db.LineasFacturaCompra.CountAsync(x=>x.FacturaId==fd.Id)==2,"Cada línea conserva vínculo con su entrada");
+ var cuentaPendienteGtq=cuentas.Single(x=>x.Codigo=="2.3.1").Id;
+ var saldoDirecta=await (from d in db.DetallesAsiento join a in db.AsientosContables on d.AsientoContableId equals a.Id where d.CuentaContableId==cuentaPendienteGtq&&!a.Anulado select d.Haber-d.Debe).SumAsync();
+ Pass(saldoDirecta==0,"Entradas directas quedan totalmente facturadas sin recepción pendiente");
+ var usd=Directa("DIRECTA-USD","USD",7.5m);await Revisar(usd);await Status(await client.PostAsJsonAsync(url,usd),HttpStatusCode.OK,"Factura con mercancía en USD");
+ var fu=await db.FacturasCompra.AsNoTracking().SingleAsync(x=>x.Referencia=="DIRECTA-USD");Pass(fu.Total==67.2m&&fu.TotalGtq==504&&fu.TipoCambio==7.5m,"USD conserva importe original y valoración GTQ");
+ var valorFinal=await db.ValoracionesInventario.AsNoTracking().Select(x=>x.ValorTotal).SingleAsync();var invId=cuentas.Single(x=>x.Codigo=="1.1.4.1").Id;
+ var saldoInventario=await (from d in db.DetallesAsiento join a in db.AsientosContables on d.AsientoContableId equals a.Id where d.CuentaContableId==invId&&!a.Anulado select d.Debe-d.Haber).SumAsync();
+ Pass(decimal.Round(valorFinal,2)==saldoInventario,"Inventario y contabilidad concilian después de ambos flujos");
+
  Console.WriteLine($"COMPLETADO: {passed} comprobaciones de facturas de compra.");
 }
 finally{await app.StopAsync();await db.Database.EnsureDeletedAsync();}
-

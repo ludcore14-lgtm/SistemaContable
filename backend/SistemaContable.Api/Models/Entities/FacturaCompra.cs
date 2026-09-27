@@ -10,6 +10,8 @@ public sealed class FacturaCompra : AuditableEntity
  public string? ProveedorIdentificacion {get;set;}
  public string Referencia {get;set;}="";
  public DateOnly Fecha {get;set;}
+ public DateOnly FechaContable {get;set;}
+ public bool ConEntradaMercancia {get;set;}
  public DateOnly Vencimiento {get;set;}
  public string Moneda {get;set;}="GTQ";
  public decimal TipoCambio {get;set;}
