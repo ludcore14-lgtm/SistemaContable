@@ -604,6 +604,10 @@ namespace SistemaContable.Api.Migrations
                     b.Property<Guid>("AsientoId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("AutorizacionFel")
+                        .HasMaxLength(36)
+                        .HasColumnType("nvarchar(36)");
+
                     b.Property<bool>("ConEntradaMercancia")
                         .HasColumnType("bit");
 
@@ -621,6 +625,9 @@ namespace SistemaContable.Api.Migrations
 
                     b.Property<Guid>("EmpresaId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("EsFel")
+                        .HasColumnType("bit");
 
                     b.Property<DateOnly>("Fecha")
                         .HasColumnType("date");
@@ -659,6 +666,10 @@ namespace SistemaContable.Api.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("NumeroFel")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<Guid>("ProveedorId")
                         .HasColumnType("uniqueidentifier");
 
@@ -676,12 +687,20 @@ namespace SistemaContable.Api.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("SerieFel")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<Guid>("SolicitudId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("TipoCambio")
                         .HasPrecision(18, 6)
                         .HasColumnType("decimal(18,6)");
+
+                    b.Property<string>("TipoDte")
+                        .HasMaxLength(4)
+                        .HasColumnType("nvarchar(4)");
 
                     b.Property<decimal>("Total")
                         .HasPrecision(18, 2)
@@ -719,11 +738,19 @@ namespace SistemaContable.Api.Migrations
 
                     b.HasIndex("CuentaProveedorId");
 
+                    b.HasIndex("EmpresaId", "AutorizacionFel")
+                        .IsUnique()
+                        .HasFilter("[AutorizacionFel] IS NOT NULL");
+
                     b.HasIndex("EmpresaId", "SolicitudId")
                         .IsUnique();
 
                     b.HasIndex("EmpresaId", "ProveedorId", "Referencia")
                         .IsUnique();
+
+                    b.HasIndex("EmpresaId", "ProveedorId", "SerieFel", "NumeroFel")
+                        .IsUnique()
+                        .HasFilter("[SerieFel] IS NOT NULL AND [NumeroFel] IS NOT NULL");
 
                     b.ToTable("FacturasCompra", (string)null);
                 });

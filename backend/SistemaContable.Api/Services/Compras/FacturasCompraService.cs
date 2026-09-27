@@ -16,6 +16,12 @@ public sealed class FacturaCompraRequest {
  public DateOnly Fecha {get;set;}
  public DateOnly FechaContable {get;set;}
  public bool ConEntradaMercancia {get;set;}
+ public bool EsFel {get;set;}
+ public string? AutorizacionFel {get;set;}
+ public string? SerieFel {get;set;}
+ public string? NumeroFel {get;set;}
+ public string? TipoDte {get;set;}
+
  public LineaEntradaCompraRequest[] Entradas {get;set;}=[];
  public DateOnly Vencimiento {get;set;}
  public string Moneda {get;set;}="GTQ";
@@ -40,7 +46,7 @@ public sealed class FacturasCompraService(ApplicationDbContext db, MovimientosIn
  static string Huella(object o)=>Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(o))));
  async Task Bloquear(Guid empresa,CancellationToken ct){var recurso="inventario-movimientos-"+empresa;await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sys.sp_getapplock @Resource={recurso}, @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=10000; IF @r<0 THROW 51000, 'Compras ocupadas', 1;",ct);}
  public async Task<object> Opciones(Guid empresa,CancellationToken ct){
- var proveedores=await db.Proveedores.AsNoTracking().Where(x=>x.EmpresaId==empresa&&x.Activo).OrderBy(x=>x.Nombre).Select(x=>new{x.Id,x.Codigo,x.Nombre,x.MonedaPreferida}).ToListAsync(ct);
+ var proveedores=await db.Proveedores.AsNoTracking().Where(x=>x.EmpresaId==empresa&&x.Activo).OrderBy(x=>x.Nombre).Select(x=>new{x.Id,x.Codigo,x.Nombre,x.Identificacion,x.MonedaPreferida}).ToListAsync(ct);
  var cuentas=await db.CuentasContables.AsNoTracking().Where(x=>x.EmpresaId==empresa&&x.Activa&&!db.CuentasContables.Any(h=>h.CuentaPadreId==x.Id)&&(x.Tipo==TipoCuenta.Activo||x.Tipo==TipoCuenta.Pasivo)).OrderBy(x=>x.Codigo).Select(x=>new{x.Id,x.Codigo,x.Nombre,x.Tipo}).ToListAsync(ct);
  return new{fecha=Hoy,proveedores,cuentas,inventario=await movimientos.OpcionesAsync(empresa,ct)};
  }
@@ -60,6 +66,7 @@ public sealed class FacturasCompraService(ApplicationDbContext db, MovimientosIn
  if(p.SolicitudId==Guid.Empty||p.Movimientos==null||p.Entradas==null)throw new ArgumentException("Solicitud inválida.");
  if(p.ConEntradaMercancia ? p.Movimientos.Length!=0||p.Entradas.Length is <1 or >50 : p.Entradas.Length!=0||p.Movimientos.Length is <1 or >50||p.Movimientos.Distinct().Count()!=p.Movimientos.Length)throw new ArgumentException("Selecciona de 1 a 50 líneas de una sola modalidad.");
  if(p.FechaContable==default)p.FechaContable=p.Fecha;
+ ValidarFel(p);
  p.Referencia=(p.Referencia??"").Trim().ToUpperInvariant();p.MotivoFiscal=(p.MotivoFiscal??"").Trim();
  if(p.Referencia.Length is 0 or >100||p.MotivoFiscal.Length>300)throw new ArgumentException("Referencia obligatoria hasta 100 caracteres; motivo hasta 300.");
  if(p.Fecha==default||p.Fecha>Hoy||p.Vencimiento<p.Fecha||p.FechaContable<p.Fecha||p.FechaContable>Hoy)throw new ArgumentException("Revisa fecha y vencimiento. La fecha contable no puede ser futura.");
@@ -67,13 +74,17 @@ public sealed class FacturasCompraService(ApplicationDbContext db, MovimientosIn
  if(p.Tratamiento is not ("General" or "Pequeno" or "Exenta"))throw new ArgumentException("Selecciona el tratamiento fiscal.");
  if(p.Tratamiento=="General"&&!p.CreditoFiscalConfirmado)throw new ArgumentException("Confirma que el IVA documentado procede como crédito fiscal. Los casos no recuperables requieren un flujo específico.");
  if(p.Tratamiento!="General"&&(p.MotivoFiscal.Length==0||p.CuentaIvaId!=null||p.CreditoFiscalConfirmado))throw new ArgumentException("Pequeño contribuyente/exenta requiere referencia fiscal y no admite crédito de IVA.");
- if(p.ConEntradaMercancia&&p.FechaContable!=Hoy)throw new ArgumentException("La factura con entrada registra la mercancía en la fecha actual de Guatemala. La fecha del proveedor puede ser anterior.");
- var hash=Huella(new{empresa,usuario,p.SolicitudId,p.ProveedorId,p.Referencia,p.Fecha,p.FechaContable,p.ConEntradaMercancia,p.Entradas,p.Vencimiento,p.Moneda,p.TipoCambio,p.Tratamiento,p.MotivoFiscal,p.CreditoFiscalConfirmado,p.CuentaProveedorId,p.CuentaIvaId,movimientos=p.Movimientos.Order().ToArray()});
+ var hash=Huella(new{empresa,usuario,p.SolicitudId,p.ProveedorId,p.Referencia,p.Fecha,p.FechaContable,p.ConEntradaMercancia,p.EsFel,p.AutorizacionFel,p.SerieFel,p.NumeroFel,p.TipoDte,p.Entradas,p.Vencimiento,p.Moneda,p.TipoCambio,p.Tratamiento,p.MotivoFiscal,p.CreditoFiscalConfirmado,p.CuentaProveedorId,p.CuentaIvaId,movimientos=p.Movimientos.Order().ToArray()});
  await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,ct);await Bloquear(empresa,ct);
  var previa=await db.FacturasCompra.AsNoTracking().SingleOrDefaultAsync(x=>x.EmpresaId==empresa&&x.SolicitudId==p.SolicitudId,ct);
  if(previa!=null){if(previa.HuellaSolicitud!=hash)throw new InvalidOperationException("La solicitud ya fue usada con otros datos.");await tx.CommitAsync(ct);return new{registrada=true,factura=previa};}
+ if(p.ConEntradaMercancia&&p.FechaContable!=Hoy)throw new ArgumentException("La factura con entrada registra la mercancía en la fecha actual de Guatemala. La fecha del proveedor puede ser anterior.");
  if(!await db.Empresas.AnyAsync(x=>x.Id==empresa&&x.Activa,ct))throw new InvalidOperationException("Empresa inactiva.");
  var proveedor=await db.Proveedores.AsNoTracking().SingleOrDefaultAsync(x=>x.EmpresaId==empresa&&x.Id==p.ProveedorId&&x.Activo,ct)??throw new ArgumentException("Selecciona un proveedor activo de esta empresa.");
+ if(p.EsFel){
+ if(string.IsNullOrWhiteSpace(proveedor.Identificacion))throw new ArgumentException("Completa el NIT o identificación del proveedor antes de registrar FEL.");
+ if(await db.FacturasCompra.AnyAsync(x=>x.EmpresaId==empresa&&(x.AutorizacionFel==p.AutorizacionFel||x.Referencia==p.AutorizacionFel||x.ProveedorId==p.ProveedorId&&x.SerieFel==p.SerieFel&&x.NumeroFel==p.NumeroFel),ct))throw new InvalidOperationException("El UUID o la serie y número FEL ya están registrados. Revisa la factura existente.");
+ }
  if(await db.FacturasCompra.AnyAsync(x=>x.EmpresaId==empresa&&x.ProveedorId==p.ProveedorId&&x.Referencia==p.Referencia,ct))throw new InvalidOperationException("La referencia de factura ya está registrada para este proveedor.");
  var cfg=await db.IntegracionesInventario.AsNoTracking().SingleOrDefaultAsync(x=>x.EmpresaId==empresa,ct)??throw new InvalidOperationException("Activa primero la integración contable de inventario.");
  var periodos=await db.PeriodosContables.Where(x=>x.EmpresaId==empresa&&!x.Cerrado&&x.FechaInicio<=p.FechaContable&&x.FechaFin>=p.FechaContable).ToListAsync(ct);
@@ -122,7 +133,7 @@ public sealed class FacturasCompraService(ApplicationDbContext db, MovimientosIn
  db.DetallesAsiento.Add(new(){AsientoContableId=a.Id,CuentaContableId=cuentaPendiente,Linea=1,Debe=netoGtq,DebeOriginal=netoDoc});
  if(iva>0)db.DetallesAsiento.Add(new(){AsientoContableId=a.Id,CuentaContableId=p.CuentaIvaId!.Value,Linea=2,Debe=ivaGtq,DebeOriginal=iva});
  db.DetallesAsiento.Add(new(){AsientoContableId=a.Id,CuentaContableId=p.CuentaProveedorId,Linea=3,Haber=totalGtq,HaberOriginal=total});
- var f=new FacturaCompra{EmpresaId=empresa,ProveedorId=p.ProveedorId,SolicitudId=p.SolicitudId,UsuarioId=usuario,Usuario=actor,ProveedorNombre=proveedor.Nombre,ProveedorIdentificacion=proveedor.Identificacion,Referencia=p.Referencia,Fecha=p.Fecha,FechaContable=p.FechaContable,ConEntradaMercancia=p.ConEntradaMercancia,Vencimiento=p.Vencimiento,Moneda=p.Moneda,TipoCambio=p.TipoCambio,Tratamiento=p.Tratamiento,MotivoFiscal=p.MotivoFiscal,CreditoFiscalConfirmado=p.CreditoFiscalConfirmado,Neto=netoDoc,Iva=iva,Total=total,NetoGtq=netoGtq,IvaGtq=ivaGtq,TotalGtq=totalGtq,CuentaProveedorId=p.CuentaProveedorId,CuentaIvaId=p.CuentaIvaId,AsientoId=a.Id,HuellaSolicitud=hash};
+ var f=new FacturaCompra{EmpresaId=empresa,ProveedorId=p.ProveedorId,SolicitudId=p.SolicitudId,UsuarioId=usuario,Usuario=actor,ProveedorNombre=proveedor.Nombre,ProveedorIdentificacion=proveedor.Identificacion,Referencia=p.Referencia,Fecha=p.Fecha,FechaContable=p.FechaContable,ConEntradaMercancia=p.ConEntradaMercancia,EsFel=p.EsFel,AutorizacionFel=p.AutorizacionFel,SerieFel=p.SerieFel,NumeroFel=p.NumeroFel,TipoDte=p.TipoDte,Vencimiento=p.Vencimiento,Moneda=p.Moneda,TipoCambio=p.TipoCambio,Tratamiento=p.Tratamiento,MotivoFiscal=p.MotivoFiscal,CreditoFiscalConfirmado=p.CreditoFiscalConfirmado,Neto=netoDoc,Iva=iva,Total=total,NetoGtq=netoGtq,IvaGtq=ivaGtq,TotalGtq=totalGtq,CuentaProveedorId=p.CuentaProveedorId,CuentaIvaId=p.CuentaIvaId,AsientoId=a.Id,HuellaSolicitud=hash};
  db.FacturasCompra.Add(f);foreach(var l in lineas)l.FacturaId=f.Id;db.LineasFacturaCompra.AddRange(lineas);await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);return new{registrada=true,factura=f};
  }
  private async Task<List<LineaFacturaCompra>> PrepararEntradas(Guid empresa,FacturaCompraRequest p,decimal valorBase,CancellationToken ct){
@@ -151,6 +162,21 @@ public sealed class FacturasCompraService(ApplicationDbContext db, MovimientosIn
  lineas.Add(new(){EmpresaId=empresa,MovimientoId=Guid.Empty,Articulo=a.Codigo+" · "+a.Nombre,Cantidad=e.Cantidad,Costo=e.Costo,Neto=neto,ImportePendienteGtq=importe});
  }
  return lineas;
+ }
+
+ private static void ValidarFel(FacturaCompraRequest p){
+ if(!p.EsFel){
+ if(new[]{p.AutorizacionFel,p.SerieFel,p.NumeroFel,p.TipoDte}.Any(x=>!string.IsNullOrWhiteSpace(x)))throw new ArgumentException("Los datos FEL requieren seleccionar documento FEL.");
+ p.AutorizacionFel=p.SerieFel=p.NumeroFel=p.TipoDte=null;return;
+ }
+ var uuid=(p.AutorizacionFel??"").Trim();
+ if(!Guid.TryParseExact(uuid,"D",out var id)||id==Guid.Empty)throw new ArgumentException("Ingresa el UUID de autorización FEL completo (36 caracteres con guiones).");
+ p.AutorizacionFel=id.ToString("D").ToUpperInvariant();p.SerieFel=(p.SerieFel??"").Trim().ToUpperInvariant();p.NumeroFel=(p.NumeroFel??"").Trim();p.TipoDte=(p.TipoDte??"").Trim().ToUpperInvariant();
+ if(!System.Text.RegularExpressions.Regex.IsMatch(p.SerieFel,"^[A-Z0-9-]{1,20}$")||!System.Text.RegularExpressions.Regex.IsMatch(p.NumeroFel,"^[0-9]{1,20}$"))throw new ArgumentException("Ingresa serie y número FEL: serie hasta 20 caracteres y número hasta 20 dígitos.");
+ p.NumeroFel=p.NumeroFel.TrimStart('0');if(p.NumeroFel.Length==0)p.NumeroFel="0";
+ if(p.TipoDte is not ("FACT" or "FCAM" or "FPEQ" or "FCAP"))throw new ArgumentException("Este flujo admite facturas FACT, FCAM, FPEQ y FCAP. Otros DTE requieren su proceso específico.");
+ if((p.TipoDte is "FPEQ" or "FCAP")!=(p.Tratamiento=="Pequeno"))throw new ArgumentException("El tipo de DTE y el tratamiento de pequeño contribuyente deben coincidir.");
+ p.Referencia=p.SerieFel+"-"+p.NumeroFel;
  }
 
 }

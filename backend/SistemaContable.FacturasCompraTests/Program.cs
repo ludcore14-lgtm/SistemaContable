@@ -154,6 +154,25 @@ try
  var saldoInventario=await (from d in db.DetallesAsiento join a in db.AsientosContables on d.AsientoContableId equals a.Id where d.CuentaContableId==invId&&!a.Anulado select d.Debe-d.Haber).SumAsync();
  Pass(decimal.Round(valorFinal,2)==saldoInventario,"Inventario y contabilidad concilian después de ambos flujos");
 
+
+ FacturaCompraRequest Fel(){var f=Directa();f.EsFel=true;f.AutorizacionFel=Guid.NewGuid().ToString("D");f.SerieFel=f.AutorizacionFel[..8];f.NumeroFel="123456789";f.TipoDte="FACT";return f;}
+ var fel=Fel();var felInvalida=Fel();felInvalida.AutorizacionFel="12345";await Status(await client.PostAsJsonAsync(url+"/vista-previa",felInvalida),HttpStatusCode.BadRequest,"FEL exige UUID completo");
+ felInvalida=Fel();felInvalida.SerieFel="";await Status(await client.PostAsJsonAsync(url+"/vista-previa",felInvalida),HttpStatusCode.BadRequest,"FEL exige serie separada");
+ felInvalida=Fel();felInvalida.NumeroFel="1.2";await Status(await client.PostAsJsonAsync(url+"/vista-previa",felInvalida),HttpStatusCode.BadRequest,"Número DTE no admite fracciones");
+ felInvalida=Fel();felInvalida.TipoDte="NCRE";await Status(await client.PostAsJsonAsync(url+"/vista-previa",felInvalida),HttpStatusCode.BadRequest,"Nota de crédito no se registra como factura");
+ felInvalida=Fel();felInvalida.TipoDte="FPEQ";await Status(await client.PostAsJsonAsync(url+"/vista-previa",felInvalida),HttpStatusCode.BadRequest,"DTE pequeño exige tratamiento correspondiente");
+ await db.Proveedores.Where(x=>x.Id==proveedor.Id).ExecuteUpdateAsync(x=>x.SetProperty(y=>y.Identificacion,(string?)null));
+ await Status(await client.PostAsJsonAsync(url+"/vista-previa",fel),HttpStatusCode.BadRequest,"FEL requiere identificación del proveedor");
+ await db.Proveedores.Where(x=>x.Id==proveedor.Id).ExecuteUpdateAsync(x=>x.SetProperty(y=>y.Identificacion,"TEST"));
+ await Revisar(fel);await Status(await client.PostAsJsonAsync(url,fel),HttpStatusCode.OK,"Factura FEL con mercancía registrada");
+ var docFel=await db.FacturasCompra.AsNoTracking().SingleAsync(x=>x.SolicitudId==fel.SolicitudId);
+ Pass(docFel.EsFel&&docFel.AutorizacionFel==fel.AutorizacionFel!.ToUpperInvariant()&&docFel.SerieFel==fel.SerieFel!.ToUpperInvariant()&&docFel.NumeroFel=="123456789"&&docFel.ProveedorIdentificacion=="TEST","FEL conserva UUID, serie, número y NIT histórico");
+ await Status(await client.PostAsJsonAsync(url,fel),HttpStatusCode.OK,"Reintento FEL idempotente");
+ var duplicada=Fel();duplicada.AutorizacionFel=fel.AutorizacionFel;await Status(await client.PostAsJsonAsync(url+"/vista-previa",duplicada),HttpStatusCode.Conflict,"UUID FEL duplicado rechazado");
+ duplicada=Fel();duplicada.SerieFel=fel.SerieFel;duplicada.NumeroFel="000123456789";await Status(await client.PostAsJsonAsync(url+"/vista-previa",duplicada),HttpStatusCode.Conflict,"Serie y número repetidos rechazados incluso con ceros iniciales");
+ var pcFel=Fel();pcFel.TipoDte="FPEQ";pcFel.Tratamiento="Pequeno";pcFel.CreditoFiscalConfirmado=false;pcFel.CuentaIvaId=null;pcFel.MotivoFiscal="Documento pequeño contribuyente";await Revisar(pcFel);await Status(await client.PostAsJsonAsync(url,pcFel),HttpStatusCode.OK,"FEL pequeño mantiene tratamiento sin crédito IVA");
+ var reciboFel=Fel();reciboFel.ConEntradaMercancia=false;reciboFel.Entradas=[];reciboFel.Movimientos=[await Entrada(7)];await Revisar(reciboFel);await Status(await client.PostAsJsonAsync(url,reciboFel),HttpStatusCode.OK,"FEL basada en recepción existente");
+
  Console.WriteLine($"COMPLETADO: {passed} comprobaciones de facturas de compra.");
 }
 finally{await app.StopAsync();await db.Database.EnsureDeletedAsync();}

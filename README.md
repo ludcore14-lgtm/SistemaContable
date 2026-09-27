@@ -166,3 +166,14 @@ Fecha es la del documento del proveedor; FechaContable determina el período y e
 Migración FacturasConEntradaYFechaContable copia la fecha anterior a FechaContable y marca las facturas existentes como basadas en recepción. Su reversión se bloquea si eliminaría fechas distintas o facturas con mercancía. Aplicada el 27/09/2026: se conservaron 2 facturas por GTQ 556, 9 movimientos y cantidad agregada 2022; no se registraron operaciones de prueba en la empresa.
 
 Verificación: 52 comprobaciones HTTP de facturas (incluyendo USD, fechas, concurrencia y fallo de persistencia posterior a las entradas), 52 de movimientos, 31 de integración; 33 pruebas frontend, compilación y lint aprobados. API actualizada en localhost:5036 con el alias estable de LocalDB. Revisión visual autenticada pendiente de inicio de sesión.
+
+
+## Datos FEL en facturas de proveedores
+
+El formulario propone documento FEL y separa tipo DTE (FACT, FCAM, FPEQ o FCAP), autorización UUID, serie y número. El NIT/identificación se obtiene del proveedor y se conserva como snapshot al registrar. Se mantienen otros documentos/referencias históricas sin clasificarlos retroactivamente como FEL. La referencia visible de un FEL se compone de serie y número; el UUID completo queda en el detalle.
+
+La API normaliza UUID/serie a mayúsculas y número sin ceros iniciales; exige formato UUID, serie y número, identificación del proveedor y coherencia del DTE de pequeño contribuyente. Rechaza UUID repetido por empresa y serie/número repetidos por proveedor, con índices únicos como respaldo. La huella de confirmación incluye estos datos. No importa XML, no emite DTE ni verifica autenticidad/estado ante SAT; el formulario enlaza al verificador público sin transmitir los datos del documento. La captura local no concede por sí misma crédito fiscal.
+
+Referencia primaria consultada: esquema SAT GTDocumento, https://portal.sat.gob.gt/portal/descarga/6524/factura-electronica-fel/25559/gt-documento-0-1-0.pdf . Verificador: https://portal.sat.gob.gt/portal/verificador-integrado/ . El alcance se limita a los cuatro tipos de factura señalados; otros DTE requieren sus procesos específicos.
+
+AddDatosFelFacturaCompra aplicada el 27/09/2026 conservando 2 facturas (GTQ 556), 9 movimientos y existencias agregadas 2022. No se fabricaron datos FEL históricos. Reversión protegida si hay documentos FEL. Pruebas: 65 comprobaciones de compras, 33 frontend, compilación y lint aprobados. Revisión visual autenticada completada: factura 123456 muestra Asiento #11, ambas modalidades y campos FEL visibles. No se confirmaron facturas ni movimientos de prueba en Ferreteria Demo.

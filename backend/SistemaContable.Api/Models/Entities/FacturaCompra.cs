@@ -12,6 +12,12 @@ public sealed class FacturaCompra : AuditableEntity
  public DateOnly Fecha {get;set;}
  public DateOnly FechaContable {get;set;}
  public bool ConEntradaMercancia {get;set;}
+ public bool EsFel {get;set;}
+ public string? AutorizacionFel {get;set;}
+ public string? SerieFel {get;set;}
+ public string? NumeroFel {get;set;}
+ public string? TipoDte {get;set;}
+
  public DateOnly Vencimiento {get;set;}
  public string Moneda {get;set;}="GTQ";
  public decimal TipoCambio {get;set;}
