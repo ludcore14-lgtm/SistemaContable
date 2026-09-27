@@ -6,6 +6,7 @@ namespace SistemaContable.Api.Data;
 public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
     : DbContext(options)
 {
+    public DbSet<PagoProveedor> PagosProveedor => Set<PagoProveedor>();
     public DbSet<FacturaCompra> FacturasCompra => Set<FacturaCompra>();
     public DbSet<LineaFacturaCompra> LineasFacturaCompra => Set<LineaFacturaCompra>();
     public DbSet<Proveedor> Proveedores => Set<Proveedor>();
@@ -34,6 +35,7 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.ConfigurarPagosProveedor();
         modelBuilder.ConfigurarFacturasCompra();
         modelBuilder.ConfigurarProveedores();
         modelBuilder.ConfigurarMovimientos();

@@ -59,7 +59,7 @@ public sealed class FacturasCompraService(ApplicationDbContext db, MovimientosIn
  public async Task<object> Historial(Guid empresa,int pagina,CancellationToken ct){
  if(pagina<1||pagina>1000000)throw new ArgumentException("Página inválida.");
  var q=db.FacturasCompra.AsNoTracking().Where(x=>x.EmpresaId==empresa);
- return new{pagina,total=await q.CountAsync(ct),items=await q.OrderByDescending(x=>x.CreatedAtUtc).ThenBy(x=>x.Id).Skip((pagina-1)*50).Take(50).ToListAsync(ct)};
+ return new{pagina,total=await q.CountAsync(ct),items=await q.OrderByDescending(x=>x.CreatedAtUtc).ThenBy(x=>x.Id).Skip((pagina-1)*50).Take(50).Select(f=>new{f.Id,f.Referencia,f.ProveedorNombre,f.Fecha,f.FechaContable,f.Vencimiento,f.Moneda,f.TipoCambio,f.Tratamiento,f.Neto,f.Iva,f.Total,f.TotalGtq,f.AsientoId,f.Usuario,pagado=db.PagosProveedor.Where(p=>p.FacturaId==f.Id).Sum(p=>(decimal?)p.Importe)??0,saldoPendiente=f.Total-(db.PagosProveedor.Where(p=>p.FacturaId==f.Id).Sum(p=>(decimal?)p.Importe)??0)}).ToListAsync(ct)};
  }
  public async Task<object> Detalle(Guid empresa,Guid id,CancellationToken ct){var f=await db.FacturasCompra.AsNoTracking().SingleOrDefaultAsync(x=>x.EmpresaId==empresa&&x.Id==id,ct)??throw new KeyNotFoundException("Factura no encontrada.");return new{factura=f,asientoNumero=await db.AsientosContables.Where(x=>x.EmpresaId==empresa&&x.Id==f.AsientoId).Select(x=>x.Numero).SingleAsync(ct),lineas=await db.LineasFacturaCompra.AsNoTracking().Where(x=>x.EmpresaId==empresa&&x.FacturaId==id).OrderBy(x=>x.MovimientoNumero).ToListAsync(ct)};}
  public async Task<object> Procesar(Guid empresa,Guid usuario,FacturaCompraRequest p,bool confirmar,CancellationToken ct){

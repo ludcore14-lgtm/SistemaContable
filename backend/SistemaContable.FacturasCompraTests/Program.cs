@@ -173,6 +173,56 @@ try
  var pcFel=Fel();pcFel.TipoDte="FPEQ";pcFel.Tratamiento="Pequeno";pcFel.CreditoFiscalConfirmado=false;pcFel.CuentaIvaId=null;pcFel.MotivoFiscal="Documento pequeño contribuyente";await Revisar(pcFel);await Status(await client.PostAsJsonAsync(url,pcFel),HttpStatusCode.OK,"FEL pequeño mantiene tratamiento sin crédito IVA");
  var reciboFel=Fel();reciboFel.ConEntradaMercancia=false;reciboFel.Entradas=[];reciboFel.Movimientos=[await Entrada(7)];await Revisar(reciboFel);await Status(await client.PostAsJsonAsync(url,reciboFel),HttpStatusCode.OK,"FEL basada en recepción existente");
 
+
+ var pagosUrl=$"/api/empresas/{empresa.Id}/pagos-proveedor";
+ var banco=new CuentaContable{EmpresaId=empresa.Id,Codigo="1.1.2.1",Nombre="Banco GTQ",Tipo=TipoCuenta.Activo};
+ var bancoUsd=new CuentaContable{EmpresaId=empresa.Id,Codigo="1.1.2.2",Nombre="Banco USD",Tipo=TipoCuenta.Activo};
+ var ganancia=new CuentaContable{EmpresaId=empresa.Id,Codigo="4.3",Nombre="Ganancia cambiaria",Tipo=TipoCuenta.Ingreso};
+ var perdida=new CuentaContable{EmpresaId=empresa.Id,Codigo="6.2",Nombre="Pérdida cambiaria",Tipo=TipoCuenta.Gasto};
+ db.AddRange(banco,bancoUsd,ganancia,perdida);await db.SaveChangesAsync();
+ PagoProveedorRequest Abono(Guid facturaId,decimal importe,decimal tasa=1,string referencia="ABONO")=>new(){SolicitudId=Guid.NewGuid(),FacturaId=facturaId,Fecha=hoy,CuentaSalidaId=banco.Id,Referencia=referencia,Importe=importe,TipoCambio=tasa};
+ async Task RevisarPago(PagoProveedorRequest p){var res=await client.PostAsJsonAsync(pagosUrl+"/vista-previa",p);if(!res.IsSuccessStatusCode)throw new Exception(await res.Content.ReadAsStringAsync());p.HuellaEsperada=(await res.Content.ReadFromJsonAsync<JsonObject>())!["huella"]!.GetValue<string>();}
+ client.DefaultRequestHeaders.Authorization=null;await Status(await client.GetAsync(pagosUrl),HttpStatusCode.Unauthorized,"Pagos rechaza consulta anónima");
+ client.DefaultRequestHeaders.Authorization=new("Bearer",oper);await Status(await client.GetAsync(pagosUrl+"/opciones"),HttpStatusCode.Forbidden,"Facturas no concede permiso de pagos");
+ await Status(await client.PostAsJsonAsync(pagosUrl,Abono(factura.Id,100,8)),HttpStatusCode.Forbidden,"Registro requiere permiso propio de pagos");
+ var permisoVer=(await db.Permisos.SingleAsync(x=>x.Codigo==CatalogoPermisos.PagosProveedorVer)).Id;var permisoCrear=(await db.Permisos.SingleAsync(x=>x.Codigo==CatalogoPermisos.PagosProveedorCrear)).Id;
+ db.RolPermisos.Add(new RolPermiso{RolId=rol.Id,PermisoId=permisoVer});await db.SaveChangesAsync();
+ await Status(await client.GetAsync(pagosUrl+"/opciones"),HttpStatusCode.OK,"Consulta pagos con permiso asignado");
+ await Status(await client.PostAsJsonAsync(pagosUrl,Abono(factura.Id,100,8)),HttpStatusCode.Forbidden,"Solo consulta no permite abonar");
+ db.RolPermisos.Add(new RolPermiso{RolId=rol.Id,PermisoId=permisoCrear});await db.SaveChangesAsync();
+ var abono=Abono(factura.Id,100,8);var countAs=await db.AsientosContables.CountAsync();var stockAntes=await db.ExistenciasInventario.SumAsync(x=>x.Cantidad);
+ await RevisarPago(abono);Pass(await db.PagosProveedor.CountAsync()==0&&await db.AsientosContables.CountAsync()==countAs,"Vista previa pago no crea asientos ni pagos");
+ var respuestasPago=await Task.WhenAll(client.PostAsJsonAsync(pagosUrl,abono),client.PostAsJsonAsync(pagosUrl,abono));Pass(respuestasPago.All(x=>x.IsSuccessStatusCode)&&await db.PagosProveedor.CountAsync()==1,"Confirmación simultánea registra un solo abono");
+ var pago=await db.PagosProveedor.AsNoTracking().SingleAsync();Pass(pago.Importe==100&&pago.DeudaCanceladaGtq==750&&pago.SalidaGtq==800&&pago.DiferenciaGtq==50&&pago.CuentaDiferenciaId==perdida.Id,"Abono USD reconoce pérdida cambiaria y valor histórico");
+ var dp=await db.DetallesAsiento.Where(x=>x.AsientoContableId==pago.AsientoId).ToListAsync();Pass(dp.Sum(x=>x.Debe)==800&&dp.Sum(x=>x.Haber)==800,"Asiento de abono cuadra en GTQ");
+ var histFact=(await client.GetFromJsonAsync<JsonObject>(url))!["items"]!.AsArray().Single(x=>x!["id"]!.GetValue<Guid>()==factura.Id)!;Pass(histFact["pagado"]!.GetValue<decimal>()==100&&histFact["saldoPendiente"]!.GetValue<decimal>()==124,"Facturas muestra abono y saldo parcial");
+ var exceso=Abono(factura.Id,125,8,"EXCESO");await Status(await client.PostAsJsonAsync(pagosUrl+"/vista-previa",exceso),HttpStatusCode.Conflict,"No permite sobrepago");
+ var invalido=Abono(factura.Id,1.001m,8,"DEC");await Status(await client.PostAsJsonAsync(pagosUrl+"/vista-previa",invalido),HttpStatusCode.BadRequest,"Abono exige centavos");
+ invalido=Abono(factura.Id,1,8,"CUENTA");invalido.CuentaSalidaId=bancoUsd.Id;await Status(await client.PostAsJsonAsync(pagosUrl+"/vista-previa",invalido),HttpStatusCode.BadRequest,"No contabiliza banco USD como si fuera GTQ");
+ invalido=Abono(factura.Id,1,8,"FECHA");invalido.Fecha=hoy.AddDays(-1);await Status(await client.PostAsJsonAsync(pagosUrl+"/vista-previa",invalido),HttpStatusCode.BadRequest,"No paga antes de la fecha contable de factura");
+ var cierre=Abono(factura.Id,124,7,"CIERRE");await RevisarPago(cierre);await Status(await client.PostAsJsonAsync(pagosUrl,cierre),HttpStatusCode.OK,"Cancela saldo restante USD");
+ var cierreGuardado=await db.PagosProveedor.AsNoTracking().SingleAsync(x=>x.SolicitudId==cierre.SolicitudId);Pass(cierreGuardado.DeudaCanceladaGtq==930&&cierreGuardado.SalidaGtq==868&&cierreGuardado.DiferenciaGtq==-62&&cierreGuardado.CuentaDiferenciaId==ganancia.Id,"Cancelación reconoce ganancia cambiaria");
+ Pass(await db.PagosProveedor.Where(x=>x.FacturaId==factura.Id).SumAsync(x=>x.DeudaCanceladaGtq)==factura.TotalGtq,"Se cancela exactamente el valor contable de la factura");
+ var opcionesPago=await client.GetFromJsonAsync<JsonObject>(pagosUrl+"/opciones");Pass(!opcionesPago!["facturas"]!.AsArray().Any(x=>x!["id"]!.GetValue<Guid>()==factura.Id),"Factura pagada deja de estar pendiente");
+ await Status(await client.PostAsJsonAsync(pagosUrl+"/vista-previa",Abono(factura.Id,1,7,"OTRO")),HttpStatusCode.Conflict,"Factura cancelada no admite otro pago");
+ var pagoGtq=Abono(pc.Id,30,1,"GTQ-1");var revisionVieja=Abono(pc.Id,20,1,"GTQ-2");await RevisarPago(pagoGtq);await RevisarPago(revisionVieja);await Status(await client.PostAsJsonAsync(pagosUrl,pagoGtq),HttpStatusCode.OK,"Abono GTQ registrado");
+ await Status(await client.PostAsJsonAsync(pagosUrl,revisionVieja),HttpStatusCode.Conflict,"Cambio de saldo invalida vista previa de otro abono");
+ await RevisarPago(revisionVieja);await db.PeriodosContables.Where(x=>x.Id==periodo.Id).ExecuteUpdateAsync(x=>x.SetProperty(y=>y.Cerrado,true));await Status(await client.PostAsJsonAsync(pagosUrl,revisionVieja),HttpStatusCode.Conflict,"Período cerrado rechaza pago revisado");await db.PeriodosContables.Where(x=>x.Id==periodo.Id).ExecuteUpdateAsync(x=>x.SetProperty(y=>y.Cerrado,false));
+ var dupliPago=Abono(pc.Id,1,1,"GTQ-1");await Status(await client.PostAsJsonAsync(pagosUrl+"/vista-previa",dupliPago),HttpStatusCode.Conflict,"No repite comprobante en cuenta de salida");
+ var invTasa=Abono(pc.Id,1,7,"GTQ-TASA");await Status(await client.PostAsJsonAsync(pagosUrl+"/vista-previa",invTasa),HttpStatusCode.BadRequest,"Pago GTQ exige tasa uno");
+ await Status(await client.GetAsync(pagosUrl.Replace(empresa.Id.ToString(),otra.Id.ToString())),HttpStatusCode.Forbidden,"Pagos respeta empresa de sesión");
+ var inexistente=Abono(Guid.NewGuid(),1);await Status(await client.PostAsJsonAsync(pagosUrl+"/vista-previa",inexistente),HttpStatusCode.BadRequest,"Factura ajena o inexistente rechazada");
+ client.DefaultRequestHeaders.Authorization=new("Bearer",admin);
+ await Status(await client.PatchAsJsonAsync($"/api/empresas/{empresa.Id}/asientos-contables/{pago.AsientoId}/anular",new{motivoAnulacion="Prueba",anuladoPor="admin"}),HttpStatusCode.Conflict,"Asiento de pago no se anula por separado");
+ var fallaPago=Abono(pc.Id,1,1,"FALLA-PAGO");await RevisarPago(fallaPago);var antesPagos=await db.PagosProveedor.CountAsync();var antesAsientos=await db.AsientosContables.CountAsync();
+ await db.Database.ExecuteSqlRawAsync("CREATE TRIGGER PruebaFalloPago ON PagosProveedor AFTER INSERT AS BEGIN THROW 51011, 'Fallo de prueba al guardar pago', 1; END");
+ Pass(!(await client.PostAsJsonAsync(pagosUrl,fallaPago)).IsSuccessStatusCode,"Fallo de persistencia de pago rechazado");Pass(await db.PagosProveedor.CountAsync()==antesPagos&&await db.AsientosContables.CountAsync()==antesAsientos,"Fallo revierte pago y asiento juntos");await db.Database.ExecuteSqlRawAsync("DROP TRIGGER PruebaFalloPago");
+ var miniEntrada=await Entrada(.01m,"USD",1.5m);var mini=Datos(miniEntrada,"MINI","Exenta","USD",1.5m);await Revisar(mini);await client.PostAsJsonAsync(url,mini);var miniFactura=await db.FacturasCompra.AsNoTracking().SingleAsync(x=>x.SolicitudId==mini.SolicitudId);
+ var mini1=Abono(miniFactura.Id,.01m,1.5m,"MINI-1");await RevisarPago(mini1);(await client.PostAsJsonAsync(pagosUrl,mini1)).EnsureSuccessStatusCode();var mini2=Abono(miniFactura.Id,.01m,1.5m,"MINI-2");await RevisarPago(mini2);(await client.PostAsJsonAsync(pagosUrl,mini2)).EnsureSuccessStatusCode();
+ Pass(await db.PagosProveedor.Where(x=>x.FacturaId==miniFactura.Id).SumAsync(x=>x.DeudaCanceladaGtq)==.03m,"Último abono cancela centavo residual exacto");
+ Pass(await db.ExistenciasInventario.SumAsync(x=>x.Cantidad)==stockAntes+2,"Pagos no alteran inventario (solo entrada de prueba agrega dos)");
+ client.DefaultRequestHeaders.Authorization=new("Bearer",oper);await db.RolPermisos.Where(x=>x.RolId==rol.Id&&x.PermisoId==permisoCrear).ExecuteDeleteAsync();await Status(await client.PostAsJsonAsync(pagosUrl,Abono(pc.Id,1,1,"REVOCADO")),HttpStatusCode.Forbidden,"Revocación de permiso de pago aplica inmediatamente");
+
  Console.WriteLine($"COMPLETADO: {passed} comprobaciones de facturas de compra.");
 }
 finally{await app.StopAsync();await db.Database.EnsureDeletedAsync();}

@@ -978,6 +978,104 @@ namespace SistemaContable.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SistemaContable.Api.Models.Entities.PagoProveedor", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AsientoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("CuentaDiferenciaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CuentaSalidaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("DeudaCanceladaGtq")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("DiferenciaGtq")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("FacturaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("Fecha")
+                        .HasColumnType("date");
+
+                    b.Property<string>("HuellaSolicitud")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<decimal>("Importe")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Metodo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Moneda")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<string>("Referencia")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("SalidaGtq")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("SolicitudId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("TipoCambio")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Usuario")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AsientoId")
+                        .IsUnique();
+
+                    b.HasIndex("CuentaDiferenciaId");
+
+                    b.HasIndex("CuentaSalidaId");
+
+                    b.HasIndex("EmpresaId", "FacturaId");
+
+                    b.HasIndex("EmpresaId", "SolicitudId")
+                        .IsUnique();
+
+                    b.HasIndex("EmpresaId", "CuentaSalidaId", "Referencia")
+                        .IsUnique();
+
+                    b.ToTable("PagosProveedor", (string)null);
+                });
+
             modelBuilder.Entity("SistemaContable.Api.Models.Entities.PeriodoContable", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1741,6 +1839,33 @@ namespace SistemaContable.Api.Migrations
                         .HasForeignKey("EmpresaId", "BodegaOrigenId")
                         .HasPrincipalKey("EmpresaId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("SistemaContable.Api.Models.Entities.PagoProveedor", b =>
+                {
+                    b.HasOne("SistemaContable.Api.Models.Entities.AsientoContable", null)
+                        .WithMany()
+                        .HasForeignKey("AsientoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaContable.Api.Models.Entities.CuentaContable", null)
+                        .WithMany()
+                        .HasForeignKey("CuentaDiferenciaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SistemaContable.Api.Models.Entities.CuentaContable", null)
+                        .WithMany()
+                        .HasForeignKey("CuentaSalidaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaContable.Api.Models.Entities.FacturaCompra", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaId", "FacturaId")
+                        .HasPrincipalKey("EmpresaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SistemaContable.Api.Models.Entities.PeriodoContable", b =>

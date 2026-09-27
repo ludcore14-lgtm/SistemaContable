@@ -34,6 +34,7 @@ public sealed class AccesoAplicacionFilter(ApplicationDbContext db) : IAsyncAuth
         var action = context.RouteData.Values["action"]?.ToString();
         string? permission = controller switch
         {
+            "PagosProveedor" => method switch { "GET" => CatalogoPermisos.PagosProveedorVer, "POST" => CatalogoPermisos.PagosProveedorCrear, _ => null },
             "FacturasCompra" => method switch { "GET" => CatalogoPermisos.FacturasCompraVer, "POST" => CatalogoPermisos.FacturasCompraCrear, _ => null },
             "Proveedores" => method switch { "GET" => CatalogoPermisos.ProveedoresVer, "POST" => CatalogoPermisos.ProveedoresCrear, "PUT" => CatalogoPermisos.ProveedoresEditar, _ => null },
             "CuentasContables" => method switch { "GET" => CatalogoPermisos.CuentasVer, "POST" => CatalogoPermisos.CuentasCrear, "PUT" => CatalogoPermisos.CuentasEditar, "DELETE" => CatalogoPermisos.CuentasEliminar, _ => null },
@@ -48,7 +49,7 @@ public sealed class AccesoAplicacionFilter(ApplicationDbContext db) : IAsyncAuth
             _ => null
         };
         var permisos = controller == "TipoCambioInventario" && method == "GET"
-            ? new[] { CatalogoPermisos.FacturasCompraCrear, CatalogoPermisos.InventarioCostosCorregir, CatalogoPermisos.InventarioValoracionVer, CatalogoPermisos.InventarioValoracionCrear, CatalogoPermisos.InventarioMovimientosCrear, CatalogoPermisos.InventarioAjustesCrear }
+            ? new[] { CatalogoPermisos.PagosProveedorCrear, CatalogoPermisos.FacturasCompraCrear, CatalogoPermisos.InventarioCostosCorregir, CatalogoPermisos.InventarioValoracionVer, CatalogoPermisos.InventarioValoracionCrear, CatalogoPermisos.InventarioMovimientosCrear, CatalogoPermisos.InventarioAjustesCrear }
             : controller == "TipoCambioContable" && method == "GET" ? new[] { CatalogoPermisos.AsientosVer, CatalogoPermisos.AsientosCrear, CatalogoPermisos.AsientosEditar }
             : permission == null ? Array.Empty<string>() : new[] { permission };
         var allowed = permisos.Length > 0 && await (

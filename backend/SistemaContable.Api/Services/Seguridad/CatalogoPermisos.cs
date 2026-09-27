@@ -2,6 +2,8 @@ namespace SistemaContable.Api.Services.Seguridad;
 
 public static class CatalogoPermisos
 {
+    public const string PagosProveedorVer = "compras.pagos.ver";
+    public const string PagosProveedorCrear = "compras.pagos.crear";
     public const string FacturasCompraVer = "compras.facturas.ver";
     public const string FacturasCompraCrear = "compras.facturas.crear";
     public const string ProveedoresVer = "compras.proveedores.ver";
@@ -97,6 +99,8 @@ public static class CatalogoPermisos
 
     public static IReadOnlyCollection<DefinicionPermiso> Todos { get; } =
 [
+    new(PagosProveedorVer, "Ver pagos a proveedores", "Compras", "Consultar abonos e historial de pagos."),
+    new(PagosProveedorCrear, "Registrar pagos a proveedores", "Compras", "Revisar y contabilizar abonos y cancelaciones."),
     new(FacturasCompraVer, "Ver facturas de compra", "Compras", "Consultar facturas y recepciones pendientes."),
     new(FacturasCompraCrear, "Registrar facturas de compra", "Compras", "Revisar y contabilizar facturas de compra."),
     new(ProveedoresVer, "Ver proveedores", "Compras", "Consultar proveedores de la empresa."),

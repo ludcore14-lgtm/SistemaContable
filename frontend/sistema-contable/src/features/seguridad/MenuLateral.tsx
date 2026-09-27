@@ -1,9 +1,9 @@
 import { useState } from 'react'
-export type Pagina = 'facturasCompra' | 'proveedores' | 'inicio' | 'cuentas' | 'empresas' | 'asientos' | 'libros' | 'inventario' | 'movimientos' | 'ajustes' | 'kardex' | 'valoracion' | 'integracion' | 'usuarios' | 'roles'
+export type Pagina = 'pagosProveedor' | 'facturasCompra' | 'proveedores' | 'inicio' | 'cuentas' | 'empresas' | 'asientos' | 'libros' | 'inventario' | 'movimientos' | 'ajustes' | 'kardex' | 'valoracion' | 'integracion' | 'usuarios' | 'roles'
 export type OpcionMenu = { id: Pagina; label: string }
 const grupos: { nombre: string; paginas: Pagina[] }[] = [
   { nombre: 'Principal', paginas: ['inicio'] },
-  { nombre: 'Compras', paginas: ['proveedores', 'facturasCompra'] },
+  { nombre: 'Compras', paginas: ['proveedores', 'facturasCompra', 'pagosProveedor'] },
   { nombre: 'Contabilidad', paginas: ['cuentas', 'asientos', 'libros'] },
   { nombre: 'Inventarios', paginas: ['inventario', 'movimientos', 'ajustes', 'kardex', 'valoracion', 'integracion'] },
   { nombre: 'Administración', paginas: ['empresas', 'usuarios', 'roles'] },
