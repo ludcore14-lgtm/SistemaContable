@@ -83,7 +83,7 @@ public sealed class FacturasCompraService(ApplicationDbContext db, MovimientosIn
  var proveedor=await db.Proveedores.AsNoTracking().SingleOrDefaultAsync(x=>x.EmpresaId==empresa&&x.Id==p.ProveedorId&&x.Activo,ct)??throw new ArgumentException("Selecciona un proveedor activo de esta empresa.");
  if(p.EsFel){
  if(string.IsNullOrWhiteSpace(proveedor.Identificacion))throw new ArgumentException("Completa el NIT o identificación del proveedor antes de registrar FEL.");
- if(await db.FacturasCompra.AnyAsync(x=>x.EmpresaId==empresa&&(x.AutorizacionFel==p.AutorizacionFel||x.Referencia==p.AutorizacionFel||x.ProveedorId==p.ProveedorId&&x.SerieFel==p.SerieFel&&x.NumeroFel==p.NumeroFel),ct))throw new InvalidOperationException("El UUID o la serie y número FEL ya están registrados. Revisa la factura existente.");
+ if(await db.FacturasCompra.AnyAsync(x=>x.EmpresaId==empresa&&((p.AutorizacionFel!=null&&(x.AutorizacionFel==p.AutorizacionFel||x.Referencia==p.AutorizacionFel))||x.ProveedorId==p.ProveedorId&&x.SerieFel==p.SerieFel&&x.NumeroFel==p.NumeroFel),ct))throw new InvalidOperationException("El UUID o la serie y número FEL ya están registrados. Revisa la factura existente.");
  }
  if(await db.FacturasCompra.AnyAsync(x=>x.EmpresaId==empresa&&x.ProveedorId==p.ProveedorId&&x.Referencia==p.Referencia,ct))throw new InvalidOperationException("La referencia de factura ya está registrada para este proveedor.");
  var cfg=await db.IntegracionesInventario.AsNoTracking().SingleOrDefaultAsync(x=>x.EmpresaId==empresa,ct)??throw new InvalidOperationException("Activa primero la integración contable de inventario.");
@@ -170,8 +170,12 @@ public sealed class FacturasCompraService(ApplicationDbContext db, MovimientosIn
  p.AutorizacionFel=p.SerieFel=p.NumeroFel=p.TipoDte=null;return;
  }
  var uuid=(p.AutorizacionFel??"").Trim();
- if(!Guid.TryParseExact(uuid,"D",out var id)||id==Guid.Empty)throw new ArgumentException("Ingresa el UUID de autorización FEL completo (36 caracteres con guiones).");
- p.AutorizacionFel=id.ToString("D").ToUpperInvariant();p.SerieFel=(p.SerieFel??"").Trim().ToUpperInvariant();p.NumeroFel=(p.NumeroFel??"").Trim();p.TipoDte=(p.TipoDte??"").Trim().ToUpperInvariant();
+ p.AutorizacionFel=null;
+ if(uuid.Length>0){
+ if(!Guid.TryParseExact(uuid,"D",out var id)||id==Guid.Empty)throw new ArgumentException("El UUID opcional debe tener 36 caracteres con guiones.");
+ p.AutorizacionFel=id.ToString("D").ToUpperInvariant();
+ }
+ p.SerieFel=(p.SerieFel??"").Trim().ToUpperInvariant();p.NumeroFel=(p.NumeroFel??"").Trim();p.TipoDte=(p.TipoDte??"").Trim().ToUpperInvariant();
  if(!System.Text.RegularExpressions.Regex.IsMatch(p.SerieFel,"^[A-Z0-9-]{1,20}$")||!System.Text.RegularExpressions.Regex.IsMatch(p.NumeroFel,"^[0-9]{1,20}$"))throw new ArgumentException("Ingresa serie y número FEL: serie hasta 20 caracteres y número hasta 20 dígitos.");
  p.NumeroFel=p.NumeroFel.TrimStart('0');if(p.NumeroFel.Length==0)p.NumeroFel="0";
  if(p.TipoDte is not ("FACT" or "FCAM" or "FPEQ" or "FCAP"))throw new ArgumentException("Este flujo admite facturas FACT, FCAM, FPEQ y FCAP. Otros DTE requieren su proceso específico.");
