@@ -259,6 +259,36 @@ try
  Pass(await db.ExistenciasInventario.SumAsync(x=>x.Cantidad)==rvAntesStock,"Reversiones no modifican inventario");
  client.DefaultRequestHeaders.Authorization=new("Bearer",oper);await db.RolPermisos.Where(x=>x.RolId==rol.Id&&x.PermisoId==permisoRevertir).ExecuteDeleteAsync();await Status(await client.PostAsJsonAsync(reversUrl,Revertir(reemplazo.Id)),HttpStatusCode.Forbidden,"Revocación del permiso de reversión aplica inmediatamente");
 
+ var estadoUrl=$"/api/empresas/{empresa.Id}/estado-proveedor";
+ await Status(await client.GetAsync(estadoUrl+"/opciones"),HttpStatusCode.Forbidden,"Estado de cuenta requiere permiso propio");
+ client.DefaultRequestHeaders.Authorization=null;await Status(await client.GetAsync(estadoUrl+"/opciones"),HttpStatusCode.Unauthorized,"Estado anónimo rechazado");
+ var permisoEstado=await db.Permisos.Where(x=>x.Codigo==CatalogoPermisos.EstadoProveedorVer).Select(x=>x.Id).SingleAsync();db.RolPermisos.Add(new(){RolId=rol.Id,PermisoId=permisoEstado});await db.SaveChangesAsync();client.DefaultRequestHeaders.Authorization=new("Bearer",oper);
+ await Status(await client.GetAsync(estadoUrl+"/opciones"),HttpStatusCode.OK,"Rol autorizado consulta proveedores");
+ string ConsultaEstado(DateOnly inicio,DateOnly fin,string moneda="USD",Guid? proveedorFiltro=null)=>estadoUrl+$"?proveedorId={proveedorFiltro??proveedor.Id}&desde={inicio:yyyy-MM-dd}&hasta={fin:yyyy-MM-dd}&moneda={moneda}";
+ var corte=DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-6));
+ await Status(await client.GetAsync(ConsultaEstado(corte,corte,"EUR")),HttpStatusCode.BadRequest,"Estado rechaza moneda no admitida");
+ await Status(await client.GetAsync(ConsultaEstado(corte,corte.AddDays(-1))),HttpStatusCode.BadRequest,"Estado rechaza rango invertido");
+ await Status(await client.GetAsync(ConsultaEstado(corte,corte.AddDays(1))),HttpStatusCode.BadRequest,"Estado rechaza corte futuro");
+ await Status(await client.GetAsync(ConsultaEstado(corte,corte,"GTQ",Guid.NewGuid())),HttpStatusCode.BadRequest,"Estado rechaza proveedor inexistente");
+ await Status(await client.GetAsync(ConsultaEstado(corte,corte).Replace(empresa.Id.ToString(),otra.Id.ToString())),HttpStatusCode.Forbidden,"Estado aísla empresa");
+ var estado=(await client.GetFromJsonAsync<JsonObject>(ConsultaEstado(corte,corte)))!;
+ decimal DecimalEstado(JsonNode x,string campo)=>decimal.Parse(x[campo]!.GetValue<string>(),System.Globalization.CultureInfo.InvariantCulture);
+ var facturasEstado=await db.FacturasCompra.AsNoTracking().Where(x=>x.EmpresaId==empresa.Id&&x.ProveedorId==proveedor.Id&&x.Moneda=="USD").ToListAsync();var idsEstado=facturasEstado.Select(x=>x.Id).ToList();
+ var esperadoEstado=facturasEstado.Sum(x=>x.Total)-(await db.PagosProveedor.Where(x=>idsEstado.Contains(x.FacturaId)&&!db.ReversionesPagoProveedor.Any(r=>r.PagoId==x.Id)).SumAsync(x=>(decimal?)x.Importe)??0);
+ Pass(DecimalEstado(estado,"saldoFinal")==esperadoEstado,"Estado concilia deuda y reversiones USD sin sumar GTQ");
+ var filasEstado=estado["items"]!.AsArray();decimal acumuladoEstado=DecimalEstado(estado,"saldoInicial");foreach(var fila in filasEstado){acumuladoEstado+=DecimalEstado(fila!,"cargo")-DecimalEstado(fila!,"abono");Pass(acumuladoEstado==DecimalEstado(fila!,"saldo"),"Saldo acumulado del movimiento conciliado");}
+ Pass(filasEstado.Any(x=>x!["tipo"]!.GetValue<string>()=="Reversión"),"Estado conserva las reversiones como movimientos");
+ // Fechas controladas solo en base desechable para comprobar el corte histórico.
+ await db.FacturasCompra.Where(x=>x.EmpresaId==empresa.Id).ExecuteUpdateAsync(x=>x.SetProperty(f=>f.FechaContable,corte.AddDays(-1)));
+ await db.PagosProveedor.Where(x=>x.EmpresaId==empresa.Id).ExecuteUpdateAsync(x=>x.SetProperty(f=>f.Fecha,corte.AddDays(-1)));
+ var antesRv=(await client.GetFromJsonAsync<JsonObject>(ConsultaEstado(corte.AddDays(-1),corte.AddDays(-1))))!;
+ var todosPagosEstado=await db.PagosProveedor.Where(x=>idsEstado.Contains(x.FacturaId)).SumAsync(x=>(decimal?)x.Importe)??0;
+ Pass(DecimalEstado(antesRv,"saldoFinal")==facturasEstado.Sum(x=>x.Total)-todosPagosEstado,"Corte anterior no aplica reversiones futuras");
+ var aperturaEstado=(await client.GetFromJsonAsync<JsonObject>(ConsultaEstado(corte,corte)))!;
+ Pass(DecimalEstado(aperturaEstado,"saldoInicial")==DecimalEstado(antesRv,"saldoFinal")&&DecimalEstado(aperturaEstado,"saldoFinal")==esperadoEstado,"Apertura conserva historia fuera del filtro de fechas");
+ Pass(aperturaEstado["items"]!.AsArray().All(x=>x!["tipo"]!.GetValue<string>()=="Reversión"),"Filtro de fechas limita movimientos, no saldo inicial");
+ await db.RolPermisos.Where(x=>x.RolId==rol.Id&&x.PermisoId==permisoEstado).ExecuteDeleteAsync();await Status(await client.GetAsync(estadoUrl+"/opciones"),HttpStatusCode.Forbidden,"Revocación del permiso del reporte es inmediata");
+
  Console.WriteLine($"COMPLETADO: {passed} comprobaciones de facturas de compra.");
 }
 finally{await app.StopAsync();await db.Database.EnsureDeletedAsync();}

@@ -202,3 +202,11 @@ El historial ofrece Revertir con permiso compras.pagos.revertir (Super Usuario c
 Unicidad por pago y solicitud, transacción serializable y protección de los asientos vinculados. Los pagos posteriores distribuyen la deuda GTQ restante sobre el saldo original restante, absorbiendo centavos al cancelar; los abonos revertidos quedan excluidos del saldo. No cambia inventario. Migración AddReversionesPagoProveedor aplicada; su eliminación se bloquea si existen reversiones.
 
 Validación 27/09/2026: 122 comprobaciones de compras/pagos/reversiones en bases aisladas; 34 pruebas frontend, compilación y lint aprobados. Se conservaron los cuatro pagos reales por Q1056 y los 17 asientos; cero reversiones en la empresa. API y frontend responden HTTP 200. Revisión visual de la versión nueva pendiente: el navegador integrado reportó conexión rechazada aunque ambos servidores responden desde el host.
+
+## Estado de cuenta por proveedor
+
+Compras > Estado de cuenta por proveedor requiere compras.estado.ver, con bypass de Super Usuario. Consulta proveedor, desde, fecha de corte no futura y moneda GTQ o USD separadas. Incluye facturas por fecha contable, pagos y reversiones por su fecha, saldo inicial anterior al período, saldo acumulado, pendientes y vencidos al corte. Una reversión posterior no modifica el saldo de cortes anteriores. Los vencimientos del día no se consideran vencidos. Importes decimales se transmiten como texto y se formatean sin conversión a punto flotante.
+
+Consulta consistente en transacción serializable, sin escrituras; límite explícito de 10000 facturas por proveedor/moneda al corte. No incluye asientos manuales sin documento de compras, ni mezcla monedas ni convierte saldos a la tasa del día. No requiere migración; el permiso se sincroniza sin asignarlo automáticamente a roles.
+
+Validación: 148 comprobaciones HTTP de compras, pagos, reversiones y reporte, incluida autorización/revocación, aislamiento, rango de fechas, saldo acumulado, apertura y corte anterior a reversión. Compilación y lint del frontend aprobados. API instalada. Verificación visual pendiente de inicio de sesión del usuario.
