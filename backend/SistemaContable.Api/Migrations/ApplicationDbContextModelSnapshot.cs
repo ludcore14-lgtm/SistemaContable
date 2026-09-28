@@ -881,6 +881,42 @@ namespace SistemaContable.Api.Migrations
                     b.ToTable("LineasFacturaCompra", (string)null);
                 });
 
+            modelBuilder.Entity("SistemaContable.Api.Models.Entities.LineaNotaCreditoCompra", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Cantidad")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<Guid>("LineaFacturaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("MovimientoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Neto")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("NotaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LineaFacturaId");
+
+                    b.HasIndex("MovimientoId")
+                        .IsUnique();
+
+                    b.HasIndex("NotaId", "LineaFacturaId")
+                        .IsUnique();
+
+                    b.ToTable("LineasNotaCreditoCompra", (string)null);
+                });
+
             modelBuilder.Entity("SistemaContable.Api.Models.Entities.MovimientoInventario", b =>
                 {
                     b.Property<Guid>("Id")
@@ -976,6 +1012,104 @@ namespace SistemaContable.Api.Migrations
 
                             t.HasCheckConstraint("CK_Movimientos_Cantidad", "[Cantidad] > 0");
                         });
+                });
+
+            modelBuilder.Entity("SistemaContable.Api.Models.Entities.NotaCreditoCompra", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AsientoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("FacturaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("Fecha")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("FechaDocumento")
+                        .HasColumnType("date");
+
+                    b.Property<string>("HuellaSolicitud")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<decimal>("Iva")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("IvaGtq")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<decimal>("Neto")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("NetoGtq")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Numero")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("ProveedorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Serie")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("SolicitudId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TotalGtq")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Usuario")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AsientoId")
+                        .IsUnique();
+
+                    b.HasIndex("EmpresaId", "FacturaId");
+
+                    b.HasIndex("EmpresaId", "SolicitudId")
+                        .IsUnique();
+
+                    b.HasIndex("EmpresaId", "ProveedorId", "Serie", "Numero")
+                        .IsUnique();
+
+                    b.ToTable("NotasCreditoCompra", (string)null);
                 });
 
             modelBuilder.Entity("SistemaContable.Api.Models.Entities.PagoProveedor", b =>
@@ -1871,6 +2005,27 @@ namespace SistemaContable.Api.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SistemaContable.Api.Models.Entities.LineaNotaCreditoCompra", b =>
+                {
+                    b.HasOne("SistemaContable.Api.Models.Entities.LineaFacturaCompra", null)
+                        .WithMany()
+                        .HasForeignKey("LineaFacturaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaContable.Api.Models.Entities.MovimientoInventario", null)
+                        .WithMany()
+                        .HasForeignKey("MovimientoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaContable.Api.Models.Entities.NotaCreditoCompra", null)
+                        .WithMany()
+                        .HasForeignKey("NotaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SistemaContable.Api.Models.Entities.MovimientoInventario", b =>
                 {
                     b.HasOne("SistemaContable.Api.Models.Entities.Usuario", null)
@@ -1897,6 +2052,29 @@ namespace SistemaContable.Api.Migrations
                         .HasForeignKey("EmpresaId", "BodegaOrigenId")
                         .HasPrincipalKey("EmpresaId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("SistemaContable.Api.Models.Entities.NotaCreditoCompra", b =>
+                {
+                    b.HasOne("SistemaContable.Api.Models.Entities.AsientoContable", null)
+                        .WithMany()
+                        .HasForeignKey("AsientoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaContable.Api.Models.Entities.FacturaCompra", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaId", "FacturaId")
+                        .HasPrincipalKey("EmpresaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaContable.Api.Models.Entities.Proveedor", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaId", "ProveedorId")
+                        .HasPrincipalKey("EmpresaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SistemaContable.Api.Models.Entities.PagoProveedor", b =>

@@ -23,3 +23,5 @@ test('Saldos y diferencias de pagos mantienen centavos exactos',()=>{
  assert.equal(d.deudaCanceladaGtq,'0.03')
  assert.equal(d.diferenciaGtq,'-0.01')
 })
+
+test('Devoluciones conservan cantidades, costos y créditos exactos',()=>{const d=parseCompra('{"cantidad":999999999.9999,"disponible":0.0001,"costoSalida":9999999999999999.99,"acreditado":9999999999999999.98}');assert.equal(d.cantidad,'999999999.9999');assert.equal(d.disponible,'0.0001');assert.equal(d.costoSalida,'9999999999999999.99');assert.equal(d.acreditado,'9999999999999999.98')})

@@ -37,7 +37,8 @@ public sealed class ReversionesPagoService(ApplicationDbContext db){
  var ids=lineas.Select(x=>x.CuentaContableId).Distinct().ToArray();
  if(await db.CuentasContables.CountAsync(x=>x.EmpresaId==empresa&&x.Activa&&ids.Contains(x.Id),ct)!=ids.Length||await db.CuentasContables.AnyAsync(x=>x.CuentaPadreId!=null&&ids.Contains(x.CuentaPadreId.Value),ct))throw new InvalidOperationException("Las cuentas originales deben estar activas y ser de movimiento.");
  var activos=await db.PagosProveedor.AsNoTracking().Where(x=>x.FacturaId==f.Id&&!db.ReversionesPagoProveedor.Any(rv=>rv.PagoId==x.Id)).ToListAsync(ct);
- var saldo=f.Total-activos.Sum(x=>x.Importe);var saldoPosterior=saldo+pago.Importe;
+ if(await db.NotasCreditoCompra.AnyAsync(x=>x.FacturaId==f.Id&&x.Fecha>p.Fecha,ct))throw new ArgumentException("La fecha no puede preceder a una nota de crédito.");
+ var saldo=f.Total-(await db.NotasCreditoCompra.Where(x=>x.FacturaId==f.Id).SumAsync(x=>(decimal?)x.Total,ct)??0)-activos.Sum(x=>x.Importe);var saldoPosterior=saldo+pago.Importe;
  var huella=Hash(new{hash,saldo,activos=activos.OrderBy(x=>x.Id).Select(x=>x.Id),lineas=lineas.Select(x=>new{x.Id,x.CuentaContableId,x.Debe,x.Haber,x.DebeOriginal,x.HaberOriginal})});
  if(!confirmar){await tx.CommitAsync(ct);return new{registrado=false,huella,factura=f.Referencia,proveedor=f.ProveedorNombre,pago.Referencia,pago.Moneda,pago.Importe,pago.SalidaGtq,pago.DeudaCanceladaGtq,pago.DiferenciaGtq,saldoPendiente=saldo,saldoPosterior,asientoNumero=original.Numero};}
  if(p.HuellaEsperada!=huella)throw new InvalidOperationException("El pago o saldo cambió. Revisa nuevamente la reversión.");

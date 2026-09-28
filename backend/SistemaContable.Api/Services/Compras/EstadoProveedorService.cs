@@ -15,10 +15,12 @@ public sealed class EstadoProveedorService(ApplicationDbContext db)
   var fs=await fq.ToListAsync(ct);
   var pagos=await (from p in db.PagosProveedor.AsNoTracking() join f in fq on p.FacturaId equals f.Id where p.EmpresaId==empresa&&p.Fecha<=hasta select p).ToListAsync(ct);
   var rs=await (from rv in db.ReversionesPagoProveedor.AsNoTracking() join p in db.PagosProveedor on rv.PagoId equals p.Id join f in fq on p.FacturaId equals f.Id where rv.EmpresaId==empresa&&rv.Fecha<=hasta select rv).ToListAsync(ct);
+  var notas=await (from n in db.NotasCreditoCompra.AsNoTracking() join f in fq on n.FacturaId equals f.Id where n.Fecha<=hasta select n).ToListAsync(ct);
   var movimientos=new List<Movimiento>();
   foreach(var f in fs) movimientos.Add(new(f.Id,f.FechaContable,f.CreatedAtUtc,"Factura",f.Referencia,f.Referencia,f.Total,0,f.AsientoId));
   var mapa=fs.ToDictionary(x=>x.Id);
   foreach(var p in pagos) movimientos.Add(new(p.Id,p.Fecha,p.CreatedAtUtc,"Pago",p.Referencia,mapa[p.FacturaId].Referencia,0,p.Importe,p.AsientoId));
+  foreach(var n in notas)movimientos.Add(new(n.Id,n.Fecha,n.CreatedAtUtc,"Nota de crédito",n.Serie+"-"+n.Numero,mapa[n.FacturaId].Referencia,0,n.Total,n.AsientoId));
   var mp=pagos.ToDictionary(x=>x.Id);
   foreach(var rv in rs){var p=mp[rv.PagoId];movimientos.Add(new(rv.Id,rv.Fecha,rv.CreatedAtUtc,"Reversión",p.Referencia,mapa[p.FacturaId].Referencia,p.Importe,0,rv.AsientoId));}
   var idsAsientos=movimientos.Select(x=>x.AsientoId).ToList();
@@ -26,10 +28,10 @@ public sealed class EstadoProveedorService(ApplicationDbContext db)
   var apertura=movimientos.Where(x=>x.Fecha<desde).Sum(x=>x.Cargo-x.Abono);var saldo=apertura;
   var detalle=movimientos.Where(x=>x.Fecha>=desde).OrderBy(x=>x.Fecha).ThenBy(x=>x.Creado).ThenBy(x=>x.Id).Select(x=>{saldo+=x.Cargo-x.Abono;return new{x.Id,x.Fecha,x.Tipo,x.Referencia,x.Factura,cargo=x.Cargo.ToString("F2",System.Globalization.CultureInfo.InvariantCulture),abono=x.Abono.ToString("F2",System.Globalization.CultureInfo.InvariantCulture),saldo=saldo.ToString("F2",System.Globalization.CultureInfo.InvariantCulture),asientoNumero=asientos[x.AsientoId]};}).ToList();
   var revertidos=rs.Select(x=>x.PagoId).ToHashSet();
-  var pendientes=fs.Select(f=>new{f.Referencia,f.Vencimiento,saldo=f.Total-pagos.Where(p=>p.FacturaId==f.Id&&!revertidos.Contains(p.Id)).Sum(p=>p.Importe)}).Where(x=>x.saldo>0).OrderBy(x=>x.Vencimiento).ToList();
+  var pendientes=fs.Select(f=>new{f.Referencia,f.Vencimiento,saldo=f.Total-notas.Where(n=>n.FacturaId==f.Id).Sum(n=>n.Total)-pagos.Where(p=>p.FacturaId==f.Id&&!revertidos.Contains(p.Id)).Sum(p=>p.Importe)}).Where(x=>x.saldo!=0).OrderBy(x=>x.Vencimiento).ToList();
   string N(decimal n)=>n.ToString("F2",System.Globalization.CultureInfo.InvariantCulture);
   await tx.CommitAsync(ct);
-  return new{proveedor,desde,hasta,moneda,saldoInicial=N(apertura),saldoFinal=N(saldo),vencido=N(pendientes.Where(x=>x.Vencimiento<hasta).Sum(x=>x.saldo)),items=detalle,pendientes=pendientes.Select(x=>new{x.Referencia,x.Vencimiento,saldo=N(x.saldo),diasVencidos=Math.Max(0,hasta.DayNumber-x.Vencimiento.DayNumber)})};
+  return new{proveedor,desde,hasta,moneda,saldoInicial=N(apertura),saldoFinal=N(saldo),vencido=N(pendientes.Where(x=>x.Vencimiento<hasta&&x.saldo>0).Sum(x=>x.saldo)),items=detalle,pendientes=pendientes.Select(x=>new{x.Referencia,x.Vencimiento,saldo=N(x.saldo),diasVencidos=x.saldo>0?Math.Max(0,hasta.DayNumber-x.Vencimiento.DayNumber):0})};
  }
  private sealed record Movimiento(Guid Id,DateOnly Fecha,DateTimeOffset Creado,string Tipo,string Referencia,string Factura,decimal Cargo,decimal Abono,Guid AsientoId);
 }
