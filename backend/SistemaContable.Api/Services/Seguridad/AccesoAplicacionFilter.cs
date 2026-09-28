@@ -34,6 +34,7 @@ public sealed class AccesoAplicacionFilter(ApplicationDbContext db) : IAsyncAuth
         var action = context.RouteData.Values["action"]?.ToString();
         string? permission = controller switch
         {
+            "ReversionesPago" => method == "POST" ? CatalogoPermisos.PagosProveedorRevertir : null,
             "PagosProveedor" => method switch { "GET" => CatalogoPermisos.PagosProveedorVer, "POST" => CatalogoPermisos.PagosProveedorCrear, _ => null },
             "FacturasCompra" => method switch { "GET" => CatalogoPermisos.FacturasCompraVer, "POST" => CatalogoPermisos.FacturasCompraCrear, _ => null },
             "Proveedores" => method switch { "GET" => CatalogoPermisos.ProveedoresVer, "POST" => CatalogoPermisos.ProveedoresCrear, "PUT" => CatalogoPermisos.ProveedoresEditar, _ => null },

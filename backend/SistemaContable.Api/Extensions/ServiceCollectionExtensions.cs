@@ -25,6 +25,7 @@ public static class ServiceCollectionExtensions
 
     public static IServiceCollection AddApplicationServices(this IServiceCollection services)
     {
+        services.AddScoped<SistemaContable.Api.Services.Compras.ReversionesPagoService>();
         services.AddScoped<SistemaContable.Api.Services.Compras.PagosProveedorService>();
         services.AddScoped<SistemaContable.Api.Services.Compras.FacturasCompraService>();
         services.AddSingleton<ISystemStatusService, SystemStatusService>();

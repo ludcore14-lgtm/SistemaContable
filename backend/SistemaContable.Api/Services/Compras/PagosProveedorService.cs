@@ -25,12 +25,12 @@ public sealed class PagosProveedorService(ApplicationDbContext db) {
  static bool EsCuentaGtq(string c)=>c is "1.1.1.1" or "1.1.2.1"||c.StartsWith("1.1.1.1.")||c.StartsWith("1.1.2.1.");
  public async Task<object> Opciones(Guid empresa,CancellationToken ct){
  var cuentas=await db.CuentasContables.AsNoTracking().Where(x=>x.EmpresaId==empresa&&x.Activa&&x.Tipo==TipoCuenta.Activo&&!db.CuentasContables.Any(h=>h.CuentaPadreId==x.Id)).OrderBy(x=>x.Codigo).Select(x=>new{x.Id,x.Codigo,x.Nombre}).ToListAsync(ct);
- var q=db.FacturasCompra.AsNoTracking().Where(x=>x.EmpresaId==empresa).Select(f=>new{f.Id,f.Referencia,f.ProveedorNombre,f.Moneda,f.TipoCambio,f.FechaContable,f.Vencimiento,f.Total,saldoPendiente=f.Total-(db.PagosProveedor.Where(p=>p.FacturaId==f.Id).Sum(p=>(decimal?)p.Importe)??0)}).Where(x=>x.saldoPendiente>0);
+ var q=db.FacturasCompra.AsNoTracking().Where(x=>x.EmpresaId==empresa).Select(f=>new{f.Id,f.Referencia,f.ProveedorNombre,f.Moneda,f.TipoCambio,f.FechaContable,f.Vencimiento,f.Total,saldoPendiente=f.Total-(db.PagosProveedor.Where(p=>p.FacturaId==f.Id&&!db.ReversionesPagoProveedor.Any(rv=>rv.PagoId==p.Id)).Sum(p=>(decimal?)p.Importe)??0)}).Where(x=>x.saldoPendiente>0);
  return new{fecha=Hoy,cuentas=cuentas.Where(x=>EsCuentaGtq(x.Codigo)),total=await q.CountAsync(ct),facturas=await q.OrderBy(x=>x.Vencimiento).ThenBy(x=>x.Id).Take(200).ToListAsync(ct)};
  }
  public async Task<object> Historial(Guid empresa,int pagina,CancellationToken ct){
  if(pagina<1||pagina>1000000)throw new ArgumentException("Página inválida.");
- var q=from p in db.PagosProveedor.AsNoTracking() join f in db.FacturasCompra on p.FacturaId equals f.Id join a in db.AsientosContables on p.AsientoId equals a.Id join c in db.CuentasContables on p.CuentaSalidaId equals c.Id where p.EmpresaId==empresa select new{p.Id,p.Fecha,p.Referencia,p.Metodo,p.Moneda,p.Importe,p.TipoCambio,p.SalidaGtq,p.DeudaCanceladaGtq,p.DiferenciaGtq,p.Usuario,p.CreatedAtUtc,factura=f.Referencia,f.ProveedorNombre,asientoNumero=a.Numero,cuenta=c.Codigo+" · "+c.Nombre};
+ var q=from p in db.PagosProveedor.AsNoTracking() join f in db.FacturasCompra on p.FacturaId equals f.Id join a in db.AsientosContables on p.AsientoId equals a.Id join c in db.CuentasContables on p.CuentaSalidaId equals c.Id where p.EmpresaId==empresa select new{reversion=db.ReversionesPagoProveedor.Where(rv=>rv.PagoId==p.Id).Select(rv=>new{rv.Fecha,rv.Motivo,rv.Usuario,asientoNumero=db.AsientosContables.Where(ar=>ar.Id==rv.AsientoId).Select(ar=>ar.Numero).Single()}).FirstOrDefault(),p.Id,p.Fecha,p.Referencia,p.Metodo,p.Moneda,p.Importe,p.TipoCambio,p.SalidaGtq,p.DeudaCanceladaGtq,p.DiferenciaGtq,p.Usuario,p.CreatedAtUtc,factura=f.Referencia,f.ProveedorNombre,asientoNumero=a.Numero,cuenta=c.Codigo+" · "+c.Nombre};
  return new{pagina,total=await q.CountAsync(ct),items=await q.OrderByDescending(x=>x.CreatedAtUtc).ThenBy(x=>x.Id).Skip((pagina-1)*50).Take(50).ToListAsync(ct)};
  }
  public async Task<object> Procesar(Guid empresa,Guid usuario,PagoProveedorRequest p,bool confirmar,CancellationToken ct){
@@ -47,9 +47,10 @@ public sealed class PagosProveedorService(ApplicationDbContext db) {
  if(!await db.Empresas.AnyAsync(x=>x.Id==empresa&&x.Activa,ct))throw new InvalidOperationException("Empresa inactiva.");
  var f=await db.FacturasCompra.AsNoTracking().SingleOrDefaultAsync(x=>x.EmpresaId==empresa&&x.Id==p.FacturaId,ct)??throw new ArgumentException("Factura no encontrada en esta empresa.");
  if(p.Fecha<f.FechaContable||await db.PagosProveedor.AnyAsync(x=>x.FacturaId==f.Id&&x.Fecha>p.Fecha,ct))throw new ArgumentException("La fecha no puede ser anterior a la factura ni a sus abonos anteriores.");
+ if(await (from rv in db.ReversionesPagoProveedor join pg in db.PagosProveedor on rv.PagoId equals pg.Id where pg.FacturaId==f.Id&&rv.Fecha>p.Fecha select rv.Id).AnyAsync(ct))throw new ArgumentException("La fecha no puede ser anterior a las reversiones de esta factura.");
  if(f.Moneda=="GTQ"&&p.TipoCambio!=1)throw new ArgumentException("Las facturas GTQ requieren tasa 1.");
  if(!await db.AsientosContables.AnyAsync(x=>x.Id==f.AsientoId&&!x.Anulado,ct))throw new InvalidOperationException("El asiento de la factura no está vigente.");
- var anteriores=await db.PagosProveedor.AsNoTracking().Where(x=>x.FacturaId==f.Id).ToListAsync(ct);
+ var anteriores=await db.PagosProveedor.AsNoTracking().Where(x=>x.FacturaId==f.Id&&!db.ReversionesPagoProveedor.Any(rv=>rv.PagoId==x.Id)).ToListAsync(ct);
  var pagado=anteriores.Sum(x=>x.Importe);var cancelado=anteriores.Sum(x=>x.DeudaCanceladaGtq);var saldo=f.Total-pagado;
  if(p.Importe>saldo)throw new InvalidOperationException("El abono supera el saldo pendiente de la factura.");
  if(await db.PagosProveedor.AnyAsync(x=>x.EmpresaId==empresa&&x.CuentaSalidaId==p.CuentaSalidaId&&x.Referencia==p.Referencia,ct))throw new InvalidOperationException("La referencia de pago ya está registrada en esa cuenta.");
@@ -60,7 +61,7 @@ public sealed class PagosProveedorService(ApplicationDbContext db) {
  var proveedor=await db.CuentasContables.AsNoTracking().SingleOrDefaultAsync(x=>x.EmpresaId==empresa&&x.Id==f.CuentaProveedorId&&x.Activa&&x.Tipo==TipoCuenta.Pasivo,ct);
  if(proveedor==null||await db.CuentasContables.AnyAsync(x=>x.CuentaPadreId==proveedor.Id,ct))throw new InvalidOperationException("La cuenta de proveedores de la factura debe seguir activa y ser de movimiento.");
  // El último abono absorbe los centavos remanentes del valor contable original.
- var deuda=p.Importe==saldo?f.TotalGtq-cancelado:R(f.TotalGtq*((pagado+p.Importe)/f.Total))-cancelado;
+ var deuda=p.Importe==saldo?f.TotalGtq-cancelado:R((f.TotalGtq-cancelado)*(p.Importe/saldo));
  var salidaGtq=R(p.Importe*p.TipoCambio);var diferencia=salidaGtq-deuda;
  if(salidaGtq<=0||salidaGtq>9999999999999999.99m||deuda<0||Math.Abs(diferencia)>9999999999999999.99m)throw new ArgumentException("Importe convertido fuera de rango.");
  CuentaContable? cambio=null;

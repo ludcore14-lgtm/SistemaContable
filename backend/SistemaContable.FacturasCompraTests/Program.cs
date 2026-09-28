@@ -223,6 +223,42 @@ try
  Pass(await db.ExistenciasInventario.SumAsync(x=>x.Cantidad)==stockAntes+2,"Pagos no alteran inventario (solo entrada de prueba agrega dos)");
  client.DefaultRequestHeaders.Authorization=new("Bearer",oper);await db.RolPermisos.Where(x=>x.RolId==rol.Id&&x.PermisoId==permisoCrear).ExecuteDeleteAsync();await Status(await client.PostAsJsonAsync(pagosUrl,Abono(pc.Id,1,1,"REVOCADO")),HttpStatusCode.Forbidden,"Revocación de permiso de pago aplica inmediatamente");
 
+
+ var reversUrl=pagosUrl+"/reversiones";
+ ReversionPagoRequest Revertir(Guid pagoId)=>new(){SolicitudId=Guid.NewGuid(),PagoId=pagoId,Fecha=hoy,Motivo="Corrección documentada de prueba"};
+ async Task RevisarReversion(ReversionPagoRequest rv){var resp=await client.PostAsJsonAsync(reversUrl+"/vista-previa",rv);if(!resp.IsSuccessStatusCode)throw new Exception(await resp.Content.ReadAsStringAsync());rv.HuellaEsperada=(await resp.Content.ReadFromJsonAsync<JsonObject>())!["huella"]!.GetValue<string>();}
+ var rv=Revertir(pago.Id);
+ await Status(await client.PostAsJsonAsync(reversUrl,rv),HttpStatusCode.Forbidden,"Permiso de pagos no permite revertir");
+ client.DefaultRequestHeaders.Authorization=null;await Status(await client.PostAsJsonAsync(reversUrl,rv),HttpStatusCode.Unauthorized,"Reversión anónima rechazada");
+ client.DefaultRequestHeaders.Authorization=new("Bearer",oper);
+ var permisoRevertir=(await db.Permisos.SingleAsync(x=>x.Codigo==CatalogoPermisos.PagosProveedorRevertir)).Id;db.RolPermisos.Add(new RolPermiso{RolId=rol.Id,PermisoId=permisoRevertir});await db.SaveChangesAsync();
+ var rvMala=Revertir(pago.Id);rvMala.Motivo=" ";await Status(await client.PostAsJsonAsync(reversUrl+"/vista-previa",rvMala),HttpStatusCode.BadRequest,"Reversión exige motivo");
+ rvMala=Revertir(pago.Id);rvMala.Fecha=hoy.AddDays(-1);await Status(await client.PostAsJsonAsync(reversUrl+"/vista-previa",rvMala),HttpStatusCode.BadRequest,"Reversión no retrocede antes del pago");
+ rvMala=Revertir(pago.Id);rvMala.Fecha=hoy.AddDays(1);await Status(await client.PostAsJsonAsync(reversUrl+"/vista-previa",rvMala),HttpStatusCode.BadRequest,"Reversión no permite fecha futura");
+ await Status(await client.PostAsJsonAsync(reversUrl.Replace(empresa.Id.ToString(),otra.Id.ToString()),rv),HttpStatusCode.Forbidden,"Reversión respeta empresa de sesión");
+ await Status(await client.PostAsJsonAsync(reversUrl+"/vista-previa",Revertir(Guid.NewGuid())),HttpStatusCode.BadRequest,"Pago ajeno o inexistente rechazado");
+ var rvAntesAs=await db.AsientosContables.CountAsync();var rvAntesPagos=await db.PagosProveedor.CountAsync();var rvAntesStock=await db.ExistenciasInventario.SumAsync(x=>x.Cantidad);
+ await RevisarReversion(rv);Pass(await db.ReversionesPagoProveedor.CountAsync()==0&&await db.AsientosContables.CountAsync()==rvAntesAs,"Revisar reversión no guarda documentos");
+ await db.PeriodosContables.Where(x=>x.Id==periodo.Id).ExecuteUpdateAsync(x=>x.SetProperty(y=>y.Cerrado,true));await Status(await client.PostAsJsonAsync(reversUrl,rv),HttpStatusCode.Conflict,"Reversión requiere período abierto");await db.PeriodosContables.Where(x=>x.Id==periodo.Id).ExecuteUpdateAsync(x=>x.SetProperty(y=>y.Cerrado,false));
+ await db.CuentasContables.Where(x=>x.Id==banco.Id).ExecuteUpdateAsync(x=>x.SetProperty(y=>y.Activa,false));await Status(await client.PostAsJsonAsync(reversUrl,rv),HttpStatusCode.Conflict,"Reversión valida cuentas originales activas");await db.CuentasContables.Where(x=>x.Id==banco.Id).ExecuteUpdateAsync(x=>x.SetProperty(y=>y.Activa,true));
+ rv.Motivo="Otro motivo";await Status(await client.PostAsJsonAsync(reversUrl,rv),HttpStatusCode.Conflict,"Cambio de motivo invalida revisión");await RevisarReversion(rv);
+ await db.Database.ExecuteSqlRawAsync("CREATE TRIGGER PruebaFalloReversion ON ReversionesPagoProveedor AFTER INSERT AS BEGIN THROW 51013, 'Fallo simulado', 1; END");Pass(!(await client.PostAsJsonAsync(reversUrl,rv)).IsSuccessStatusCode,"Fallo de persistencia de reversión rechazado");Pass(await db.ReversionesPagoProveedor.CountAsync()==0&&await db.AsientosContables.CountAsync()==rvAntesAs,"Fallo revierte documento y asiento inverso juntos");await db.Database.ExecuteSqlRawAsync("DROP TRIGGER PruebaFalloReversion");
+ var rvConcurrentes=await Task.WhenAll(client.PostAsJsonAsync(reversUrl,rv),client.PostAsJsonAsync(reversUrl,rv));Pass(rvConcurrentes.All(x=>x.IsSuccessStatusCode)&&await db.ReversionesPagoProveedor.CountAsync()==1,"Reversión concurrente idempotente");
+ var guardadaRv=await db.ReversionesPagoProveedor.AsNoTracking().SingleAsync();var inverso=await db.DetallesAsiento.Where(x=>x.AsientoContableId==guardadaRv.AsientoId).ToListAsync();
+ Pass(dp.All(l=>inverso.Any(i=>i.CuentaContableId==l.CuentaContableId&&i.Linea==l.Linea&&i.Debe==l.Haber&&i.Haber==l.Debe&&i.DebeOriginal==l.HaberOriginal&&i.HaberOriginal==l.DebeOriginal)),"Asiento inverso copia exactamente cuentas, importes y diferencial USD");
+ Pass(!await db.AsientosContables.Where(x=>x.Id==pago.AsientoId).Select(x=>x.Anulado).SingleAsync()&&await db.PagosProveedor.CountAsync()==rvAntesPagos,"Pago original y asiento permanecen intactos");
+ var saldosRv=(await client.GetFromJsonAsync<JsonObject>(url))!["items"]!.AsArray().Single(x=>x!["id"]!.GetValue<Guid>()==factura.Id)!;Pass(saldosRv["saldoPendiente"]!.GetValue<decimal>()==100&&saldosRv["pagado"]!.GetValue<decimal>()==124,"Reversión de abono anterior restaura saldo sin eliminar abonos posteriores");
+ var histRv=(await client.GetFromJsonAsync<JsonObject>(pagosUrl))!["items"]!.AsArray().Single(x=>x!["id"]!.GetValue<Guid>()==pago.Id)!;Pass(histRv["reversion"]!["motivo"]!.GetValue<string>()=="Otro motivo"&&histRv["reversion"]!["usuario"]!.GetValue<string>()=="oper","Historial muestra motivo, usuario y reversión");
+ await Status(await client.PostAsJsonAsync(reversUrl+"/vista-previa",Revertir(pago.Id)),HttpStatusCode.Conflict,"Pago no se revierte dos veces con otra solicitud");
+ client.DefaultRequestHeaders.Authorization=new("Bearer",admin);
+ await Status(await client.PatchAsJsonAsync($"/api/empresas/{empresa.Id}/asientos-contables/{guardadaRv.AsientoId}/anular",new{motivoAnulacion="Prueba",anuladoPor="admin"}),HttpStatusCode.Conflict,"Asiento inverso protegido de anulación manual");
+ var nuevoPago=Abono(factura.Id,100,7.5m,"REEMPLAZO");await RevisarPago(nuevoPago);await Status(await client.PostAsJsonAsync(pagosUrl,nuevoPago),HttpStatusCode.OK,"Factura permite nuevo pago tras reversión");
+ var reemplazo=await db.PagosProveedor.AsNoTracking().SingleAsync(x=>x.SolicitudId==nuevoPago.SolicitudId);Pass(reemplazo.DeudaCanceladaGtq==750&&reemplazo.DiferenciaGtq==0,"Nuevo pago cancela exactamente la deuda restaurada");
+ var primerMini=await db.PagosProveedor.AsNoTracking().SingleAsync(x=>x.SolicitudId==mini1.SolicitudId);var rvMini=Revertir(primerMini.Id);await RevisarReversion(rvMini);(await client.PostAsJsonAsync(reversUrl,rvMini)).EnsureSuccessStatusCode();var miniNuevo=Abono(miniFactura.Id,.01m,1.5m,"MINI-REEMPLAZO");await RevisarPago(miniNuevo);(await client.PostAsJsonAsync(pagosUrl,miniNuevo)).EnsureSuccessStatusCode();Pass((await db.PagosProveedor.AsNoTracking().SingleAsync(x=>x.SolicitudId==miniNuevo.SolicitudId)).DeudaCanceladaGtq==.02m,"Reversión de abono con redondeo conserva centavos al repagar");
+ var rvGanancia=Revertir(cierreGuardado.Id);await RevisarReversion(rvGanancia);(await client.PostAsJsonAsync(reversUrl,rvGanancia)).EnsureSuccessStatusCode();var idAsGanancia=await db.ReversionesPagoProveedor.Where(x=>x.PagoId==cierreGuardado.Id).Select(x=>x.AsientoId).SingleAsync();Pass(await db.DetallesAsiento.AnyAsync(x=>x.AsientoContableId==idAsGanancia&&x.CuentaContableId==ganancia.Id&&x.Debe==62),"Reversión también deshace la ganancia cambiaria original");
+ Pass(await db.ExistenciasInventario.SumAsync(x=>x.Cantidad)==rvAntesStock,"Reversiones no modifican inventario");
+ client.DefaultRequestHeaders.Authorization=new("Bearer",oper);await db.RolPermisos.Where(x=>x.RolId==rol.Id&&x.PermisoId==permisoRevertir).ExecuteDeleteAsync();await Status(await client.PostAsJsonAsync(reversUrl,Revertir(reemplazo.Id)),HttpStatusCode.Forbidden,"Revocación del permiso de reversión aplica inmediatamente");
+
  Console.WriteLine($"COMPLETADO: {passed} comprobaciones de facturas de compra.");
 }
 finally{await app.StopAsync();await db.Database.EnsureDeletedAsync();}

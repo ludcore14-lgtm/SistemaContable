@@ -177,7 +177,7 @@ public sealed class AsientoContableService(
         if (asiento.Moneda == "USD" && dto.Moneda == null)
             throw new ArgumentException("Para modificar un asiento USD debes indicar explícitamente su moneda, tasa e importes originales.");
 
-        if (await dbContext.AsientosInventario.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.FacturasCompra.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.PagosProveedor.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken))
+        if (await dbContext.AsientosInventario.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.FacturasCompra.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.PagosProveedor.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.ReversionesPagoProveedor.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken))
             throw new InvalidOperationException("Este asiento está vinculado a inventario o compras. Se corrige mediante el documento de origen, no editando o anulando el asiento manualmente.");
 
         if (asiento.Anulado)
@@ -299,7 +299,7 @@ public sealed class AsientoContableService(
             return null;
         }
 
-        if (await dbContext.AsientosInventario.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.FacturasCompra.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.PagosProveedor.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken))
+        if (await dbContext.AsientosInventario.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.FacturasCompra.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.PagosProveedor.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.ReversionesPagoProveedor.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken))
             throw new InvalidOperationException("Este asiento está vinculado a inventario o compras. Se corrige mediante el documento de origen, no editando o anulando el asiento manualmente.");
 
         if (asiento.Anulado)
