@@ -891,10 +891,14 @@ namespace SistemaContable.Api.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<decimal?>("CantidadValorada")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
                     b.Property<Guid>("LineaFacturaId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("MovimientoId")
+                    b.Property<Guid?>("MovimientoId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("Neto")
@@ -904,12 +908,25 @@ namespace SistemaContable.Api.Migrations
                     b.Property<Guid>("NotaId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal>("ReduccionInventarioGtq")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("ValorAnterior")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.Property<decimal?>("ValorNuevo")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("LineaFacturaId");
 
                     b.HasIndex("MovimientoId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[MovimientoId] IS NOT NULL");
 
                     b.HasIndex("NotaId", "LineaFacturaId")
                         .IsUnique();
@@ -1026,6 +1043,9 @@ namespace SistemaContable.Api.Migrations
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<Guid?>("CuentaBonificacionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("EmpresaId")
                         .HasColumnType("uniqueidentifier");
 
@@ -1088,6 +1108,13 @@ namespace SistemaContable.Api.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("Tratamiento")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Devolucion");
+
                     b.Property<DateTimeOffset?>("UpdatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -1100,6 +1127,8 @@ namespace SistemaContable.Api.Migrations
 
                     b.HasIndex("AsientoId")
                         .IsUnique();
+
+                    b.HasIndex("CuentaBonificacionId");
 
                     b.HasIndex("EmpresaId", "FacturaId");
 
@@ -2016,8 +2045,7 @@ namespace SistemaContable.Api.Migrations
                     b.HasOne("SistemaContable.Api.Models.Entities.MovimientoInventario", null)
                         .WithMany()
                         .HasForeignKey("MovimientoId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("SistemaContable.Api.Models.Entities.NotaCreditoCompra", null)
                         .WithMany()
@@ -2061,6 +2089,11 @@ namespace SistemaContable.Api.Migrations
                         .HasForeignKey("AsientoId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("SistemaContable.Api.Models.Entities.CuentaContable", null)
+                        .WithMany()
+                        .HasForeignKey("CuentaBonificacionId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("SistemaContable.Api.Models.Entities.FacturaCompra", null)
                         .WithMany()
