@@ -1,0 +1,56 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Report ScriptLanguage="CSharp" ReportInfo.Name="Comprobante de pago por cheque" ReportInfo.Description="Diseño de referencia del reporte existente. Datos ficticios para edición; conexión al catálogo y SQL pendiente. | Estilo KENSEI azul/cian/plata: formas y degradados editables, relieve visual 2D." ReportInfo.Created="10/15/2026 01:55:13" ReportInfo.Modified="10/15/2026 12:18:55" ReportInfo.CreatorVersion="2026.2.8.0">
+  <Dictionary>
+    <Parameter Name="Empresa" DataType="System.String" AsString="EMPRESA DE EJEMPLO" />
+    <Parameter Name="NitEmpresa" DataType="System.String" AsString="CF" />
+    <Parameter Name="Numero" DataType="System.String" AsString="EJEMPLO-001" />
+    <Parameter Name="Estado" DataType="System.String" AsString="Ejemplo" />
+    <Parameter Name="Fecha" DataType="System.String" AsString="15/10/2026" />
+    <Parameter Name="Moneda" DataType="System.String" AsString="GTQ" />
+    <Parameter Name="Usuario" DataType="System.String" AsString="Usuario de ejemplo" />
+    <Parameter Name="Observaciones" DataType="System.String" AsString="Observaciones de ejemplo" />
+    <Parameter Name="AvisoVistaPrevia" DataType="System.String" AsString="DATOS FICTICIOS - FORMATO PREPARADO PARA CONEXIÓN" />
+    <Parameter Name="Proveedor" DataType="System.String" AsString="Beneficiario de ejemplo" />
+    <Parameter Name="FacturaOrigen" DataType="System.String" AsString="Factura de ejemplo" />
+    <Parameter Name="NumeroCheque" DataType="System.String" AsString="Cheque de ejemplo" />
+    <Parameter Name="Importe" DataType="System.String" AsString="112.00" />
+    <Parameter Name="TipoCambio" DataType="System.String" AsString="1.000000" />
+    <Parameter Name="SalidaGtq" DataType="System.String" AsString="112.00" />
+    <Parameter Name="DiferenciaGtq" DataType="System.String" AsString="0.00" />
+    <Parameter Name="Cuenta" DataType="System.String" AsString="Cuenta de ejemplo" />
+    <Parameter Name="Asiento" DataType="System.String" AsString="Asiento de ejemplo" />
+    <Parameter Name="Reversion" DataType="System.String" AsString="Sin reversión" />
+  <Parameter Name="DeudaCanceladaGtq" DataType="System.String" AsString="" /></Dictionary>
+  <ReportPage Name="Pagina1" LeftMargin="15" TopMargin="12" RightMargin="15" BottomMargin="12" Watermark.Font="Arial, 60pt">
+    <ReportTitleBand Name="Encabezado" Height="325" CanGrow="true" CanBreak="true">
+      <ShapeObject Name="MetalCabFondo" Width="680.4" Height="71" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="7, 91, 183" Fill.EndColor="3, 23, 45" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" />
+      <ShapeObject Name="MetalCabPlata" Top="39" Width="680.4" Height="81" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="White" Fill.EndColor="196, 212, 223" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" Shape="Ellipse" />
+      <ShapeObject Name="MetalCabCian" Top="34" Width="680.4" Height="80" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="5, 188, 212" Fill.EndColor="0, 136, 171" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" Shape="Ellipse" />
+      <ShapeObject Name="MetalCabNoche" Width="680.4" Height="97" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="36, 82, 117" Fill.EndColor="3, 23, 45" Fill.Angle="35" Fill.Focus="0.35" Fill.Contrast="0.8" Shape="Ellipse" />
+      <ShapeObject Name="MetalCabSuperior" Width="680.4" Height="46" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="22, 58, 88" Fill.EndColor="3, 23, 45" Fill.Angle="20" Fill.Focus="0.35" Fill.Contrast="0.8" />
+      <ShapeObject Name="MetalCabBrillo" Width="680.4" Height="2" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="White" Fill.EndColor="5, 188, 212" Fill.Angle="0" Fill.Focus="0.35" Fill.Contrast="0.8" />
+      <ShapeObject Name="MetalLogoPlaca" Left="17" Top="13" Width="69" Height="61" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="White" Fill.EndColor="226, 235, 241" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" Shape="RoundRectangle" />
+      <PictureObject Name="Logo" Left="23" Top="18" Width="57" Height="50" />
+      <TextObject Name="EmpresaTexto" Left="100" Top="12" Width="560.4" Height="30" Text="[Empresa]" Font="Arial, 17pt, style=Bold" TextFill.Color="White" />
+      <TextObject Name="Titulo" Left="100" Top="45" Width="560.4" Height="44" Text="Comprobante de pago por cheque [Numero]" Font="Arial, 14pt, style=Bold" TextFill.Color="118, 233, 243" />
+      <TextObject Name="AvisoVistaPrevia" Top="132" Width="680.4" Height="20" Text="[AvisoVistaPrevia]" Font="Arial, 8pt, style=Bold" TextFill.Color="DarkRed" />
+      <ShapeObject Name="MetalDatosSombra" Left="2" Top="162" Width="678.4" Height="146" Border.Color="Transparent" Border.Width="0" Fill.Color="227, 234, 240" Shape="RoundRectangle" />
+      <ShapeObject Name="MetalDatosPlaca" Top="159" Width="677.4" Height="146" Border.Color="196, 212, 223" Border.Width="0.7" Fill="LinearGradient" Fill.StartColor="White" Fill.EndColor="240, 245, 248" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" Shape="RoundRectangle" />
+      <TextObject Name="MetalDatosIzquierda" Left="10" Top="167" Width="318.2" Height="134" CanGrow="true" Text="NIT: [NitEmpresa]   Fecha: [Fecha]   Estado: [Estado]   Moneda: [Moneda]&#10;Proveedor: [Proveedor]&#10;Factura Origen: [FacturaOrigen]&#10;Numero Cheque: [NumeroCheque]&#10;Importe: [Importe]&#10;Tipo Cambio: [TipoCambio]" Padding="6,3,6,3" Font="Arial, 9.5pt" TextFill.Color="20, 55, 82" />
+      <TextObject Name="MetalDatosDerecha" Left="345.2" Top="167" Width="318.2" Height="134" CanGrow="true" Text="Salida Gtq: [SalidaGtq]&#10;Diferencia Gtq: [DiferenciaGtq]&#10;Cuenta: [Cuenta]&#10;Asiento: [Asiento]&#10;Reversion: [Reversion]&#10;Deuda contable cancelada GTQ: [DeudaCanceladaGtq]" Padding="6,3,6,3" Font="Arial, 9.5pt" TextFill.Color="20, 55, 82" />
+    </ReportTitleBand>
+    <ReportSummaryBand Name="Resumen" Height="124" CanGrow="true" CanBreak="true">
+      <TextObject Name="ObservacionesTexto" Top="24" Width="680.4" Height="26" CanGrow="true" Text="[Observaciones]" Font="Arial, 9pt" TextFill.Color="20, 55, 82" />
+      <TextObject Name="UsuarioTexto" Top="59" Width="680.4" Height="21" Text="Registró: [Usuario]" Font="Arial, 9pt" TextFill.Color="20, 55, 82" />
+      <TextObject Name="NotaDocumento" Top="86" Width="680.4" Height="36" CanGrow="true" Text="Comprobante de registro del pago. No es un cheque bancario negociable." Font="Arial, 8pt" TextFill.Color="20, 55, 82" />
+    </ReportSummaryBand>
+    <PageFooterBand Name="PiePagina" Height="55">
+      <ShapeObject Name="MetalPieLinea" Width="680.4" Height="1" Border.Color="Transparent" Border.Width="0" Fill.Color="196, 212, 223" />
+      <ShapeObject Name="MetalPiePlata" Top="23" Width="680.4" Height="32" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="White" Fill.EndColor="196, 212, 223" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" Shape="Ellipse" />
+      <ShapeObject Name="MetalPieCian" Top="31" Width="489.89" Height="24" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="5, 188, 212" Fill.EndColor="7, 91, 183" Fill.Angle="0" Fill.Focus="0.35" Fill.Contrast="0.8" Shape="Ellipse" />
+      <ShapeObject Name="MetalPieBase" Top="44" Width="680.4" Height="11" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="7, 91, 183" Fill.EndColor="3, 23, 45" Fill.Angle="0" Fill.Focus="0.35" Fill.Contrast="0.8" />
+      <TextObject Name="MetalPieEmpresa" Top="3" Width="540.4" Height="24" CanGrow="true" Text="[Empresa]" Padding="6,3,6,3" Font="Arial, 8pt, style=Bold" TextFill.Color="20, 55, 82" />
+      <TextObject Name="Pagina" Left="555.4" Top="3" Width="125" Height="24" CanGrow="true" Text="Página [Page#]" Padding="6,3,6,3" HorzAlign="Right" Font="Arial, 8pt" TextFill.Color="20, 55, 82" />
+    </PageFooterBand>
+  </ReportPage>
+</Report>

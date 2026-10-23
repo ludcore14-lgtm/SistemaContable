@@ -1,0 +1,9 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using SistemaContable.Api.Models.Entities;
+namespace SistemaContable.Api.Controllers;
+public sealed record RhDevengoInput(Guid EmpleadoId,int AnioServicio,int DiasTrabajados,decimal DiasOtorgados,bool Verificado,string Motivo);
+public sealed partial class RhController{
+ [HttpPost("vacaciones/devengar"),RhAcceso("rh.solicitudes.aprobar")]
+ public async Task<IActionResult> Devengar(Guid empresaId,RhDevengoInput p,CancellationToken ct){await using var tx=await db.Database.BeginTransactionAsync(ct);await Bloquear(empresaId,ct);var e=await Empleado(empresaId,p.EmpleadoId,ct);if(p.AnioServicio<1||p.AnioServicio>80||e.FechaIngreso.Year+p.AnioServicio>9999)throw new ArgumentException("Año de servicio inválido.");var inicio=e.FechaIngreso.AddYears(p.AnioServicio-1);var aniversario=e.FechaIngreso.AddYears(p.AnioServicio);if(aniversario>Hoy)throw new ArgumentException("Ese año de servicio aún no está completo.");if(!p.Verificado||p.DiasTrabajados<150||p.DiasTrabajados>366||p.DiasOtorgados<15||p.DiasOtorgados>365||decimal.Round(p.DiasOtorgados,2)!=p.DiasOtorgados)throw new ArgumentException("Verifica al menos 150 días computables trabajados y un mínimo de 15 días hábiles de vacaciones por año completo.");var prefijo=$"Año servicio {p.AnioServicio};";if(await db.Set<RhVacacionMovimiento>().AnyAsync(x=>x.EmpresaId==empresaId&&x.EmpleadoId==e.Id&&x.Tipo=="Devengo"&&x.Motivo.StartsWith(prefijo),ct))throw new InvalidOperationException("Ese año de servicio ya fue devengado.");var m=new RhVacacionMovimiento{EmpresaId=empresaId,EmpleadoId=e.Id,Dias=p.DiasOtorgados,Tipo="Devengo",AutorId=Actor,Motivo=prefijo+$" {inicio:yyyy-MM-dd} a {aniversario.AddDays(-1):yyyy-MM-dd}. "+Texto(p.Motivo,200,true)};db.Add(m);Auditar(empresaId,m.Id,"Devengo anual vacaciones",m.Motivo);await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);return Ok(m);}
+}

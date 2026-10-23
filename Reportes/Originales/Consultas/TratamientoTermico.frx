@@ -1,0 +1,56 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Report ScriptLanguage="CSharp" ReportInfo.Created="10/20/2026 17:31:47" ReportInfo.Modified="10/20/2026 17:31:47" ReportInfo.CreatorVersion="2026.2.8.0">
+  <Dictionary>
+    <Parameter Name="Empresa" DataType="System.String" AsString=""/>
+    <Parameter Name="Paciente" DataType="System.String" AsString=""/>
+    <Parameter Name="Responsable" DataType="System.String" AsString=""/>
+    <Parameter Name="Fecha" DataType="System.String" AsString=""/>
+    <Parameter Name="Profesional" DataType="System.String" AsString=""/>
+    <Parameter Name="Indicaciones" DataType="System.String" AsString=""/>
+    <Parameter Name="Recetario" DataType="System.String" AsString=""/>
+    <Parameter Name="Graduacion" DataType="System.String" AsString=""/>
+    <Parameter Name="Firmante" DataType="System.String" AsString=""/>
+    <Parameter Name="Colegiado" DataType="System.String" AsString=""/>
+  </Dictionary>
+  <ReportPage Name="TratamientoTermico" PaperWidth="80" PaperHeight="300" LeftMargin="4" TopMargin="4" RightMargin="4" BottomMargin="4" Watermark.Font="Arial, 60pt" UnlimitedHeight="true" PrintOnRollPaper="true">
+    <ReportTitleBand Name="Encabezado" Height="26">
+      <TextObject Name="Titulo" Width="272.16" Height="24" Text="TRATAMIENTO" HorzAlign="Center" Font="Arial, 11pt, style=Bold"/>
+    </ReportTitleBand>
+    <DataBand Name="EmpresaBanda" Height="22" CanGrow="true" CanBreak="true">
+      <TextObject Name="EmpresaTexto" Width="272.16" Height="20" CanGrow="true" Text="[Empresa]" Font="Arial, 10pt, style=Bold"/>
+      <ChildBand Name="PacienteBanda" Height="24" CanGrow="true" CanBreak="true">
+        <TextObject Name="PacienteTexto" Top="3" Width="272.16" Height="20" CanGrow="true" Text="Paciente: [Paciente]" Font="Arial, 9pt"/>
+        <ChildBand Name="ResponsableBanda" Height="24" CanGrow="true" CanBreak="true">
+          <TextObject Name="ResponsableTexto" Top="3" Width="272.16" Height="20" CanGrow="true" Text="Responsable: [Responsable]" Font="Arial, 9pt"/>
+          <ChildBand Name="FechaBanda" Height="24" CanGrow="true" CanBreak="true">
+            <TextObject Name="FechaTexto" Top="3" Width="272.16" Height="20" CanGrow="true" Text="Fecha: [Fecha]" Font="Arial, 9pt"/>
+            <ChildBand Name="ProfesionalBanda" Height="24" CanGrow="true" CanBreak="true">
+              <TextObject Name="ProfesionalTexto" Top="3" Width="272.16" Height="20" CanGrow="true" Text="Profesional: [Profesional]" Font="Arial, 9pt"/>
+              <ChildBand Name="RecetarioTituloBanda" Height="24" CanGrow="true" CanBreak="true">
+                <TextObject Name="RecetarioTituloTexto" Top="3" Width="272.16" Height="20" CanGrow="true" Text="Tratamiento indicado" Font="Arial, 9pt, style=Bold"/>
+                <ChildBand Name="RecetarioBanda" Height="24" CanGrow="true" CanBreak="true">
+                  <TextObject Name="RecetarioTexto" Top="3" Width="272.16" Height="20" CanGrow="true" Text="[Recetario]" Font="Arial, 9pt"/>
+                  <ChildBand Name="IndicacionesTituloBanda" Height="24" CanGrow="true" CanBreak="true">
+                    <TextObject Name="IndicacionesTituloTexto" Top="3" Width="272.16" Height="20" CanGrow="true" Text="Indicaciones y seguimiento" Font="Arial, 9pt, style=Bold"/>
+                    <ChildBand Name="IndicacionesBanda" Height="24" CanGrow="true" CanBreak="true">
+                      <TextObject Name="IndicacionesTexto" Top="3" Width="272.16" Height="20" CanGrow="true" Text="[Indicaciones]" Font="Arial, 9pt"/>
+                      <ChildBand Name="GraduacionBanda" Height="24" CanGrow="true" CanBreak="true">
+                        <TextObject Name="GraduacionTexto" Top="3" Width="272.16" Height="20" CanGrow="true" Text="[Graduacion]" Font="Arial, 9pt"/>
+                      </ChildBand>
+                    </ChildBand>
+                  </ChildBand>
+                </ChildBand>
+              </ChildBand>
+            </ChildBand>
+          </ChildBand>
+        </ChildBand>
+      </ChildBand>
+    </DataBand>
+    <ReportSummaryBand Name="FirmasBanda" Height="110">
+      <PictureObject Name="Firma" Top="4" Width="136.08" Height="55"/>
+      <PictureObject Name="Sello" Left="136.08" Top="4" Width="136.08" Height="55"/>
+      <TextObject Name="FirmanteTexto" Top="62" Width="272.16" Height="20" CanGrow="true" Text="[Firmante]" Font="Arial, 8pt"/>
+      <TextObject Name="ColegiadoTexto" Top="86" Width="272.16" Height="20" CanGrow="true" Text="Colegiado: [Colegiado]" Font="Arial, 8pt"/>
+    </ReportSummaryBand>
+  </ReportPage>
+</Report>

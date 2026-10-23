@@ -12,15 +12,20 @@ export async function request<T>(path: string, options: RequestInit = {}, parseJ
   try {
     response = await fetch(`${baseUrl}${path}`, {
       ...options,
-      headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(obtenerSesion() ? { Authorization: `Bearer ${obtenerSesion()!.token}` } : {}), ...options.headers },
+      cache: 'no-store',
+      credentials: 'same-origin',
+      redirect: 'manual',
+      headers: { 'ngrok-skip-browser-warning': '1', ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(obtenerSesion() ? { Authorization: `Bearer ${obtenerSesion()!.token}` } : {}), ...options.headers },
     })
   } catch (error) {
     if (options.signal?.aborted) throw error
     throw new Error('No se pudo conectar con el servidor. Comprueba que el backend esté iniciado.', { cause: error })
   }
+  if (response.type === 'opaqueredirect') throw new ErrorApi('La autorización del enlace HTTPS ha vencido. Verifica de nuevo el acceso por correo; tu contraseña de KENSEI no cambió.', 'acceso_https_vencido')
   if (!response.ok) {
-    if (response.status === 401 && obtenerSesion()) guardarSesion(null)
     const raw = await response.text()
+    if ((response.status === 401 || response.status === 403) && !response.headers.get('content-type')?.includes('json') && /^\s*(Unauthorized|Forbidden)\s*$/i.test(raw)) throw new ErrorApi('La protección HTTPS rechazó el acceso antes de llegar a KENSEI. Vuelve a verificar tu correo. Si se repite, el acceso temporal por PIN necesita otra configuración.', 'acceso_https_vencido')
+    if (response.status === 401 && obtenerSesion()) guardarSesion(null)
     let body: unknown = raw
     try { body = JSON.parse(raw) } catch { /* Algunas respuestas de la API son texto. */ }
     const codigo = body && typeof body === 'object' && 'codigo' in body && typeof body.codigo === 'string' ? body.codigo : undefined
@@ -29,3 +34,4 @@ export async function request<T>(path: string, options: RequestInit = {}, parseJ
   if (response.status === 204) return undefined as T
   return parseJson ? parseJson(await response.text()) : response.json() as Promise<T>
 }
+

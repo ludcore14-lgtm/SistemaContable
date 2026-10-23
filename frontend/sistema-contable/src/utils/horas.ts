@@ -1,0 +1,2 @@
+export function hora12(valor:string){if(!/^\d{2}:\d{2}/.test(valor))return '';const [h,m]=valor.slice(0,5).split(':').map(Number);if(h>23||m>59)return '';return `${h%12||12}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`}
+export function hora24(hora:number,minuto:number,periodo:string){if(hora<1||hora>12||minuto<0||minuto>59||!['AM','PM'].includes(periodo))return '';return `${String(hora%12+(periodo==='PM'?12:0)).padStart(2,'0')}:${String(minuto).padStart(2,'0')}`}

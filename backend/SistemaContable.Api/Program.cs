@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using SistemaContable.Api.Configuration;
 using SistemaContable.Api.Extensions;
 using SistemaContable.Api.Middleware;
@@ -7,6 +8,9 @@ using Microsoft.IdentityModel.Tokens;
 using SistemaContable.Api.Services.Seguridad;
 
 var builder = WebApplication.CreateBuilder(args);
+var claveEmisor = Path.Combine(AppContext.BaseDirectory, "Licencias", "EmisorPublico.pem");
+if (string.IsNullOrWhiteSpace(builder.Configuration["Licencias:ClavePublicaPem"]) && File.Exists(claveEmisor))
+    builder.Configuration["Licencias:ClavePublicaPem"] = File.ReadAllText(claveEmisor);
 
 builder.Services.Configure<ApplicationSettings>(
     builder.Configuration.GetSection(ApplicationSettings.SectionName));
@@ -55,9 +59,14 @@ builder.Services.AddAuthorization(options =>
         policy.RequireClaim("esSuperUsuario", "true");
     });
 });
+var correoProtection=builder.Services.AddDataProtection().SetApplicationName("SistemaContable");
+if(OperatingSystem.IsWindows())correoProtection.PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SistemaContable","CorreoKeys"))).ProtectKeysWithDpapi();
+builder.Services.AddScoped<SistemaContable.Api.Services.Comunicacion.ICorreoTransporte,SistemaContable.Api.Services.Comunicacion.CorreoTransporte>();
+builder.Services.AddHostedService<SistemaContable.Api.Services.Comunicacion.CorreoWorker>();
 builder.Services.AddApplicationServices();
 builder.Services.AddScoped<AccesoAplicacionFilter>();
-builder.Services.AddControllers(o => o.Filters.AddService<AccesoAplicacionFilter>())
+builder.Services.AddScoped<LicenciaAplicacionFilter>();
+builder.Services.AddControllers(o => { o.Filters.AddService<AccesoAplicacionFilter>(); o.Filters.AddService<LicenciaAplicacionFilter>(); })
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.Converters.Add(
@@ -86,6 +95,7 @@ using (var scope = app.Services.CreateScope())
         scope.ServiceProvider.GetRequiredService<IPermisoCatalogoService>();
 
     await permisoCatalogoService.SincronizarAsync();
+    await SistemaContable.Api.Services.Rh.RhReportesIniciales.Crear(scope.ServiceProvider.GetRequiredService<SistemaContable.Api.Data.ApplicationDbContext>(),builder.Configuration);
 }
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
@@ -99,6 +109,16 @@ app.UseHttpsRedirection();
 app.UseCors("Frontend");
 
 app.UseAuthentication();
+app.Use(async (context, next) => {
+    if (context.User.Identity?.IsAuthenticated == true && !context.Request.Path.Equals("/api/auth/login", StringComparison.OrdinalIgnoreCase)) {
+        var idTexto = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? context.User.FindFirst("sub")?.Value;
+        if (!Guid.TryParse(idTexto, out var id) || !JwtTokenService.SesionValida(id, context.User.FindFirst("sid")?.Value)) {
+            context.Response.StatusCode = 401;
+            await context.Response.WriteAsJsonAsync(new { codigo = "sesion_reemplazada", message = "Tu sesión terminó porque se inició sesión en otro dispositivo o se reinició el servidor. Vuelve a iniciar sesión." }); return;
+        }
+    }
+    await next();
+});
 app.UseAuthorization();
 
 app.MapControllers();

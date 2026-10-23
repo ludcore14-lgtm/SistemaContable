@@ -6,5 +6,7 @@ public sealed class UsuarioEmpresa : AuditableEntity
 
     public Guid EmpresaId { get; set; }
 
+    public Guid? JefeUsuarioId { get; set; }
+
     public bool Activo { get; set; } = true;
 }

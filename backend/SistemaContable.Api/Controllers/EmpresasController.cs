@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using SistemaContable.Api.Data;
 using SistemaContable.Api.DTOs.Empresas;
 using SistemaContable.Api.Services.Empresas;
+using SistemaContable.Api.Models.Entities;
 
 namespace SistemaContable.Api.Controllers;
 
@@ -42,7 +43,21 @@ public sealed class EmpresasController(IEmpresaService empresaService, Applicati
         CreateEmpresaRequest request,
         CancellationToken cancellationToken)
     {
+        await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
         var empresa = await empresaService.CreateAsync(request, cancellationToken);
+        var actorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub")!);
+        var creador = await db.Usuarios.AsNoTracking().SingleAsync(u => u.Id == actorId && u.Activo && u.EsSuperUsuario, cancellationToken);
+        if (!creador.EsPropietario) {
+        var administrador = new Usuario { EmpresaId = empresa.Id, Nombre = creador.Nombre, Apellidos = creador.Apellidos,
+            NombreUsuario = creador.NombreUsuario, Correo = creador.Correo, Area = creador.Area,
+            PasswordHash = creador.PasswordHash, EsSuperUsuario = true };
+        db.Usuarios.Add(administrador);
+        db.UsuarioEmpresas.Add(new UsuarioEmpresa { EmpresaId = empresa.Id, UsuarioId = administrador.Id });
+        await db.SaveChangesAsync(cancellationToken);
+        }
+        db.LicenciasEmpresa.Add(new LicenciaEmpresa { EmpresaId = empresa.Id, Revision = 0, DocumentoJson = "", InstaladaUtc = DateTimeOffset.UtcNow, InstaladaPor = actorId });
+        await db.SaveChangesAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = empresa.Id }, empresa);
     }
 

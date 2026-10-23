@@ -1,0 +1,93 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Report ScriptLanguage="CSharp" ReportInfo.Name="Cotización" ReportInfo.Description="Diseño de referencia del reporte existente. Datos ficticios para edición; conexión al catálogo y SQL pendiente. | Estilo KENSEI azul/cian/plata: formas y degradados editables, relieve visual 2D." ReportInfo.Created="10/15/2026 01:55:11" ReportInfo.Modified="10/15/2026 12:18:56" ReportInfo.CreatorVersion="2026.2.8.0">
+  <Dictionary>
+    <TableDataSource Name="Lineas" ReferenceName="Lineas" DataType="System.Int32" Enabled="true" StoreData="true" TableData="PE5ld0RhdGFTZXQ+DQogIDx4czpzY2hlbWEgaWQ9Ik5ld0RhdGFTZXQiIHhtbG5zPSIiIHhtbG5zOnhzPSJodHRwOi8vd3d3LnczLm9yZy8yMDAxL1hNTFNjaGVtYSIgeG1sbnM6bXNkYXRhPSJ1cm46c2NoZW1hcy1taWNyb3NvZnQtY29tOnhtbC1tc2RhdGEiPg0KICAgIDx4czplbGVtZW50IG5hbWU9Ik5ld0RhdGFTZXQiIG1zZGF0YTpJc0RhdGFTZXQ9InRydWUiIG1zZGF0YTpVc2VDdXJyZW50TG9jYWxlPSJ0cnVlIj4NCiAgICAgIDx4czpjb21wbGV4VHlwZT4NCiAgICAgICAgPHhzOmNob2ljZSBtaW5PY2N1cnM9IjAiIG1heE9jY3Vycz0idW5ib3VuZGVkIj4NCiAgICAgICAgICA8eHM6ZWxlbWVudCBuYW1lPSJMaW5lYXMiPg0KICAgICAgICAgICAgPHhzOmNvbXBsZXhUeXBlPg0KICAgICAgICAgICAgICA8eHM6c2VxdWVuY2U+DQogICAgICAgICAgICAgICAgPHhzOmVsZW1lbnQgbmFtZT0iQXJ0aWN1bG8iIHR5cGU9InhzOnN0cmluZyIgbWluT2NjdXJzPSIwIiAvPg0KICAgICAgICAgICAgICAgIDx4czplbGVtZW50IG5hbWU9IlVuaWRhZCIgdHlwZT0ieHM6c3RyaW5nIiBtaW5PY2N1cnM9IjAiIC8+DQogICAgICAgICAgICAgICAgPHhzOmVsZW1lbnQgbmFtZT0iQ2FudGlkYWQiIHR5cGU9InhzOmRlY2ltYWwiIG1pbk9jY3Vycz0iMCIgLz4NCiAgICAgICAgICAgICAgICA8eHM6ZWxlbWVudCBuYW1lPSJQcmVjaW8iIHR5cGU9InhzOmRlY2ltYWwiIG1pbk9jY3Vycz0iMCIgLz4NCiAgICAgICAgICAgICAgICA8eHM6ZWxlbWVudCBuYW1lPSJEZXNjdWVudG8iIHR5cGU9InhzOmRlY2ltYWwiIG1pbk9jY3Vycz0iMCIgLz4NCiAgICAgICAgICAgICAgICA8eHM6ZWxlbWVudCBuYW1lPSJJdmFQb3JjZW50YWplIiB0eXBlPSJ4czpkZWNpbWFsIiBtaW5PY2N1cnM9IjAiIC8+DQogICAgICAgICAgICAgICAgPHhzOmVsZW1lbnQgbmFtZT0iSW1wb3J0ZSIgdHlwZT0ieHM6ZGVjaW1hbCIgbWluT2NjdXJzPSIwIiAvPg0KICAgICAgICAgICAgICA8L3hzOnNlcXVlbmNlPg0KICAgICAgICAgICAgPC94czpjb21wbGV4VHlwZT4NCiAgICAgICAgICA8L3hzOmVsZW1lbnQ+DQogICAgICAgIDwveHM6Y2hvaWNlPg0KICAgICAgPC94czpjb21wbGV4VHlwZT4NCiAgICA8L3hzOmVsZW1lbnQ+DQogIDwveHM6c2NoZW1hPg0KICA8TGluZWFzPg0KICAgIDxBcnRpY3Vsbz5BUlQtRUpFTVBMTyDCtyBBcnTDrWN1bG8gZGUgZWplbXBsbyAxPC9BcnRpY3Vsbz4NCiAgICA8VW5pZGFkPlVuaWRhZDwvVW5pZGFkPg0KICAgIDxDYW50aWRhZD4xPC9DYW50aWRhZD4NCiAgICA8UHJlY2lvPjU2PC9QcmVjaW8+DQogICAgPERlc2N1ZW50bz4wPC9EZXNjdWVudG8+DQogICAgPEl2YVBvcmNlbnRhamU+MTI8L0l2YVBvcmNlbnRhamU+DQogICAgPEltcG9ydGU+NTY8L0ltcG9ydGU+DQogIDwvTGluZWFzPg0KICA8TGluZWFzPg0KICAgIDxBcnRpY3Vsbz5BUlQtRUpFTVBMTyDCtyBBcnTDrWN1bG8gZGUgZWplbXBsbyAyPC9BcnRpY3Vsbz4NCiAgICA8VW5pZGFkPlVuaWRhZDwvVW5pZGFkPg0KICAgIDxDYW50aWRhZD4xPC9DYW50aWRhZD4NCiAgICA8UHJlY2lvPjU2PC9QcmVjaW8+DQogICAgPERlc2N1ZW50bz4wPC9EZXNjdWVudG8+DQogICAgPEl2YVBvcmNlbnRhamU+MTI8L0l2YVBvcmNlbnRhamU+DQogICAgPEltcG9ydGU+NTY8L0ltcG9ydGU+DQogIDwvTGluZWFzPg0KPC9OZXdEYXRhU2V0Pg==">
+      <Column Name="Articulo" DataType="System.String"/>
+      <Column Name="Unidad" DataType="System.String"/>
+      <Column Name="Cantidad" DataType="System.Decimal"/>
+      <Column Name="Precio" DataType="System.Decimal"/>
+      <Column Name="Descuento" DataType="System.Decimal"/>
+      <Column Name="IvaPorcentaje" DataType="System.Decimal"/>
+      <Column Name="Importe" DataType="System.Decimal"/>
+    </TableDataSource>
+    <Parameter Name="Empresa" DataType="System.String" AsString="EMPRESA DE EJEMPLO"/>
+    <Parameter Name="NitEmpresa" DataType="System.String" AsString="CF"/>
+    <Parameter Name="Numero" DataType="System.String" AsString="EJEMPLO-001"/>
+    <Parameter Name="Estado" DataType="System.String" AsString="Ejemplo"/>
+    <Parameter Name="Fecha" DataType="System.String" AsString="15/10/2026"/>
+    <Parameter Name="Moneda" DataType="System.String" AsString="GTQ"/>
+    <Parameter Name="Usuario" DataType="System.String" AsString="Usuario de ejemplo"/>
+    <Parameter Name="Observaciones" DataType="System.String" AsString="Observaciones de ejemplo"/>
+    <Parameter Name="AvisoVistaPrevia" DataType="System.String" AsString="DATOS FICTICIOS - FORMATO PREPARADO PARA CONEXIÓN"/>
+    <Parameter Name="Cliente" DataType="System.String" AsString="Cliente de ejemplo"/>
+    <Parameter Name="CodigoCliente" DataType="System.String" AsString="CLI-EJEMPLO"/>
+    <Parameter Name="NitCliente" DataType="System.String" AsString="CF"/>
+    <Parameter Name="IdentificacionAlterna" DataType="System.String" AsString="DPI de ejemplo"/>
+    <Parameter Name="DireccionFiscal" DataType="System.String" AsString="Dirección de ejemplo"/>
+    <Parameter Name="DireccionEntrega" DataType="System.String" AsString="Dirección de entrega de ejemplo"/>
+    <Parameter Name="CondicionPago" DataType="System.String" AsString="Contado"/>
+    <Parameter Name="VigenciaHasta" DataType="System.String" AsString="31/12/2026"/>
+    <Parameter Name="Origen" DataType="System.String" AsString="Documento de origen de ejemplo"/>
+    <Parameter Name="Vendedor" DataType="System.String" AsString="Usuario de ejemplo"/>
+    <Parameter Name="RegimenIva" DataType="System.String" AsString="General"/>
+    <Parameter Name="Bodega" DataType="System.String" AsString="Bodega de ejemplo"/>
+    <Parameter Name="Vencimiento" DataType="System.String" AsString="31/12/2026"/>
+    <Parameter Name="EstadoEntrega" DataType="System.String" AsString="Pendiente"/>
+    <Parameter Name="Base" DataType="System.String" AsString="100.00"/>
+    <Parameter Name="Iva" DataType="System.String" AsString="12.00"/>
+    <Parameter Name="Total" DataType="System.String" AsString="112.00"/>
+  </Dictionary>
+  <ReportPage Name="Pagina1" LeftMargin="15" TopMargin="12" RightMargin="15" BottomMargin="12" Watermark.Font="Arial, 60pt">
+    <ReportTitleBand Name="Encabezado" Height="369" CanGrow="true" CanBreak="true">
+      <ShapeObject Name="MetalCabFondo" Width="680.4" Height="71" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="7, 91, 183" Fill.EndColor="3, 23, 45" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8"/>
+      <ShapeObject Name="MetalCabPlata" Top="39" Width="680.4" Height="81" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="White" Fill.EndColor="196, 212, 223" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" Shape="Ellipse"/>
+      <ShapeObject Name="MetalCabCian" Top="34" Width="680.4" Height="80" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="5, 188, 212" Fill.EndColor="0, 136, 171" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" Shape="Ellipse"/>
+      <ShapeObject Name="MetalCabNoche" Width="680.4" Height="97" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="36, 82, 117" Fill.EndColor="3, 23, 45" Fill.Angle="35" Fill.Focus="0.35" Fill.Contrast="0.8" Shape="Ellipse"/>
+      <ShapeObject Name="MetalCabSuperior" Width="680.4" Height="46" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="22, 58, 88" Fill.EndColor="3, 23, 45" Fill.Angle="20" Fill.Focus="0.35" Fill.Contrast="0.8"/>
+      <ShapeObject Name="MetalCabBrillo" Width="680.4" Height="2" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="White" Fill.EndColor="5, 188, 212" Fill.Angle="0" Fill.Focus="0.35" Fill.Contrast="0.8"/>
+      <ShapeObject Name="MetalLogoPlaca" Left="17" Top="13" Width="69" Height="61" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="White" Fill.EndColor="226, 235, 241" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" Shape="RoundRectangle"/>
+      <PictureObject Name="Logo" Left="23" Top="18" Width="57" Height="50"/>
+      <TextObject Name="EmpresaTexto" Left="100" Top="12" Width="560.4" Height="30" Text="[Empresa]" Font="Arial, 17pt, style=Bold" TextFill.Color="White"/>
+      <TextObject Name="Titulo" Left="100" Top="45" Width="560.4" Height="44" Text="Cotización [Numero]" Font="Arial, 14pt, style=Bold" TextFill.Color="118, 233, 243"/>
+      <TextObject Name="AvisoVistaPrevia" Top="132" Width="680.4" Height="20" Text="[AvisoVistaPrevia]" Font="Arial, 8pt, style=Bold" TextFill.Color="DarkRed"/>
+      <ShapeObject Name="MetalDatosSombra" Left="2" Top="162" Width="678.4" Height="190" Border.Color="Transparent" Border.Width="0" Fill.Color="227, 234, 240" Shape="RoundRectangle"/>
+      <ShapeObject Name="MetalDatosPlaca" Top="159" Width="677.4" Height="190" Border.Color="196, 212, 223" Border.Width="0.7" Fill="LinearGradient" Fill.StartColor="White" Fill.EndColor="240, 245, 248" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" Shape="RoundRectangle"/>
+      <TextObject Name="MetalDatosIzquierda" Left="10" Top="167" Width="318.2" Height="178" CanGrow="true" Text="NIT: [NitEmpresa]   Fecha: [Fecha]   Estado: [Estado]   Moneda: [Moneda]&#10;Cliente: [Cliente]&#10;Codigo Cliente: [CodigoCliente]&#10;Nit Cliente: [NitCliente]&#10;Identificacion Alterna: [IdentificacionAlterna]&#10;Direccion Fiscal: [DireccionFiscal]&#10;Direccion Entrega: [DireccionEntrega]&#10;Condicion Pago: [CondicionPago]" Padding="6,3,6,3" Font="Arial, 9.5pt" TextFill.Color="20, 55, 82"/>
+      <TextObject Name="MetalDatosDerecha" Left="345.2" Top="167" Width="318.2" Height="178" CanGrow="true" Text="Vigencia Hasta: [VigenciaHasta]&#10;Origen: [Origen]&#10;Vendedor: [Vendedor]&#10;Regimen Iva: [RegimenIva]&#10;Bodega: [Bodega]&#10;Vencimiento: [Vencimiento]&#10;Estado Entrega: [EstadoEntrega]" Padding="6,3,6,3" Font="Arial, 9.5pt" TextFill.Color="20, 55, 82"/>
+    </ReportTitleBand>
+    <DataBand Name="Detalle" Height="27" CanGrow="true" CanBreak="true" DataSource="Lineas">
+      <TextObject Name="CampoArticulo" Width="210.43" Height="27" Border.Lines="Bottom" Border.Color="217, 229, 236" Fill.Color="248, 251, 253" CanGrow="true" Text="[Lineas.Articulo]" Padding="4,3,4,3" Font="Arial, 9pt" TextFill.Color="20, 55, 82"/>
+      <TextObject Name="CampoUnidad" Left="210.43" Width="70.14" Height="27" Border.Lines="Bottom" Border.Color="217, 229, 236" Fill.Color="248, 251, 253" CanGrow="true" Text="[Lineas.Unidad]" Padding="4,3,4,3" Font="Arial, 9pt" TextFill.Color="20, 55, 82"/>
+      <TextObject Name="CampoCantidad" Left="280.58" Width="70.14" Height="27" Border.Lines="Bottom" Border.Color="217, 229, 236" Fill.Color="248, 251, 253" CanGrow="true" Text="[Lineas.Cantidad]" Padding="4,3,4,3" Format="Number" Format.UseLocale="true" Format.DecimalDigits="4" HorzAlign="Right" Font="Arial, 9pt" TextFill.Color="20, 55, 82"/>
+      <TextObject Name="CampoPrecio" Left="350.72" Width="91.19" Height="27" Border.Lines="Bottom" Border.Color="217, 229, 236" Fill.Color="248, 251, 253" CanGrow="true" Text="[Lineas.Precio]" Padding="4,3,4,3" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" Font="Arial, 9pt" TextFill.Color="20, 55, 82"/>
+      <TextObject Name="CampoDescuento" Left="441.91" Width="70.14" Height="27" Border.Lines="Bottom" Border.Color="217, 229, 236" Fill.Color="248, 251, 253" CanGrow="true" Text="[Lineas.Descuento]" Padding="4,3,4,3" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" Font="Arial, 9pt" TextFill.Color="20, 55, 82"/>
+      <TextObject Name="CampoIvaPorcentaje" Left="512.05" Width="70.14" Height="27" Border.Lines="Bottom" Border.Color="217, 229, 236" Fill.Color="248, 251, 253" CanGrow="true" Text="[Lineas.IvaPorcentaje]" Padding="4,3,4,3" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" Font="Arial, 9pt" TextFill.Color="20, 55, 82"/>
+      <TextObject Name="CampoImporte" Left="582.2" Width="98.2" Height="27" Border.Lines="Bottom" Border.Color="217, 229, 236" Fill.Color="248, 251, 253" CanGrow="true" Text="[Lineas.Importe]" Padding="4,3,4,3" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" Font="Arial, 9pt" TextFill.Color="20, 55, 82"/>
+      <DataHeaderBand Name="TitulosColumnas" Height="40" RepeatOnEveryPage="true">
+        <TextObject Name="TituloArticulo" Width="210.43" Height="38" Border.Lines="All" Border.Color="143, 174, 191" Border.Width="0.6" Fill="LinearGradient" Fill.StartColor="247, 250, 252" Fill.EndColor="199, 216, 227" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" Text="Artículo" Padding="4,4,4,4" VertAlign="Center" Font="Arial, 9pt, style=Bold" TextFill.Color="3, 23, 45"/>
+        <TextObject Name="TituloUnidad" Left="210.43" Width="70.14" Height="38" Border.Lines="All" Border.Color="143, 174, 191" Border.Width="0.6" Fill="LinearGradient" Fill.StartColor="247, 250, 252" Fill.EndColor="199, 216, 227" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" Text="Unidad" Padding="4,4,4,4" VertAlign="Center" Font="Arial, 9pt, style=Bold" TextFill.Color="3, 23, 45"/>
+        <TextObject Name="TituloCantidad" Left="280.58" Width="70.14" Height="38" Border.Lines="All" Border.Color="143, 174, 191" Border.Width="0.6" Fill="LinearGradient" Fill.StartColor="247, 250, 252" Fill.EndColor="199, 216, 227" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" Text="Cantidad" Padding="4,4,4,4" VertAlign="Center" Font="Arial, 9pt, style=Bold" TextFill.Color="3, 23, 45"/>
+        <TextObject Name="TituloPrecio" Left="350.72" Width="91.19" Height="38" Border.Lines="All" Border.Color="143, 174, 191" Border.Width="0.6" Fill="LinearGradient" Fill.StartColor="247, 250, 252" Fill.EndColor="199, 216, 227" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" Text="Precio final" Padding="4,4,4,4" VertAlign="Center" Font="Arial, 9pt, style=Bold" TextFill.Color="3, 23, 45"/>
+        <TextObject Name="TituloDescuento" Left="441.91" Width="70.14" Height="38" Border.Lines="All" Border.Color="143, 174, 191" Border.Width="0.6" Fill="LinearGradient" Fill.StartColor="247, 250, 252" Fill.EndColor="199, 216, 227" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" Text="Desc. %" Padding="4,4,4,4" VertAlign="Center" Font="Arial, 9pt, style=Bold" TextFill.Color="3, 23, 45"/>
+        <TextObject Name="TituloIvaPorcentaje" Left="512.05" Width="70.14" Height="38" Border.Lines="All" Border.Color="143, 174, 191" Border.Width="0.6" Fill="LinearGradient" Fill.StartColor="247, 250, 252" Fill.EndColor="199, 216, 227" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" Text="IVA %" Padding="4,4,4,4" VertAlign="Center" Font="Arial, 9pt, style=Bold" TextFill.Color="3, 23, 45"/>
+        <TextObject Name="TituloImporte" Left="582.2" Width="98.2" Height="38" Border.Lines="All" Border.Color="143, 174, 191" Border.Width="0.6" Fill="LinearGradient" Fill.StartColor="247, 250, 252" Fill.EndColor="199, 216, 227" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" Text="Importe" Padding="4,4,4,4" VertAlign="Center" Font="Arial, 9pt, style=Bold" TextFill.Color="3, 23, 45"/>
+      </DataHeaderBand>
+    </DataBand>
+    <ReportSummaryBand Name="Resumen" Height="187" CanGrow="true" CanBreak="true">
+      <TextObject Name="TotalBase" Left="306.18" Top="12" Width="374.22" Height="21" Border.Lines="Bottom" Border.Color="196, 212, 223" Fill="LinearGradient" Fill.StartColor="White" Fill.EndColor="227, 240, 247" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" Text="Base: [Base]" Font="Arial, 10pt, style=Bold" TextFill.Color="3, 23, 45"/>
+      <TextObject Name="TotalIva" Left="306.18" Top="33" Width="374.22" Height="21" Border.Lines="Bottom" Border.Color="196, 212, 223" Fill="LinearGradient" Fill.StartColor="White" Fill.EndColor="227, 240, 247" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" Text="Iva: [Iva]" Font="Arial, 10pt, style=Bold" TextFill.Color="3, 23, 45"/>
+      <TextObject Name="TotalTotal" Left="306.18" Top="54" Width="374.22" Height="21" Border.Lines="Bottom" Border.Color="196, 212, 223" Fill="LinearGradient" Fill.StartColor="White" Fill.EndColor="227, 240, 247" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" Text="Total: [Total]" Font="Arial, 10pt, style=Bold" TextFill.Color="3, 23, 45"/>
+      <TextObject Name="ObservacionesTexto" Top="87" Width="680.4" Height="26" CanGrow="true" Text="[Observaciones]" Font="Arial, 9pt" TextFill.Color="20, 55, 82"/>
+      <TextObject Name="UsuarioTexto" Top="122" Width="680.4" Height="21" Text="Registró: [Usuario]" Font="Arial, 9pt" TextFill.Color="20, 55, 82"/>
+      <TextObject Name="NotaDocumento" Top="149" Width="680.4" Height="36" CanGrow="true" Text="Documento comercial. No es factura ni DTE FEL." Font="Arial, 8pt" TextFill.Color="20, 55, 82"/>
+    </ReportSummaryBand>
+    <PageFooterBand Name="PiePagina" Height="55">
+      <ShapeObject Name="MetalPieLinea" Width="680.4" Height="1" Border.Color="Transparent" Border.Width="0" Fill.Color="196, 212, 223"/>
+      <ShapeObject Name="MetalPiePlata" Top="23" Width="680.4" Height="32" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="White" Fill.EndColor="196, 212, 223" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" Shape="Ellipse"/>
+      <ShapeObject Name="MetalPieCian" Top="31" Width="489.89" Height="24" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="5, 188, 212" Fill.EndColor="7, 91, 183" Fill.Angle="0" Fill.Focus="0.35" Fill.Contrast="0.8" Shape="Ellipse"/>
+      <ShapeObject Name="MetalPieBase" Top="44" Width="680.4" Height="11" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="7, 91, 183" Fill.EndColor="3, 23, 45" Fill.Angle="0" Fill.Focus="0.35" Fill.Contrast="0.8"/>
+      <TextObject Name="MetalPieEmpresa" Top="3" Width="540.4" Height="24" CanGrow="true" Text="[Empresa]" Padding="6,3,6,3" Font="Arial, 8pt, style=Bold" TextFill.Color="20, 55, 82"/>
+      <TextObject Name="Pagina" Left="555.4" Top="3" Width="125" Height="24" CanGrow="true" Text="Página [Page#]" Padding="6,3,6,3" HorzAlign="Right" Font="Arial, 8pt" TextFill.Color="20, 55, 82"/>
+    </PageFooterBand>
+  </ReportPage>
+</Report>

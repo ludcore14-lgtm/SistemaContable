@@ -16,7 +16,7 @@ public sealed class NotaCreditoRequest {
 }
 public sealed class NotasCreditoService(ApplicationDbContext db,MovimientosInventarioService movimientos){
  static DateOnly Hoy=>DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-6)); static decimal R(decimal n)=>decimal.Round(n,2,MidpointRounding.AwayFromZero); static string Hash(object o)=>Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(o))));
- public async Task<object> Opciones(Guid empresa,CancellationToken ct)=>new{fecha=Hoy,cuentas=await db.CuentasContables.AsNoTracking().Where(x=>x.EmpresaId==empresa&&x.Activa&&(x.Tipo==TipoCuenta.Costo||x.Tipo==TipoCuenta.Gasto)&&!db.CuentasContables.Any(h=>h.CuentaPadreId==x.Id)).OrderBy(x=>x.Codigo).Select(x=>new{x.Id,x.Codigo,x.Nombre}).ToListAsync(ct),facturas=await db.FacturasCompra.AsNoTracking().Where(x=>x.EmpresaId==empresa).OrderByDescending(x=>x.CreatedAtUtc).Select(x=>new{x.Id,x.Referencia,x.ProveedorNombre,x.Moneda,x.TipoCambio}).Take(200).ToListAsync(ct),bodegas=await db.Bodegas.AsNoTracking().Where(x=>x.EmpresaId==empresa&&x.Activo).OrderBy(x=>x.Nombre).Select(x=>new{x.Id,x.Nombre}).ToListAsync(ct)};
+ public async Task<object> Opciones(Guid empresa,CancellationToken ct)=>new{proveedores=await db.Proveedores.AsNoTracking().Where(x=>x.EmpresaId==empresa).OrderBy(x=>x.Nombre).Select(x=>new{x.Id,x.Codigo,x.Nombre,x.Identificacion,x.MonedaPreferida}).ToListAsync(ct),fecha=Hoy,cuentas=await db.CuentasContables.AsNoTracking().Where(x=>x.EmpresaId==empresa&&x.Activa&&(x.Tipo==TipoCuenta.Costo||x.Tipo==TipoCuenta.Gasto)&&!db.CuentasContables.Any(h=>h.CuentaPadreId==x.Id)).OrderBy(x=>x.Codigo).Select(x=>new{x.Id,x.Codigo,x.Nombre}).ToListAsync(ct),facturas=await db.FacturasCompra.AsNoTracking().Where(x=>x.EmpresaId==empresa).OrderByDescending(x=>x.CreatedAtUtc).Select(x=>new{x.Id,x.ProveedorId,x.Referencia,x.ProveedorNombre,x.Moneda,x.TipoCambio}).Take(200).ToListAsync(ct),bodegas=await db.Bodegas.AsNoTracking().Where(x=>x.EmpresaId==empresa&&x.Activo).OrderBy(x=>x.Nombre).Select(x=>new{x.Id,x.Nombre}).ToListAsync(ct)};
  public async Task<object> Lineas(Guid empresa,Guid factura,CancellationToken ct)=>await db.LineasFacturaCompra.AsNoTracking().Where(x=>x.EmpresaId==empresa&&x.FacturaId==factura).Select(l=>new{l.Id,l.Articulo,l.Cantidad,l.Costo,netoDisponible=l.Neto-(db.LineasNotaCreditoCompra.Where(n=>n.LineaFacturaId==l.Id).Sum(n=>(decimal?)n.Neto)??0),disponible=l.Cantidad-(db.LineasNotaCreditoCompra.Where(n=>n.LineaFacturaId==l.Id).Sum(n=>(decimal?)n.Cantidad)??0)}).ToListAsync(ct);
  public async Task<object> Historial(Guid empresa,int pagina,CancellationToken ct){if(pagina<1||pagina>1000000)throw new ArgumentException("Página inválida.");var q=from n in db.NotasCreditoCompra.AsNoTracking() join f in db.FacturasCompra on n.FacturaId equals f.Id join a in db.AsientosContables on n.AsientoId equals a.Id where n.EmpresaId==empresa select new{n.Id,n.Tratamiento,n.CuentaBonificacionId,n.Fecha,n.FechaDocumento,n.Serie,n.Numero,n.Motivo,n.Usuario,n.Neto,n.Iva,n.Total,n.TotalGtq,f.Moneda,f.ProveedorNombre,factura=f.Referencia,asientoNumero=a.Numero,n.CreatedAtUtc};return new{total=await q.CountAsync(ct),items=await q.OrderByDescending(x=>x.CreatedAtUtc).ThenBy(x=>x.Id).Skip((pagina-1)*50).Take(50).ToListAsync(ct)};}
  public async Task<object> Procesar(Guid empresa,Guid usuario,NotaCreditoRequest p,bool confirmar,CancellationToken ct){
@@ -61,7 +61,69 @@ public sealed class NotasCreditoService(ApplicationDbContext db,MovimientosInven
  if(totalGtq<=0)throw new InvalidOperationException("El importe convertido debe ser al menos un centavo.");
  var costoSalida=R(cfg.ValorBase)-R(cfg.ValorBase-valorInventario);var diferencia=netoGtq-costoSalida;
  var cuentaDif=p.Tratamiento=="Bonificacion"?p.CuentaBonificacionId!.Value:p.Tratamiento=="Descuento"?cfg.SalidaId:diferencia>=0?cfg.PositivoId:cfg.NegativoId;var ids=new[]{f.CuentaProveedorId,f.CuentaIvaId??f.CuentaProveedorId,cfg.SalidaId,cfg.InventarioId,cuentaDif}.Distinct().ToArray();if(await db.CuentasContables.CountAsync(x=>x.EmpresaId==empresa&&x.Activa&&ids.Contains(x.Id),ct)!=ids.Length||await db.CuentasContables.AnyAsync(x=>x.CuentaPadreId!=null&&ids.Contains(x.CuentaPadreId.Value),ct))throw new InvalidOperationException("Las cuentas deben seguir activas y ser de movimiento.");
- var pagado=await db.PagosProveedor.Where(x=>x.FacturaId==f.Id&&!db.ReversionesPagoProveedor.Any(rv=>rv.PagoId==x.Id)).SumAsync(x=>(decimal?)x.Importe,ct)??0;var saldo=f.Total-pagado-anteriores.Sum(x=>x.Total);var huella=Hash(new{hash,fechaContable=Hoy,saldo,neto,iva,netoGtq,ivaGtq,costoSalida,cfg.ValorBase,cfg.InventarioId,cfg.SalidaId,cfg.PositivoId,cfg.NegativoId,periodo=periodos[0].Id,stocks=stocks.OrderBy(x=>x.Key.Item1).ThenBy(x=>x.Key.Item2).Select(x=>new{articulo=x.Key.Item1,bodega=x.Key.Item2,x.Value}),estados=estados.OrderBy(x=>x.Key).Select(x=>new{x.Key,x.Value.Cantidad,x.Value.Valor})});
+ var pagado = await db.PagosProveedor
+    .Where(x =>
+        x.FacturaId == f.Id &&
+        !db.ReversionesPagoProveedor.Any(
+            rv => rv.PagoId == x.Id))
+    .SumAsync(x => (decimal?)x.Importe, ct) ?? 0;
+
+var aplicacionesSalientes = await db.AplicacionesSaldoProveedor
+    .AsNoTracking()
+    .Where(x =>
+        x.EmpresaId == empresa &&
+        x.FacturaOrigenId == f.Id)
+    .SumAsync(x => (decimal?)x.Importe, ct) ?? 0;
+
+var aplicacionesEntrantes = await db.AplicacionesSaldoProveedor
+    .AsNoTracking()
+    .Where(x =>
+        x.EmpresaId == empresa &&
+        x.FacturaDestinoId == f.Id)
+    .SumAsync(x => (decimal?)x.Importe, ct) ?? 0;
+
+var saldo = (await SaldosCompra.Consultar(db, empresa).SingleAsync(x => x.Id == f.Id, ct)).Pendiente;
+await SaldosCompra.ValidarFecha(db, empresa, f.Id, Hoy, ct);
+
+// A credit may exceed the unpaid balance: the excess is supplier credit.
+// Cumulative line amounts and quantities are already capped by the original invoice.
+
+var huella = Hash(new
+{
+    hash,
+    fechaContable = Hoy,
+    saldo,
+    aplicacionesSalientes,
+    aplicacionesEntrantes,
+    neto,
+    iva,
+    netoGtq,
+    ivaGtq,
+    costoSalida,
+    cfg.ValorBase,
+    cfg.InventarioId,
+    cfg.SalidaId,
+    cfg.PositivoId,
+    cfg.NegativoId,
+    periodo = periodos[0].Id,
+    stocks = stocks
+        .OrderBy(x => x.Key.Item1)
+        .ThenBy(x => x.Key.Item2)
+        .Select(x => new
+        {
+            articulo = x.Key.Item1,
+            bodega = x.Key.Item2,
+            x.Value
+        }),
+    estados = estados
+        .OrderBy(x => x.Key)
+        .Select(x => new
+        {
+            x.Key,
+            x.Value.Cantidad,
+            x.Value.Valor
+        })
+});
  if(!confirmar){await tx.CommitAsync(ct);return new{distribucion=estados.Select(e=>new{articulo=preparados.First(l=>l.Articulo==e.Key).Linea.Articulo,cantidadValorada=e.Value.Cantidad,valorAnterior=e.Value.Valor+preparados.Where(l=>l.Articulo==e.Key).Sum(l=>l.Valor),valorNuevo=e.Value.Valor}),huella,moneda=f.Moneda,f.TipoCambio,neto,iva,total,totalGtq,costoSalida,diferencia,saldoPosterior=saldo-total,fechaContable=Hoy};}
  if(p.HuellaEsperada!=huella)throw new InvalidOperationException("Los datos, existencias o saldos cambiaron. Revisa nuevamente.");
  var actor=await db.Usuarios.Where(x=>x.Id==usuario&&x.Activo).Select(x=>x.NombreUsuario).SingleAsync(ct);var nota=new NotaCreditoCompra{EmpresaId=empresa,ProveedorId=f.ProveedorId,FacturaId=f.Id,SolicitudId=p.SolicitudId,Fecha=Hoy,FechaDocumento=p.FechaDocumento,Serie=p.Serie,Numero=p.Numero,Motivo=p.Motivo,Usuario=actor,HuellaSolicitud=hash,Tratamiento=p.Tratamiento,CuentaBonificacionId=p.CuentaBonificacionId,Neto=neto,Iva=iva,Total=total,NetoGtq=netoGtq,IvaGtq=ivaGtq,TotalGtq=totalGtq};var lineasNota=new List<LineaNotaCreditoCompra>();

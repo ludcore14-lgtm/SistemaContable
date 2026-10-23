@@ -1,0 +1,91 @@
+using Microsoft.EntityFrameworkCore;
+using SistemaContable.Api.Models.Entities;
+namespace SistemaContable.Api.Data;
+
+public static class EducacionConfiguration
+{
+    public static void ConfigurarEducacion(this ModelBuilder m)
+    {
+        var estudiantes = m.Entity<EduEstudiante>();
+        estudiantes.ToTable("EduEstudiantes");
+        estudiantes.HasAlternateKey(x => new { x.EmpresaId, x.Id });
+        estudiantes.HasIndex(x => new { x.EmpresaId, x.Codigo }).IsUnique();
+        estudiantes.Property(x => x.Codigo).HasMaxLength(30);
+        estudiantes.Property(x => x.Nombre).HasMaxLength(200);
+        estudiantes.Property(x => x.Programa).HasMaxLength(160);
+        estudiantes.Property(x => x.Correo).HasMaxLength(254);
+        estudiantes.Property(x => x.Telefono).HasMaxLength(30);
+        estudiantes.HasOne<EduCarrera>().WithMany().HasForeignKey(x => new { x.EmpresaId, x.CarreraId }).HasPrincipalKey(x => new { x.EmpresaId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        estudiantes.HasOne<Empresa>().WithMany().HasForeignKey(x => x.EmpresaId).OnDelete(DeleteBehavior.Restrict);
+        var cargos = m.Entity<EduCargo>();
+        cargos.ToTable("EduCargos");
+        cargos.HasAlternateKey(x => new { x.EmpresaId, x.Id });
+        cargos.HasIndex(x => new { x.EmpresaId, x.EstudianteId, x.Mes, x.PeriodoId }).IsUnique().HasFilter("[Anulado] = 0 AND [Concepto] = 'Mensualidad'");
+        cargos.HasIndex(x => new { x.EmpresaId, x.EstudianteId, x.PeriodoId, x.Concepto }).IsUnique().HasFilter("[Anulado] = 0 AND [Concepto] <> 'Mensualidad'");
+        cargos.Property(x=>x.Concepto).HasMaxLength(30).HasDefaultValue("Mensualidad");
+        cargos.Property(x=>x.PeriodoNombre).HasMaxLength(120).HasDefaultValue("");
+        cargos.HasOne<EduPeriodo>().WithMany().HasForeignKey(x=>new{x.EmpresaId,x.PeriodoId}).HasPrincipalKey(x=>new{x.EmpresaId,x.Id}).OnDelete(DeleteBehavior.Restrict);
+        estudiantes.HasOne<EduPeriodo>().WithMany().HasForeignKey(x=>new{x.EmpresaId,x.PeriodoId}).HasPrincipalKey(x=>new{x.EmpresaId,x.Id}).OnDelete(DeleteBehavior.Restrict);
+        var periodo=m.Entity<EduPeriodo>();periodo.ToTable("EduPeriodos");periodo.HasAlternateKey(x=>new{x.EmpresaId,x.Id});
+        periodo.HasIndex(x=>new{x.EmpresaId,x.CarreraId,x.Nombre}).IsUnique();
+        periodo.Property(x=>x.Nombre).HasMaxLength(120);periodo.Property(x=>x.Tipo).HasMaxLength(20);periodo.Property(x=>x.Cursos).HasMaxLength(8000);
+        periodo.Property(x=>x.Mensualidad).HasPrecision(18,2);periodo.Property(x=>x.Inscripcion).HasPrecision(18,2);periodo.Property(x=>x.Graduacion).HasPrecision(18,2);periodo.Property(x=>x.Version).IsConcurrencyToken();
+        periodo.HasOne<EduCarrera>().WithMany().HasForeignKey(x=>new{x.EmpresaId,x.CarreraId}).HasPrincipalKey(x=>new{x.EmpresaId,x.Id}).OnDelete(DeleteBehavior.Restrict);
+        cargos.HasIndex(x => new { x.EmpresaId, x.SolicitudId }).IsUnique();
+        cargos.Property(x => x.Mensualidad).HasPrecision(18, 2);
+        cargos.HasOne<EduCarrera>().WithMany().HasForeignKey(x => new { x.EmpresaId, x.CarreraId }).HasPrincipalKey(x => new { x.EmpresaId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        cargos.Property(x => x.Usuario).HasMaxLength(220);
+        cargos.Property(x => x.AnuladoPor).HasMaxLength(220);
+        cargos.Property(x => x.MotivoAnulacion).HasMaxLength(500);
+        cargos.HasOne<EduEstudiante>().WithMany().HasForeignKey(x => new { x.EmpresaId, x.EstudianteId }).HasPrincipalKey(x => new { x.EmpresaId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        cargos.HasOne<AsientoContable>().WithMany().HasForeignKey(x => x.AsientoId).OnDelete(DeleteBehavior.Restrict);
+        cargos.HasOne<CuentaContable>().WithMany().HasForeignKey(x => x.CuentaCobrarId).OnDelete(DeleteBehavior.Restrict);
+        cargos.HasOne<CuentaContable>().WithMany().HasForeignKey(x => x.CuentaIngresoMoraId).OnDelete(DeleteBehavior.Restrict);
+        var pagos = m.Entity<EduPago>();
+        pagos.ToTable("EduPagos");
+        pagos.HasIndex(x => new { x.EmpresaId, x.SolicitudId }).IsUnique();
+        pagos.HasIndex(x => new { x.EmpresaId, x.Numero }).IsUnique();
+        pagos.Property(x => x.Mensualidad).HasPrecision(18, 2);
+        pagos.Property(x => x.Mora).HasPrecision(18, 2);
+        pagos.Property(x => x.SaldoMensualidadDespues).HasPrecision(18, 2);
+        pagos.Property(x => x.SaldoMoraDespues).HasPrecision(18, 2);
+        pagos.Property(x => x.Numero).HasMaxLength(30);
+        pagos.Property(x => x.Huella).HasMaxLength(64);
+        pagos.Property(x => x.Metodo).HasMaxLength(30);
+        pagos.Property(x => x.Referencia).HasMaxLength(100);
+        pagos.Property(x => x.Usuario).HasMaxLength(220);
+        pagos.Property(x => x.AnuladoPor).HasMaxLength(220);
+        pagos.Property(x => x.MotivoAnulacion).HasMaxLength(500);
+        pagos.HasOne<EduCargo>().WithMany().HasForeignKey(x => new { x.EmpresaId, x.CargoId }).HasPrincipalKey(x => new { x.EmpresaId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        pagos.HasOne<AsientoContable>().WithMany().HasForeignKey(x => x.AsientoId).OnDelete(DeleteBehavior.Restrict);
+        pagos.HasOne<CuentaContable>().WithMany().HasForeignKey(x => x.CuentaCajaId).OnDelete(DeleteBehavior.Restrict);
+        var config = m.Entity<EduConfiguracion>();
+        config.ToTable("EduConfiguraciones");
+        config.HasIndex(x => x.EmpresaId).IsUnique();
+        config.HasOne<Empresa>().WithMany().HasForeignKey(x => x.EmpresaId).OnDelete(DeleteBehavior.Restrict);
+        config.HasOne<Usuario>().WithMany().HasForeignKey(x => x.UsuarioCorreoId).OnDelete(DeleteBehavior.Restrict);
+        foreach (var nombre in new[] { "CuentaCobrarId", "CuentaIngresoId", "CuentaIngresoMoraId" })
+            config.HasOne<CuentaContable>().WithMany().HasForeignKey(nombre).OnDelete(DeleteBehavior.Restrict);
+        var aviso = m.Entity<EduAviso>();
+        aviso.ToTable("EduAvisos");
+        aviso.HasIndex(x => new { x.EmpresaId, x.EstudianteId, x.Fecha }).IsUnique();
+        aviso.HasIndex(x => x.CorreoId).IsUnique();
+        aviso.HasOne<EduEstudiante>().WithMany().HasForeignKey(x => new { x.EmpresaId, x.EstudianteId }).HasPrincipalKey(x => new { x.EmpresaId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        aviso.HasOne<CorreoProgramado>().WithMany().HasForeignKey(x => x.CorreoId).OnDelete(DeleteBehavior.Restrict);
+        var carrera = m.Entity<EduCarrera>();
+        carrera.ToTable("EduCarreras");
+        carrera.HasAlternateKey(x => new { x.EmpresaId, x.Id });
+        carrera.HasIndex(x => new { x.EmpresaId, x.Codigo }).IsUnique();
+        carrera.Property(x => x.Codigo).HasMaxLength(30);
+        carrera.Property(x => x.Nombre).HasMaxLength(160);
+        carrera.Property(x => x.Mensualidad).HasPrecision(18, 2);
+        carrera.Property(x => x.Version).IsConcurrencyToken();
+        carrera.HasOne<Empresa>().WithMany().HasForeignKey(x => x.EmpresaId).OnDelete(DeleteBehavior.Restrict);
+        var lote = m.Entity<EduLote>();
+        lote.ToTable("EduLotes");
+        lote.HasIndex(x => new { x.EmpresaId, x.SolicitudId }).IsUnique();
+        lote.Property(x => x.Huella).HasMaxLength(64);
+        lote.Property(x => x.Usuario).HasMaxLength(220);
+        lote.HasOne<Empresa>().WithMany().HasForeignKey(x => x.EmpresaId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

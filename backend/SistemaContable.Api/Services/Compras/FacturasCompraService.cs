@@ -41,6 +41,19 @@ public sealed class LineaEntradaCompraRequest {
  [JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)] public decimal Costo {get;set;}
 }
 public sealed class FacturasCompraService(ApplicationDbContext db, MovimientosInventarioService movimientos) {
+ public async Task<object> Anular(Guid empresa,Guid usuario,Guid id,string motivo,bool confirmado,CancellationToken ct) {
+ motivo=(motivo??"").Trim();if(motivo.Length is 0 or >300||!confirmado)throw new ArgumentException("Indica motivo y confirma la anulación del proveedor y devolución de mercancía.");
+ await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable,ct);await Bloquear(empresa,ct);
+ if(!await db.Empresas.AnyAsync(x=>x.Id==empresa&&x.Activa,ct))throw new InvalidOperationException("Empresa inactiva.");
+ var f=await db.FacturasCompra.SingleOrDefaultAsync(x=>x.EmpresaId==empresa&&x.Id==id,ct)??throw new KeyNotFoundException("Factura no encontrada.");var asiento=await db.AsientosContables.SingleAsync(x=>x.EmpresaId==empresa&&x.Id==f.AsientoId,ct);
+ if(asiento.Anulado)throw new InvalidOperationException("La factura ya está anulada.");
+ if(await db.PeriodosContables.AnyAsync(x=>x.Id==asiento.PeriodoContableId&&x.Cerrado,ct))throw new InvalidOperationException("El período de la factura está cerrado.");
+ if(await db.PagosProveedor.AnyAsync(x=>x.FacturaId==id&&!db.ReversionesPagoProveedor.Any(v=>v.PagoId==x.Id),ct)||await db.NotasCreditoCompra.AnyAsync(x=>x.FacturaId==id,ct)||await SaldosCompra.AplicacionesVigentes(db,empresa).AnyAsync(x=>x.FacturaId==id,ct)||await db.AplicacionesSaldoProveedor.AnyAsync(x=>x.FacturaDestinoId==id||x.FacturaOrigenId==id,ct))throw new InvalidOperationException("Resuelve primero pagos, anticipos, notas de crédito o aplicaciones de saldo vinculadas.");
+ var lineas=await db.LineasFacturaCompra.Where(x=>x.EmpresaId==empresa&&x.FacturaId==id).ToListAsync(ct);if(lineas.Count==0)throw new InvalidOperationException("Faltan las recepciones vinculadas.");
+ foreach(var l in lineas)await movimientos.DevolverCompraAsync(empresa,usuario,l.MovimientoId,f.Referencia,motivo,ct);
+ var actor=await db.Usuarios.SingleAsync(x=>x.Id==usuario&&x.Activo,ct);asiento.Anulado=true;asiento.FechaAnulacionUtc=DateTimeOffset.UtcNow;asiento.AnuladoPor=actor.NombreUsuario;asiento.MotivoAnulacion=motivo;
+ await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);return await Detalle(empresa,id,ct);
+ }
  static DateOnly Hoy=>DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-6));
  static decimal R(decimal v)=>decimal.Round(v,2,MidpointRounding.AwayFromZero);
  static string Huella(object o)=>Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(o))));
@@ -59,9 +72,10 @@ public sealed class FacturasCompraService(ApplicationDbContext db, MovimientosIn
  public async Task<object> Historial(Guid empresa,int pagina,CancellationToken ct){
  if(pagina<1||pagina>1000000)throw new ArgumentException("Página inválida.");
  var q=db.FacturasCompra.AsNoTracking().Where(x=>x.EmpresaId==empresa);
- return new{pagina,total=await q.CountAsync(ct),items=await q.OrderByDescending(x=>x.CreatedAtUtc).ThenBy(x=>x.Id).Skip((pagina-1)*50).Take(50).Select(f=>new{f.Id,f.Referencia,f.ProveedorNombre,f.Fecha,f.FechaContable,f.Vencimiento,f.Moneda,f.TipoCambio,f.Tratamiento,f.Neto,f.Iva,f.Total,f.TotalGtq,f.AsientoId,f.Usuario,acreditado=db.NotasCreditoCompra.Where(n=>n.FacturaId==f.Id).Sum(n=>(decimal?)n.Total)??0,pagado=db.PagosProveedor.Where(p=>p.FacturaId==f.Id&&!db.ReversionesPagoProveedor.Any(rv=>rv.PagoId==p.Id)).Sum(p=>(decimal?)p.Importe)??0,saldoPendiente=f.Total-(db.NotasCreditoCompra.Where(n=>n.FacturaId==f.Id).Sum(n=>(decimal?)n.Total)??0)-(db.PagosProveedor.Where(p=>p.FacturaId==f.Id&&!db.ReversionesPagoProveedor.Any(rv=>rv.PagoId==p.Id)).Sum(p=>(decimal?)p.Importe)??0)}).ToListAsync(ct)};
+ var saldos=SaldosCompra.Consultar(db,empresa);
+ return new{pagina,total=await q.CountAsync(ct),items=await q.OrderByDescending(x=>x.CreatedAtUtc).ThenBy(x=>x.Id).Skip((pagina-1)*50).Take(50).Select(f=>new{f.Id,anulada=db.AsientosContables.Any(a=>a.Id==f.AsientoId&&a.Anulado),f.Referencia,f.ProveedorNombre,f.Fecha,f.FechaContable,f.Vencimiento,f.Moneda,f.TipoCambio,f.Tratamiento,f.Neto,f.Iva,f.Total,f.TotalGtq,f.AsientoId,f.Usuario,acreditado=db.NotasCreditoCompra.Where(n=>n.FacturaId==f.Id).Sum(n=>(decimal?)n.Total)??0,pagado=db.PagosProveedor.Where(p=>p.FacturaId==f.Id&&!db.ReversionesPagoProveedor.Any(rv=>rv.PagoId==p.Id)).Sum(p=>(decimal?)p.Importe)??0,saldoPendiente=saldos.Where(s=>s.Id==f.Id).Select(s=>s.Pendiente).Single()}).ToListAsync(ct)};
  }
- public async Task<object> Detalle(Guid empresa,Guid id,CancellationToken ct){var f=await db.FacturasCompra.AsNoTracking().SingleOrDefaultAsync(x=>x.EmpresaId==empresa&&x.Id==id,ct)??throw new KeyNotFoundException("Factura no encontrada.");return new{factura=f,asientoNumero=await db.AsientosContables.Where(x=>x.EmpresaId==empresa&&x.Id==f.AsientoId).Select(x=>x.Numero).SingleAsync(ct),lineas=await db.LineasFacturaCompra.AsNoTracking().Where(x=>x.EmpresaId==empresa&&x.FacturaId==id).OrderBy(x=>x.MovimientoNumero).ToListAsync(ct)};}
+ public async Task<object> Detalle(Guid empresa,Guid id,CancellationToken ct){var f=await db.FacturasCompra.AsNoTracking().SingleOrDefaultAsync(x=>x.EmpresaId==empresa&&x.Id==id,ct)??throw new KeyNotFoundException("Factura no encontrada.");return new{factura=f,anulacion=await db.AsientosContables.Where(x=>x.Id==f.AsientoId).Select(x=>new{x.Anulado,x.MotivoAnulacion,x.AnuladoPor,x.FechaAnulacionUtc}).SingleAsync(ct),asientoNumero=await db.AsientosContables.Where(x=>x.EmpresaId==empresa&&x.Id==f.AsientoId).Select(x=>x.Numero).SingleAsync(ct),lineas=await db.LineasFacturaCompra.AsNoTracking().Where(x=>x.EmpresaId==empresa&&x.FacturaId==id).OrderBy(x=>x.MovimientoNumero).ToListAsync(ct)};}
  public async Task<object> Procesar(Guid empresa,Guid usuario,FacturaCompraRequest p,bool confirmar,CancellationToken ct){
  if(p.SolicitudId==Guid.Empty||p.Movimientos==null||p.Entradas==null)throw new ArgumentException("Solicitud inválida.");
  if(p.ConEntradaMercancia ? p.Movimientos.Length!=0||p.Entradas.Length is <1 or >50 : p.Entradas.Length!=0||p.Movimientos.Length is <1 or >50||p.Movimientos.Distinct().Count()!=p.Movimientos.Length)throw new ArgumentException("Selecciona de 1 a 50 líneas de una sola modalidad.");
@@ -121,6 +135,7 @@ public sealed class FacturasCompraService(ApplicationDbContext db, MovimientosIn
  // Todas las entradas, sus asientos y la factura comparten esta transacción.
  for(var i=0;i<p.Entradas.Length;i++){
  var e=p.Entradas[i];
+ await movimientos.AsegurarValoracionCompraAsync(empresa,usuario,e.ArticuloId,p.Referencia,ct);
  var m=await movimientos.RegistrarEnTransaccionAsync(empresa,usuario,new MovimientoInventarioRequest{SolicitudId=Guid.NewGuid(),Tipo="Entrada",ArticuloId=e.ArticuloId,BodegaDestinoId=e.BodegaId,Cantidad=e.Cantidad,Motivo="Factura de compra "+p.Referencia,Referencia=p.Referencia,Costo=new(e.Costo,p.Moneda,p.TipoCambio)},ct);
  var importe=await db.AsientosInventario.Where(x=>x.EmpresaId==empresa&&x.DocumentoId==m.Id&&x.Origen=="Movimiento").Select(x=>x.ImporteContable).SingleAsync(ct);
  if(importe!=lineas[i].ImportePendienteGtq)throw new InvalidOperationException("Cambió la valoración de la entrada. Revisa nuevamente.");
@@ -145,12 +160,14 @@ public sealed class FacturasCompraService(ApplicationDbContext db, MovimientosIn
  if(e.Costo<=0)throw new ArgumentException("La factura requiere un costo neto positivo de hasta cuatro decimales.");
  var a=await db.Articulos.AsNoTracking().SingleOrDefaultAsync(x=>x.EmpresaId==empresa&&x.Id==e.ArticuloId&&x.Activo,ct)??throw new ArgumentException("Selecciona un artículo activo de esta empresa.");
  var u=await db.UnidadesMedida.AsNoTracking().SingleOrDefaultAsync(x=>x.EmpresaId==empresa&&x.Id==a.UnidadMedidaId&&x.Activo,ct);
+ if(a.TipoProducto=="Servicio")throw new InvalidOperationException("La factura de compra de inventario requiere artículos físicos; no admite servicios.");
  if(u==null||!CatalogoInventarioService.TipoProductoValido(a.TipoProducto))throw new InvalidOperationException("Revisa el tipo de artículo y su unidad activa.");
  if(!u.PermiteDecimales&&decimal.Truncate(e.Cantidad)!=e.Cantidad)throw new ArgumentException("La unidad de medida no permite cantidades decimales.");
  if(!await db.Bodegas.AnyAsync(x=>x.EmpresaId==empresa&&x.Id==e.BodegaId&&x.Activo,ct))throw new ArgumentException("Selecciona una bodega activa de esta empresa.");
- var v=await db.ValoracionesInventario.AsNoTracking().SingleOrDefaultAsync(x=>x.EmpresaId==empresa&&x.ArticuloId==e.ArticuloId,ct)??throw new InvalidOperationException("Realiza primero la apertura de valoración del artículo.");
+ var v=await db.ValoracionesInventario.AsNoTracking().SingleOrDefaultAsync(x=>x.EmpresaId==empresa&&x.ArticuloId==e.ArticuloId,ct);
  var cantidad=await db.ExistenciasInventario.Where(x=>x.EmpresaId==empresa&&x.ArticuloId==e.ArticuloId).SumAsync(x=>(decimal?)x.Cantidad,ct)??0;
- if(cantidad!=v.CantidadValorada)throw new InvalidOperationException("Existencias y valoración no coinciden.");
+ if(v==null&&cantidad!=0)throw new InvalidOperationException("El artículo tiene existencias sin costo. Realiza primero la valoración de esas existencias.");
+ if(cantidad!=(v?.CantidadValorada??0))throw new InvalidOperationException("Existencias y valoración no coinciden.");
  var clave=(e.ArticuloId,e.BodegaId);
  if(!acumuladas.TryGetValue(clave,out var saldo))saldo=await db.ExistenciasInventario.Where(x=>x.EmpresaId==empresa&&x.ArticuloId==e.ArticuloId&&x.BodegaId==e.BodegaId).Select(x=>(decimal?)x.Cantidad).SingleOrDefaultAsync(ct)??0;
  if(saldo+e.Cantidad>999999999.9999m)throw new ArgumentException("El saldo excedería el máximo permitido.");

@@ -85,11 +85,11 @@ try
     client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
     Pass((await client.GetAsync($"/api/empresas/{empresa.Id}/cuentas-contables")).StatusCode == HttpStatusCode.Forbidden, "Revocar permisos surte efecto con token anterior");
     Pass((await client.PostAsync($"/api/admin/usuarios/{userId}/desbloquear", null)).StatusCode == HttpStatusCode.Forbidden, "Usuario normal no puede desbloquear cuentas");
-    var bad = new { nombreUsuario = "jcpl", password = "ClaveFallida!" };
+    var bad = new { nombreUsuario = "jcpl", password = "ClaveFallida!", empresaId = empresa.Id };
     for (var i = 0; i < 2; i++) Pass((await client.PostAsJsonAsync("/api/auth/login", bad)).StatusCode == HttpStatusCode.Unauthorized, "Intento incorrecto sin acceso");
     var beforeLock = await db.Usuarios.AsNoTracking().SingleAsync(x => x.NombreUsuario == "jcpl");
     Pass(beforeLock.IntentosFallidos == 2 && !beforeLock.Bloqueado, "Dos fallos no bloquean todavia");
-    Pass((await client.PostAsJsonAsync("/api/auth/login", new { nombreUsuario = "jcpl", password })).StatusCode == HttpStatusCode.OK, "Credencial correcta antes del umbral permite acceso");
+    Pass((await client.PostAsJsonAsync("/api/auth/login", new { nombreUsuario = "jcpl", password, empresaId = empresa.Id })).StatusCode == HttpStatusCode.OK, "Credencial correcta antes del umbral permite acceso");
     Pass((await db.Usuarios.AsNoTracking().SingleAsync(x => x.NombreUsuario == "jcpl")).IntentosFallidos == 0, "Login correcto reinicia contador");
     var attempts = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => client.PostAsJsonAsync("/api/auth/login", bad)));
     Pass(attempts.All(x => x.StatusCode == HttpStatusCode.Unauthorized), "Tres fallos simultaneos rechazados");
@@ -98,18 +98,18 @@ try
     var errors = await Task.WhenAll(attempts.Select(x => x.Content.ReadFromJsonAsync<JsonObject>()));
     Pass(errors.Count(x => x!["message"]!.GetValue<string>() == "Usuario o contraseña incorrecto.") == 2, "Primeros dos fallos usan el mensaje de credenciales");
     Pass(errors.Count(x => x!["codigo"]?.GetValue<string>() == "usuario_bloqueado") == 1, "Solo el tercer fallo activa el aviso emergente de bloqueo");
-    Pass((await client.PostAsJsonAsync("/api/auth/login", new { nombreUsuario = "jcpl", password })).StatusCode == HttpStatusCode.Unauthorized, "Bloqueado no entra con clave correcta");
+    Pass((await client.PostAsJsonAsync("/api/auth/login", new { nombreUsuario = "jcpl", password, empresaId = empresa.Id })).StatusCode == HttpStatusCode.Unauthorized, "Bloqueado no entra con clave correcta");
     Pass((await client.GetAsync("/api/empresas")).StatusCode == HttpStatusCode.Unauthorized, "Bloqueo invalida acceso con token anterior");
     Pass((await client.PostAsJsonAsync("/api/auth/seleccionar-empresa", new { empresaId = empresa.Id })).StatusCode == HttpStatusCode.Forbidden, "Bloqueado no renueva token al seleccionar empresa");
     client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
     Pass((await client.PostAsync($"/api/admin/usuarios/{userId}/desbloquear", null)).StatusCode == HttpStatusCode.NoContent, "SuperUsuario desbloquea sin cambiar contrasena");
-    Pass((await client.PostAsJsonAsync("/api/auth/login", new { nombreUsuario = "jcpl", password })).StatusCode == HttpStatusCode.OK, "Cuenta desbloqueada vuelve a iniciar sesion");
+    Pass((await client.PostAsJsonAsync("/api/auth/login", new { nombreUsuario = "jcpl", password, empresaId = empresa.Id })).StatusCode == HttpStatusCode.OK, "Cuenta desbloqueada vuelve a iniciar sesion");
     var reset = await db.Usuarios.AsNoTracking().SingleAsync(x => x.NombreUsuario == "jcpl");
     Pass(!reset.Bloqueado && reset.IntentosFallidos == 0 && reset.Area == "Contabilidad", "Desbloqueo conserva area y limpia contador");
     Pass((await client.PutAsJsonAsync($"/api/admin/usuarios/{userId}", new { nombres = "José Carlos", apellidos = "Pérez López", area = "Finanzas", correo = (string?)null, activo = false })).StatusCode == HttpStatusCode.OK, "Editar area y desactivar usuario");
     client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
     Pass((await client.GetAsync("/api/empresas")).StatusCode == HttpStatusCode.Unauthorized, "Usuario desactivado pierde acceso con token previo");
-    Pass((await client.PostAsJsonAsync("/api/auth/login", new { nombreUsuario = "jcpl", password })).StatusCode == HttpStatusCode.Unauthorized, "Usuario desactivado no inicia sesion");
+    Pass((await client.PostAsJsonAsync("/api/auth/login", new { nombreUsuario = "jcpl", password, empresaId = empresa.Id })).StatusCode == HttpStatusCode.Unauthorized, "Usuario desactivado no inicia sesion");
     Pass((await client.PostAsJsonAsync("/api/auth/login", new { correo = "admin@sistemacontable.local", password })).StatusCode == HttpStatusCode.OK, "Compatibilidad del login anterior por correo");
     for (var i = 0; i < 3; i++) await client.PostAsJsonAsync("/api/auth/login", new { nombreUsuario = "admin", password = "FalloAdmin!" });
     var lockedAdmin = await db.Usuarios.AsNoTracking().SingleAsync(x => x.Id == adminId);
@@ -129,21 +129,32 @@ try
     Pass(sinEmpresa.StatusCode == HttpStatusCode.Forbidden && (await sinEmpresa.Content.ReadFromJsonAsync<JsonObject>())!["message"]!.GetValue<string>() == "No existe usuario para esa empresa.", "Usuario sin asignacion recibe mensaje de empresa y ningun token");
     var inexistente = await client.PostAsJsonAsync("/api/auth/login", new { nombreUsuario = "noexiste", password, empresaId = empresa.Id });
     Pass(inexistente.StatusCode == HttpStatusCode.Forbidden && (await inexistente.Content.ReadFromJsonAsync<JsonObject>())!["codigo"]!.GetValue<string>() == "usuario_sin_empresa", "Usuario inexistente recibe mensaje de empresa");
-    // Two valid memberships must not allow changing the company of an existing session.
+    // A malformed extra membership must not grant the same account another company.
     var multiId = u2["id"]!.GetValue<Guid>();
-    db.UsuarioEmpresas.AddRange(new UsuarioEmpresa { UsuarioId = multiId, EmpresaId = empresa.Id, Activo = true }, new UsuarioEmpresa { UsuarioId = multiId, EmpresaId = other.Id, Activo = true });
+    db.UsuarioEmpresas.Add(new UsuarioEmpresa { UsuarioId = multiId, EmpresaId = other.Id, Activo = true });
     await db.SaveChangesAsync();
-    var multi = await Json(await client.PostAsJsonAsync("/api/auth/login", new { nombreUsuario = "jcpl1", password, empresaId = empresa.Id }), HttpStatusCode.OK, "Usuario con dos empresas inicia en la elegida");
+    var multi = await Json(await client.PostAsJsonAsync("/api/auth/login", new { nombreUsuario = "jcpl1", password, empresaId = empresa.Id }), HttpStatusCode.OK, "Cuenta inicia solo en su empresa propietaria");
+    Pass(multi["empresas"]!.AsArray().Count == 1, "No publica membresias ajenas al propietario");
     client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", multi["token"]!.GetValue<string>());
-    Pass((await client.GetFromJsonAsync<JsonArray>("/api/empresas"))!.Single()!["id"]!.GetValue<Guid>() == empresa.Id, "Dos membresias solo muestran la empresa de la sesion");
-    Pass((await client.PostAsJsonAsync("/api/auth/seleccionar-empresa", new { empresaId = other.Id })).StatusCode == HttpStatusCode.Forbidden, "Dos membresias no permiten cambiar empresa sin login");
-    Pass((await client.GetAsync($"/api/empresas/{other.Id}")).StatusCode == HttpStatusCode.Forbidden, "Dos membresias no permiten consultar otra empresa");
-    var otraSesion = await Json(await client.PostAsJsonAsync("/api/auth/login", new { nombreUsuario = "jcpl1", password, empresaId = other.Id }), HttpStatusCode.OK, "Nuevo login permite elegir otra empresa asignada");
-    Pass(otraSesion["empresaId"]!.GetValue<Guid>() == other.Id, "Nuevo login queda vinculado a la nueva empresa");
+    Pass((await client.PostAsJsonAsync("/api/auth/seleccionar-empresa", new { empresaId = other.Id })).StatusCode == HttpStatusCode.Forbidden, "No cambia a otra empresa con membresia malformada");
+    Pass((await client.PostAsJsonAsync("/api/auth/login", new { nombreUsuario = "jcpl1", password, empresaId = other.Id })).StatusCode == HttpStatusCode.Forbidden, "Nuevo login tampoco cruza la empresa de la cuenta");
     var legacy = await Json(await client.PostAsJsonAsync("/api/auth/login", new { nombreUsuario = "admin", password }), HttpStatusCode.OK, "Login heredado conserva compatibilidad");
     client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", legacy["token"]!.GetValue<string>());
     Pass((await client.PostAsJsonAsync("/api/auth/seleccionar-empresa", new { empresaId = empresa.Id })).StatusCode == HttpStatusCode.Forbidden, "Token sin empresa debe volver al login");
     Pass((await client.GetAsync($"/api/empresas/{empresa.Id}")).StatusCode == HttpStatusCode.Forbidden, "Token sin empresa no accede a datos de empresa");
+    var primeraUnica = await Json(await client.PostAsJsonAsync("/api/auth/login", new { nombreUsuario = "admin", password, empresaId = empresa.Id }), HttpStatusCode.OK, "Primera sesión única");
+    string Sid(JsonObject respuesta) => new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(respuesta["token"]!.GetValue<string>()).Claims.Single(c => c.Type == "sid").Value;
+    var sidPrimera = Sid(primeraUnica);
+    Pass(JwtTokenService.SesionValida(adminId, sidPrimera), "Primer login habilita su sesión");
+    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", primeraUnica["token"]!.GetValue<string>());
+    var renovada = await Json(await client.PostAsJsonAsync("/api/auth/seleccionar-empresa", new { empresaId = empresa.Id }), HttpStatusCode.OK, "Renovación de sesión activa");
+    Pass(Sid(renovada) == sidPrimera, "Renovar conserva la sesión vigente");
+    await client.PostAsJsonAsync("/api/auth/login", new { nombreUsuario = "admin", password = "incorrecta", empresaId = empresa.Id });
+    Pass(JwtTokenService.SesionValida(adminId, sidPrimera), "Contraseña incorrecta no expulsa la sesión válida");
+    var segundaUnica = await Json(await client.PostAsJsonAsync("/api/auth/login", new { nombreUsuario = "admin", password, empresaId = empresa.Id }), HttpStatusCode.OK, "Segundo dispositivo inicia sesión");
+    Pass(!JwtTokenService.SesionValida(adminId, sidPrimera) && JwtTokenService.SesionValida(adminId, Sid(segundaUnica)), "Nuevo login invalida el anterior y mantiene el nuevo");
+    Pass((await client.PostAsJsonAsync("/api/auth/seleccionar-empresa", new { empresaId = empresa.Id })).StatusCode == HttpStatusCode.Unauthorized, "Sesión reemplazada no recupera acceso mediante renovación");
+    Pass(!JwtTokenService.SesionValida(adminId, null), "Token sin sesión se rechaza");
     Console.WriteLine($"COMPLETADO: {passed} comprobaciones de seguridad.");
     if (args.Contains("--preview")) { Console.WriteLine("Vista de pruebas disponible durante cinco minutos en 127.0.0.1:5088. Solo datos ficticios."); await Task.Delay(TimeSpan.FromMinutes(5)); }
 }

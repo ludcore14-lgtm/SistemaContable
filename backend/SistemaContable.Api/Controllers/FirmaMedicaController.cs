@@ -1,0 +1,16 @@
+using System.Security.Claims;
+using System.Text.Json;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using SistemaContable.Api.Data;
+namespace SistemaContable.Api.Controllers;
+public sealed record FirmaMedicaInput(string Firma,string Sello,string Colegiado);
+[ApiController][Route("api/empresas/{empresaId:guid}/firma-medica")]
+public sealed class FirmaMedicaController(ApplicationDbContext db,IConfiguration config):ControllerBase{
+ Guid Usuario=>Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)??User.FindFirstValue("sub")!);
+ internal static async Task<bool> EsMedico(ApplicationDbContext db,Guid empresa,Guid usuario,CancellationToken ct)=>await db.Usuarios.AnyAsync(x=>x.Id==usuario&&x.Activo&&x.EsSuperUsuario,ct)||await (from m in db.UsuarioEmpresas join u in db.Usuarios on m.UsuarioId equals u.Id join ur in db.UsuarioEmpresaRoles on m.Id equals ur.UsuarioEmpresaId join r in db.Roles on ur.RolId equals r.Id join rp in db.RolPermisos on r.Id equals rp.RolId join p in db.Permisos on rp.PermisoId equals p.Id where m.EmpresaId==empresa&&m.UsuarioId==usuario&&m.Activo&&u.Activo&&r.EmpresaId==empresa&&r.Activo&&p.Activo&&p.Codigo=="consultas.medicos" select p.Id).AnyAsync(ct);
+ static string Ruta(IConfiguration? config,Guid empresa,Guid usuario)=>Path.Combine(config?["FirmasMedicas:Directorio"]??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SistemaContable","FirmasMedicas"),empresa.ToString("N"),usuario.ToString("N")+".json");
+ internal static async Task<FirmaMedicaInput?> Leer(IConfiguration? config,Guid empresa,Guid usuario,CancellationToken ct){try{var ruta=Ruta(config,empresa,usuario);return System.IO.File.Exists(ruta)?JsonSerializer.Deserialize<FirmaMedicaInput>(await System.IO.File.ReadAllTextAsync(ruta,ct)):null;}catch(FileNotFoundException){return null;}}
+ [HttpGet]public async Task<IActionResult> Ver(Guid empresaId,CancellationToken ct){if(!await EsMedico(db,empresaId,Usuario,ct))return Ok(new{habilitado=false,firma="",sello="",colegiado=""});var p=await Leer(config,empresaId,Usuario,ct);return Ok(new{habilitado=true,firma=p?.Firma??"",sello=p?.Sello??"",colegiado=p?.Colegiado??""});}
+ [HttpPut][RequestSizeLimit(6000000)]public async Task<IActionResult> Guardar(Guid empresaId,FirmaMedicaInput p,CancellationToken ct){if(!await EsMedico(db,empresaId,Usuario,ct))return Forbid();if(p.Colegiado==null||p.Colegiado.Length>40||(string.IsNullOrWhiteSpace(p.Colegiado)&&!await db.Usuarios.AnyAsync(x=>x.Id==Usuario&&x.EsSuperUsuario&&x.Activo,ct)))return BadRequest("Indica el número de colegiado del profesional.");if(!FotoUsuarioController.Valida(p.Firma)||!FotoUsuarioController.Valida(p.Sello))return BadRequest("Usa imágenes PNG, JPEG o WebP de hasta 2 MB para firma y sello.");var ruta=Ruta(config,empresaId,Usuario);Directory.CreateDirectory(Path.GetDirectoryName(ruta)!);var temporal=ruta+"."+Guid.NewGuid().ToString("N")+".tmp";try{await System.IO.File.WriteAllTextAsync(temporal,JsonSerializer.Serialize(p with{Colegiado=p.Colegiado.Trim()}),ct);System.IO.File.Move(temporal,ruta,true);}finally{if(System.IO.File.Exists(temporal))System.IO.File.Delete(temporal);}return NoContent();}
+}

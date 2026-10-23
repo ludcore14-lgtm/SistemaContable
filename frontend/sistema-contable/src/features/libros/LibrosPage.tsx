@@ -1,3 +1,8 @@
+import AccionesReporte from '../../components/AccionesReporte'
+import LogoReporte from '../../components/LogoReporte'
+import '../../components/documentosOperacion.css'
+import BalanceComprobacion from './BalanceComprobacion'
+import EstadosFinancieros from './EstadosFinancieros'
 import { useEffect, useState } from 'react'
 import { empresasApi } from '../../api/empresas'
 import type { Empresa } from '../../api/empresas'
@@ -29,8 +34,8 @@ export default function LibrosPage() {
     return () => controller.abort()
   }, [intento])
   const empresa = empresas.find(e => e.id === empresaId)
-  return <main className="app-shell libros-page">
-    <header className="topbar"><div><p className="eyebrow">Contabilidad / Libros</p><h1>Libros contables</h1><p className="subtitle">Diario y Mayor a partir de los asientos registrados.</p></div></header>
+  return <main className="app-shell documento-operacion libros-page">
+    <header className="topbar"><div><p className="eyebrow">Contabilidad / Libros</p><h1>Libros contables</h1><p className="subtitle">Diario, Mayor y Balance de comprobación a partir de los asientos registrados.</p></div></header>
     <p className="message libros-aviso">Vista preliminar para revisión. La emisión de libros con folios habilitados y autorizados se incorporará en la siguiente etapa.</p>
     {loading ? <p role="status">Cargando empresas…</p> : error ? <p role="alert" className="message error">{error} <button onClick={() => { setError(''); setLoading(true); setIntento(i => i + 1) }}>Reintentar</button></p>
       : !empresas.length ? <p className="empty-state">Registra una empresa para consultar sus libros.</p>
@@ -76,17 +81,18 @@ function ConsultaLibros({ empresa }: { empresa: Empresa }) {
     if (p) { setDesde(p.fechaInicio); setHasta(p.fechaFin) }
   }
   return <section className="empresa-list" aria-label="Consulta de libros">
-    <div className="list-heading"><div><h2>{empresa.nombre}</h2><p className="form-help">NIT: {empresa.nit || 'Sin registrar'} · Moneda: quetzales (Q)</p></div><button onClick={refresh}>Actualizar</button></div>
+    <div className="list-heading"><div><h2>{empresa.nombre}</h2><p className="form-help">NIT: {empresa.nit || 'Sin registrar'} · Moneda: quetzales (Q)</p></div><div><button onClick={refresh}>Actualizar</button><AccionesReporte disabled={!!errorFechas||(libro==='mayor'&&!m)} titulo="Libro contable" ruta={`/api/empresas/${empresa.id}/reportes/${({diario:'LibroDiario',mayor:'LibroMayor',balance:'BalanceComprobacion',general:'BalanceGeneral',resultados:'EstadoResultados'} as Record<string,string>)[libro]}?${new URLSearchParams({desde,hasta,...(cuentaId?{cuentaId}:{})})}`}/></div></div>
     <div className="libros-filtros">
-      <label>Libro<select value={libro} onChange={e => setLibro(e.target.value)}><option value="diario">Libro Diario</option><option value="mayor">Libro Mayor</option></select></label>
+      <label>Libro<select value={libro} onChange={e => setLibro(e.target.value)}><option value="diario">Libro Diario</option><option value="mayor">Libro Mayor</option><option value="balance">Balance de comprobación</option><option value="general">Balance general</option><option value="resultados">Estado de resultados</option></select></label>
       <label>Período<select value={periodoId} onChange={e => seleccionarPeriodo(e.target.value)}><option value="">Rango personalizado</option>{datos.periodos.map(p => <option key={p.id} value={p.id}>{String(p.mes).padStart(2, '0')}/{p.anio}{p.cerrado ? ' (cerrado)' : ' (abierto)'}</option>)}</select></label>
       <label>Desde<input type="date" value={desde} onChange={e => { setDesde(e.target.value); setPeriodoId('') }} /></label>
       <label>Hasta<input type="date" value={hasta} onChange={e => { setHasta(e.target.value); setPeriodoId('') }} /></label>
       {libro === 'mayor' && <label className="libro-cuenta">Cuenta<select value={cuentaId} onChange={e => setCuentaId(e.target.value)}><option value="">Selecciona una cuenta</option>{cuentas.map(c => <option key={c.id} value={c.id}>{c.codigo} — {c.nombre}{c.activa ? '' : ' (inactiva)'}</option>)}</select></label>}
     </div>
+    <div className="reporte-imprimible"><LogoReporte/><header className="encabezado-impresion"><h2>{empresa.nombre}</h2><p>NIT: {empresa.nit || 'Sin registrar'} · Moneda GTQ</p></header>
     {errorFechas ? <p role="status" className="empty-state">{errorFechas}</p> : d && <>
       <p className="form-help libros-contexto">Del {fecha(desde)} al {fecha(hasta)} · {d.asientos} asientos vigentes. {d.anulados} anulados en el rango, excluidos de importes y saldos; se conservan en Asientos para auditoría.</p>
-      {libro === 'diario' ? <>
+      {libro === 'general' || libro === 'resultados' ? <EstadosFinancieros asientos={datos.asientos} cuentas={cuentas} filtro={filtro} tipo={libro} /> : libro === 'balance' ? <BalanceComprobacion asientos={datos.asientos} cuentas={cuentas} filtro={filtro} /> : libro === 'diario' ? <>
         <h3>Libro Diario</h3>
         {!d.lineas.length ? <p className="empty-state">No hay asientos vigentes en este rango.</p> : <div className="table-wrap" role="region" aria-label="Movimientos del Diario" tabIndex={0}><table>
           <caption className="sr-only">Libro Diario de {empresa.nombre}, importes en quetzales</caption>
@@ -107,5 +113,6 @@ function ConsultaLibros({ empresa }: { empresa: Empresa }) {
         </table></div>}
       </>}
     </>}
+    </div>
   </section>
 }

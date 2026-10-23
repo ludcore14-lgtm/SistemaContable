@@ -1,9 +1,12 @@
+import ImagenEmpresa from '../../components/ImagenEmpresa'
+import ModalFormulario from '../../components/ModalFormulario'
+import '../../components/documentosOperacion.css'
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { empresasApi } from '../../api/empresas'
 import type { Empresa, EmpresaForm } from '../../api/empresas'
 
-const emptyForm: EmpresaForm = { nombre: '', nit: '' }
+const emptyForm: EmpresaForm = { nombre: '', nit: '', regimenIva: 'SinConfigurar' }
 
 function App() {
   const [empresas, setEmpresas] = useState<Empresa[]>([])
@@ -58,7 +61,7 @@ function App() {
 
   function startEdit(empresa: Empresa) {
     setEditingId(empresa.id)
-    setForm({ nombre: empresa.nombre, nit: empresa.nit ?? '' })
+    setForm({ nombre: empresa.nombre, nit: empresa.nit ?? '', regimenIva: empresa.regimenIva })
     setError(null)
     setNotice(null)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -78,14 +81,14 @@ function App() {
   }
 
   return (
-    <main className="app-shell">
+    <main className="app-shell documento-operacion">
       <header className="topbar">
         <div><p className="eyebrow">Sistema contable</p><h1>Empresas</h1><p className="subtitle">Administra las empresas que usarán el sistema.</p></div>
         <div className="api-status">{isLoading ? 'Consultando…' : error ? 'Revisar conexión u operación' : 'Empresas cargadas'}</div>
       </header>
 
-      <section className="workspace">
-        <form className="empresa-form" onSubmit={handleSubmit}>
+      <section className="inicio-panel"><h2>Imagen de la empresa activa</h2><ImagenEmpresa editar/></section><section className="workspace">
+        <ModalFormulario titulo="Registrar / editar" inicialmenteAbierto={false}><form className="empresa-form" onSubmit={handleSubmit}>
           <div className="form-heading">
             <div><p className="eyebrow">{editingId ? 'Edición' : 'Nueva empresa'}</p><h2>{editingId ? 'Actualizar empresa' : 'Registrar empresa'}</h2></div>
             {editingId && <button className="link-button" type="button" onClick={resetForm}>Cancelar</button>}
@@ -96,8 +99,9 @@ function App() {
           <label>NIT <small>Opcional</small>
             <input maxLength={25} value={form.nit} onChange={(event) => setForm({ ...form, nit: event.target.value })} placeholder="Ej. 1234567-8" />
           </label>
+          <label>Régimen de IVA<select value={form.regimenIva} onChange={e=>setForm({...form,regimenIva:e.target.value})}><option value="SinConfigurar">Sin configurar</option><option value="General">Régimen general</option><option value="Pequeno">Pequeño contribuyente</option></select></label>
           <button className="primary-button" disabled={isSaving} type="submit">{isSaving ? 'Guardando…' : editingId ? 'Guardar cambios' : 'Crear empresa'}</button>
-        </form>
+        </form></ModalFormulario>
 
         <section className="empresa-list" aria-live="polite">
           <div className="list-heading"><div><p className="eyebrow">Directorio</p><h2>Empresas activas</h2></div><span className="count">{empresas.length}</span></div>

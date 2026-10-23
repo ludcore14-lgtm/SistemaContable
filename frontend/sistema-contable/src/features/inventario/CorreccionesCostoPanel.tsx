@@ -1,3 +1,5 @@
+import {nuevoId} from '../../utils/identificadores'
+import { sinCerosDecimales } from '../../utils/numeros'
 import { useEffect, useRef, useState } from 'react'
 import { request } from '../../api/client'
 import { puede } from '../../api/sesion'
@@ -28,7 +30,7 @@ export default function CorreccionesCostoPanel({ base, articulo, entradas, habil
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [confirmado, setConfirmado] = useState(false)
-  const solicitud = useRef(crypto.randomUUID())
+  const solicitud = useRef(nuevoId())
   const guardando = useRef(false)
   const entrada = entradas.find(e => e.puedeCorregir)
   const url = base + '/correcciones'
@@ -39,7 +41,7 @@ export default function CorreccionesCostoPanel({ base, articulo, entradas, habil
       .catch(e => { if (!c.signal.aborted) setErrorHistorial(e.message) })
     return () => c.abort()
   }, [url, articulo, pagina])
-  function editar() { setPrevia(null); setConfirmado(false); setError(''); solicitud.current = crypto.randomUUID() }
+  function editar() { setPrevia(null); setConfirmado(false); setError(''); solicitud.current = nuevoId() }
   async function procesar(confirmar: boolean) {
     if (!entrada || guardando.current || (confirmar && (!previa || !confirmado))) return
     guardando.current = true; setOcupado(true); onGuardando(true); setError('')
@@ -79,6 +81,6 @@ export default function CorreccionesCostoPanel({ base, articulo, entradas, habil
     {historial && <><div className="table-wrap"><table><thead><tr><th>Corrección / Entrada</th><th>Costo GTQ anterior → nuevo</th><th>Diferencia GTQ</th><th>Valor total GTQ anterior → nuevo</th><th>Auditoría</th></tr></thead><tbody>
       {historial.items.map(c => <tr key={c.id}><td>Corrección #{c.numero}<br />Entrada #{c.movimientoNumero}<br />{new Date(c.createdAtUtc).toLocaleString('es-GT', { timeZone: 'America/Guatemala' })}</td><td>{n(c.costoAnterior)} → {n(c.costoNuevo)}</td><td>{n(c.diferencia,8)}</td><td>{n(c.valorAnterior,8)} → {n(c.valorNuevo,8)}</td><td>{c.monedaDocumento} {n(c.costoDocumento)} · TC {n(c.tipoCambio,6)}<br />{c.motivo}<br />{c.referencia}<br />{c.usuarioNombre}</td></tr>)}
     </tbody></table></div>{!historial.items.length && <p>Todavía no hay correcciones de costos.</p>}
-    <div className="movement-pagination"><button disabled={pagina <= 1 || ocupado} onClick={() => setPagina(p => p - 1)}>Correcciones anteriores</button><span>{historial.total} correcciones · Página {pagina}</span><button disabled={pagina * 50 >= historial.total || ocupado} onClick={() => setPagina(p => p + 1)}>Más correcciones</button></div></>}
+    <div className="movement-pagination"><button disabled={pagina <= 1 || ocupado} onClick={() => setPagina(p => p - 1)}>Correcciones anteriores</button><span>{sinCerosDecimales(historial.total)} correcciones · Página {pagina}</span><button disabled={pagina * 50 >= historial.total || ocupado} onClick={() => setPagina(p => p + 1)}>Más correcciones</button></div></>}
   </section>
 }

@@ -1,3 +1,5 @@
+import {nuevoId} from '../../utils/identificadores'
+import ModalOperacion from '../../components/ModalOperacion'
 import { useEffect, useRef, useState } from 'react'
 import { request } from '../../api/client'
 import { cuentasApi } from '../../api/cuentas'
@@ -9,9 +11,8 @@ import { conversionGTQ, balance, cuentasMovimiento, validar, validarLinea } from
 import type { AsientoForm, LineaForm, Periodo } from './crear'
 import { importe } from './importes'
 
-const linea = (): LineaForm => ({ id: crypto.randomUUID(), cuentaContableId: '', descripcion: '', debe: '', haber: '' })
+const linea = (): LineaForm => ({ id: nuevoId(), cuentaContableId: '', descripcion: '', debe: '', haber: '' })
 export default function NuevoAsiento({ empresaId, onClose, onSaved }: { empresaId: string; onClose: () => void; onSaved: (row: Asiento) => void }) {
-  const dialog = useRef<HTMLDialogElement>(null)
   const submitting = useRef(false)
   const [fechaInicial] = useState(() => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Guatemala' }).format(new Date()))
   const periodoInicial = useRef('')
@@ -24,7 +25,6 @@ export default function NuevoAsiento({ empresaId, onClose, onSaved }: { empresaI
   const [periodos, setPeriodos] = useState<Periodo[]>([])
   const [cuentas, setCuentas] = useState<Cuenta[]>([])
   const [form, setForm] = useState<AsientoForm>(() => ({ moneda: 'GTQ', tipoCambio: '1', fuenteTipoCambio: 'Moneda base', fechaTipoCambio: fechaInicial, periodoContableId: '', fecha: fechaInicial, numero: '', concepto: '', tipoDocumento: '', documentoReferencia: '', createdBy: '', detalles: [linea(), linea()] }))
-  useEffect(() => { const node = dialog.current; node?.showModal(); return () => node?.close() }, [])
   useEffect(() => {
     const controller = new AbortController()
     Promise.all([request<Periodo[]>(`/api/empresas/${encodeURIComponent(empresaId)}/periodos-contables`, { signal: controller.signal }), cuentasApi.listar(empresaId, controller.signal)])
@@ -59,8 +59,8 @@ export default function NuevoAsiento({ empresaId, onClose, onSaved }: { empresaI
     catch (e) { setError(`${(e as Error).message} Los datos permanecen en el formulario. Si hubo un corte de conexión, consulta el listado antes de volver a guardar.`) }
     finally { submitting.current = false; setSaving(false) }
   }
-  return <dialog ref={dialog} className="nuevo-asiento-dialog" aria-labelledby="nuevo-asiento-title" onCancel={event => { event.preventDefault(); close() }}>
-    <div className="list-heading"><div><p className="eyebrow">Registro contable</p><h2 id="nuevo-asiento-title">Nuevo asiento</h2></div><button type="button" disabled={saving} onClick={close}>Cancelar</button></div>
+  return <ModalOperacion titulo="Nuevo asiento" clase="nuevo-asiento-dialog" cerrar={close}>
+    <div className="list-heading"><div><p className="eyebrow">Registro contable</p></div></div>
     {loading ? <p role="status">Cargando períodos y cuentas…</p> : loadError ? <div className="message error" role="alert">{loadError} <button onClick={() => { setLoadError(''); setLoading(true); setAttempt(attempt + 1) }}>Reintentar</button></div>
       : !abiertos.length ? <p className="empty-state">No hay períodos abiertos. Crea o reabre un período antes de registrar asientos.</p>
       : !disponibles.length ? <p className="empty-state">No hay cuentas activas de movimiento. Revisa el plan de cuentas.</p>
@@ -96,5 +96,5 @@ export default function NuevoAsiento({ empresaId, onClose, onSaved }: { empresaI
         </fieldset>
         {error && <p className="message error" role="alert">{error}</p>}
       </form>}
-  </dialog>
+  </ModalOperacion>
 }

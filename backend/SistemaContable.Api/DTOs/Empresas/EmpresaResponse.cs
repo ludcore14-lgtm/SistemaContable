@@ -6,4 +6,5 @@ public sealed record EmpresaResponse(
     string? Nit,
     bool Activa,
     DateTimeOffset CreatedAtUtc,
-    DateTimeOffset? UpdatedAtUtc);
+    DateTimeOffset? UpdatedAtUtc,
+    string RegimenIva);

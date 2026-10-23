@@ -1,0 +1,30 @@
+KENSEI — EMITIR Y RENOVAR LICENCIAS DE CLIENTES
+
+Usar solamente desde la computadora del propietario. No copiar esta carpeta ni la clave privada a clientes.
+
+PRIMERA INSTALACION
+1. Instalar Kensei en el servidor del cliente (local o nube).
+2. Configurar el acceso del propietario y crear la empresa en esa instalación.
+3. Entrar como kensei, seleccionar esa empresa y abrir Administración > Licencia y suscripción.
+4. Copiar Identificador de empresa. No usar el nombre, NIT ni el identificador de una empresa de otro servidor.
+5. En TU computadora, ejecutar Emitir-licencia-Kensei.cmd.
+6. Elegir opción 2, introducir identificador y nombre del cliente, cupo, módulos, modalidad y fecha inicial.
+7. Revisar el resumen. La primera licencia tiene revisión 1. Escribir EMITIR solo si todo coincide.
+8. Llevar únicamente el archivo terminado en -licencia.json al servidor del cliente.
+9. Entrar como kensei a la empresa correcta y usar Validar y activar licencia. Comprobar vigencia, módulos y cupo.
+
+RENOVACION
+1. En TU computadora ejecutar Renovar-licencia-Kensei.cmd.
+2. Elegir la empresa local o introducir el identificador del cliente (opción 2).
+3. Indicar las nuevas condiciones y la revisión de la última licencia ACTIVADA. La herramienta suma uno: 1 pasa a 2, 2 pasa a 3.
+4. La revisión se muestra al emitir y queda en el nombre de archivo -rN- y en los registros locales. Conservar el archivo de la última licencia activada; una licencia emitida pero no importada no cambia la instalada.
+5. Copiar el nuevo -licencia.json e importarlo en la instalación del cliente como propietario.
+6. El archivo no realiza cobros ni se activa automáticamente. La fecha inicial debe haber llegado al activarlo. Una renovación ya vigente sustituye inmediatamente las condiciones anteriores; revisar las fechas antes de emitir.
+
+ARCHIVOS
+- Emitir-licencia-Kensei.cmd: acceso para primera emisión. El .ps1 del mismo nombre es el programa auxiliar; Windows puede ocultar las extensiones y mostrar nombres repetidos.
+- Renovar-licencia-Kensei.cmd: acceso para renovación; reutiliza el mismo emisor con modo Renovar.
+- licencias-emitidas: guarda condiciones, registro y archivo firmado. Al cliente llevar solo el archivo -licencia.json.
+
+PENDIENTE ANTES DE ENTREGAR INSTALADORES
+El instalador final debe quedar actualizado e incluir la clave PUBLICA de verificación y el procedimiento de configuración del acceso propietario. La clave PRIVADA y el emisor no se incluyen. Todavía no se declara lista la instalación en un equipo externo: instalador y recuperación siguen pendientes según lo acordado.

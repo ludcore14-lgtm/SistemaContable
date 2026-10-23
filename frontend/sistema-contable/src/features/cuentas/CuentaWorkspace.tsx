@@ -1,3 +1,6 @@
+import ImportarCatalogo from '../../components/ImportarCatalogo'
+import {puede} from '../../api/sesion'
+import ModalOperacion from '../../components/ModalOperacion'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { cuentasApi } from '../../api/cuentas'
@@ -8,6 +11,7 @@ import type { Cuenta, CuentaForm, TipoCuenta } from './types'
 const empty: CuentaForm = { codigo: '', nombre: '', tipo: 'Activo', cuentaPadreId: null, activa: true }
 
 export function CuentaWorkspace({ empresaId }: { empresaId: string }) {
+  const [abrir,setAbrir]=useState(false)
   const [cuentas, setCuentas] = useState<Cuenta[]>([])
   const [loading, setLoading] = useState(true)
   const [ready, setReady] = useState(false)
@@ -76,7 +80,7 @@ export function CuentaWorkspace({ empresaId }: { empresaId: string }) {
     <div className="accounts-workspace">
       <section className="empresa-list" aria-label="Jerarquía de cuentas" aria-busy={loading}>
         <div className="list-heading"><h2>Cuentas de la empresa</h2><span className="count">{cuentas.length}</span></div>
-        <div className="account-toolbar">
+        <div className="account-toolbar">{puede('contabilidad.cuentas.crear')&&<ImportarCatalogo titulo="Importar plan de cuentas" base={`/api/empresas/${empresaId}/cuentas-contables`} limite={1000} columnas={[{clave:'codigo',titulo:'Código'},{clave:'nombre',titulo:'Nombre'},{clave:'tipo',titulo:'Tipo'},{clave:'padre',titulo:'Código padre',opcional:true}]} nota="Usa tu propia nomenclatura. Indica el código padre para cada subcuenta; puede estar en el mismo archivo. Tipos: Activo, Pasivo, Patrimonio, Ingreso, Costo y Gasto. Las cuentas existentes se conservan y no se cargan saldos." alGuardar={()=>setAttempt(v=>v+1)}/>}
           <label>Buscar<input type="search" placeholder="Código o nombre" value={query} onChange={e => setQuery(e.target.value)} /></label>
           <label className="checkbox"><input type="checkbox" checked={soloActivas} onChange={e => setSoloActivas(e.target.checked)} /> Solo activas</label>
           <button disabled={busy || loading} onClick={() => { setLoading(true); setReady(false); setError(''); setAttempt(attempt + 1) }}>Actualizar</button>
@@ -92,14 +96,14 @@ export function CuentaWorkspace({ empresaId }: { empresaId: string }) {
               </div></td>
               <td>{cuenta.tipo}<span className={cuenta.activa ? 'status' : 'inactive-status'}>{cuenta.activa ? 'Activa' : 'Inactiva'}</span></td>
               <td><div className="account-actions">
-                <button disabled={busy} onClick={() => { setEditing(cuenta.id); setForm({ codigo: cuenta.codigo, nombre: cuenta.nombre, tipo: cuenta.tipo, cuentaPadreId: cuenta.cuentaPadreId, activa: cuenta.activa }); setError(''); setNotice(''); codeInput.current?.focus() }}>Editar</button>
-                <button disabled={busy || !cuenta.activa} onClick={() => reset(cuenta)}>+ Subcuenta</button>
+                <button disabled={busy} onClick={() => { setAbrir(true);setEditing(cuenta.id); setForm({ codigo: cuenta.codigo, nombre: cuenta.nombre, tipo: cuenta.tipo, cuentaPadreId: cuenta.cuentaPadreId, activa: cuenta.activa }); setError(''); setNotice(''); codeInput.current?.focus() }}>Editar</button>
+                <button disabled={busy || !cuenta.activa} onClick={() => {setAbrir(true);reset(cuenta)}}>+ Subcuenta</button>
                 {cuenta.activa && <button className="danger" disabled={busy || cuentas.some(c => c.cuentaPadreId === cuenta.id && c.activa)} title="La cuenta debe estar sin subcuentas activas para desactivarla" onClick={() => void deactivate(cuenta)}>Desactivar</button>}
               </div></td>
             </tr>)}
           </tbody></table></div>}
       </section>
-      <form className="empresa-form account-form" onSubmit={save}>
+      <button type="button" onClick={()=>{reset();setAbrir(true)}}>Nueva cuenta</button>{abrir&&<ModalOperacion titulo={editing?"Editar cuenta":"Nueva cuenta"} cerrar={()=>setAbrir(false)}><form className="empresa-form account-form" onSubmit={save}>
         <div className="form-heading"><h2>{editing ? 'Editar cuenta' : 'Nueva cuenta'}</h2><button type="button" disabled={busy} onClick={() => reset()}>{editing ? 'Cancelar' : 'Limpiar'}</button></div>
         <fieldset disabled={busy || loading || !ready}>
           <label>Código<input ref={codeInput} required maxLength={20} value={form.codigo} onChange={e => setForm({ ...form, codigo: e.target.value })} placeholder="Ej. 1.1.01" /></label>
@@ -114,7 +118,7 @@ export function CuentaWorkspace({ empresaId }: { empresaId: string }) {
           <button className="primary-button" type="submit">{busy ? 'Guardando…' : editing ? 'Guardar cambios' : 'Crear cuenta'}</button>
         </fieldset>
         <p className="form-help">Las cuentas se desactivan desde la lista. Primero desactiva sus subcuentas activas.</p>
-      </form>
+      </form></ModalOperacion>}
     </div>
   </>
 }

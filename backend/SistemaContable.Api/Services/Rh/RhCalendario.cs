@@ -1,0 +1,9 @@
+using SistemaContable.Api.Models.Entities;
+namespace SistemaContable.Api.Services.Rh;
+public static class RhCalendario{
+ public static decimal Fraccion(DateOnly fecha,RhConfiguracionEmpleado c,IEnumerable<RhFeriado> feriados){if((c.DiasSemana&(1<<(int)fecha.DayOfWeek))==0)return 0;return Math.Max(0,1-(feriados.FirstOrDefault(x=>x.Fecha==fecha)?.Fraccion??0));}
+ public static decimal Dias(DateOnly desde,DateOnly hasta,RhConfiguracionEmpleado c,IEnumerable<RhFeriado> feriados){decimal total=0;for(var f=desde;f<=hasta;f=f.AddDays(1))total+=Fraccion(f,c,feriados);return total;}
+ public static DateOnly Pascua(int y){var a=y%19;var b=y/100;var c=y%100;var d=b/4;var e=b%4;var f=(b+8)/25;var g=(b-f+1)/3;var h=(19*a+b-d-g+15)%30;var i=c/4;var k=c%4;var l=(32+2*e+2*i-h-k)%7;var m=(a+11*h+22*l)/451;return new(y,(h+l-7*m+114)/31,(h+l-7*m+114)%31+1);}
+ public static List<RhFeriado> Nacionales(int desde,int hasta){var lista=new List<RhFeriado>();for(var y=desde;y<=hasta;y++){foreach(var(m,d,n,fr)in new[]{(1,1,"Año nuevo",1m),(5,1,"Día del trabajo",1m),(6,30,"Día del ejército",1m),(9,15,"Independencia",1m),(10,20,"Revolución",1m),(11,1,"Todos los santos",1m),(12,24,"Nochebuena",.5m),(12,25,"Navidad",1m),(12,31,"Fin de año",.5m)}){var fecha=new DateOnly(y,m,d);if(m==6&&d==30)fecha=fecha.DayOfWeek switch{DayOfWeek.Tuesday=>fecha.AddDays(-1),DayOfWeek.Wednesday=>fecha.AddDays(-2),DayOfWeek.Thursday=>fecha.AddDays(4),DayOfWeek.Friday=>fecha.AddDays(3),_=>fecha};lista.Add(new(){Fecha=fecha,Nombre=n,Fraccion=fr});}var p=Pascua(y);foreach(var k in new[]{-3,-2,-1})lista.Add(new(){Fecha=p.AddDays(k),Nombre="Semana Santa",Fraccion=1});}return lista;}
+ public static List<RhFeriado> Calendario(int desde,int hasta,IEnumerable<RhFeriado> propios){var lista=Nacionales(desde,hasta).ToDictionary(x=>x.Fecha);foreach(var f in propios)lista[f.Fecha]=f;return lista.Values.ToList();}
+}

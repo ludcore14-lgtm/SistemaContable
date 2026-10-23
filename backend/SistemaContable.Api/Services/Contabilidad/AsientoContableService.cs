@@ -72,10 +72,16 @@ public sealed class AsientoContableService(
         return Mapear(asiento, detalles);
     }
 
-    public async Task<AsientoContableRespuestaDto> CrearAsync(
-        Guid empresaId,
-        AsientoContableCrearDto dto,
-        CancellationToken cancellationToken = default)
+    public Task<AsientoContableRespuestaDto> CrearAsync(Guid empresaId, AsientoContableCrearDto dto, CancellationToken cancellationToken = default)
+        => CrearCoreAsync(empresaId,dto,false,cancellationToken);
+
+    // Only composite inventory documents may use the integrated inventory account.
+    internal Task<AsientoContableRespuestaDto> CrearDocumentoInventarioAsync(Guid empresaId, AsientoContableCrearDto dto, CancellationToken cancellationToken)
+    {
+        if(dbContext.Database.CurrentTransaction==null) throw new InvalidOperationException("Se requiere una transacción del documento de inventario.");
+        return CrearCoreAsync(empresaId,dto,true,cancellationToken);
+    }
+    private async Task<AsientoContableRespuestaDto> CrearCoreAsync(Guid empresaId, AsientoContableCrearDto dto, bool documentoInventario, CancellationToken cancellationToken)
     {
         await ValidarEmpresaAsync(
             empresaId,
@@ -103,11 +109,11 @@ public sealed class AsientoContableService(
         await ValidarDetallesAsync(
             empresaId,
             dto.Detalles,
-            cancellationToken);
+            cancellationToken, documentoInventario);
 
         var moneda = dto.Moneda ?? "GTQ";
         var convertidos = MonedaAsiento.Convertir(moneda, dto.TipoCambio, dto.Fecha, dto.FechaTipoCambio, dto.FuenteTipoCambio, dto.Detalles);
-        await ValidarDetallesAsync(empresaId, convertidos, cancellationToken);
+        await ValidarDetallesAsync(empresaId, convertidos, cancellationToken, documentoInventario);
 
         var asiento = new AsientoContable
         {
@@ -160,6 +166,9 @@ public sealed class AsientoContableService(
         AsientoContableActualizarDto dto,
         CancellationToken cancellationToken = default)
     {
+        if (await (from r in dbContext.ReservasConciliacion join d in dbContext.DetallesAsiento on r.DetalleAsientoId equals d.Id join c in dbContext.ConciliacionesBancarias on r.ConciliacionId equals c.Id where c.EmpresaId == empresaId && d.AsientoContableId == asientoId select r.Id).AnyAsync(cancellationToken))
+            throw new InvalidOperationException("El asiento tiene movimientos vinculados a una conciliación bancaria. Retira primero las coincidencias de un borrador; si está cerrada, reábrela con autorización.");
+
         await ValidarEmpresaAsync(empresaId, cancellationToken);
         
         var asiento = await dbContext.AsientosContables
@@ -177,7 +186,7 @@ public sealed class AsientoContableService(
         if (asiento.Moneda == "USD" && dto.Moneda == null)
             throw new ArgumentException("Para modificar un asiento USD debes indicar explícitamente su moneda, tasa e importes originales.");
 
-        if (await dbContext.AsientosInventario.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.FacturasCompra.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.PagosProveedor.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.NotasCreditoCompra.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.ReversionesPagoProveedor.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken))
+        if (await dbContext.Set<EduCargo>().AnyAsync(x=>x.AsientoId==asiento.Id,cancellationToken) || await dbContext.Set<EduPago>().AnyAsync(x=>x.AsientoId==asiento.Id,cancellationToken) || await dbContext.OperacionesContablesActivos.AnyAsync(x=>x.AsientoId==asiento.Id,cancellationToken) || await dbContext.OrdenesProduccion.AnyAsync(x=>x.AsientoId==asiento.Id, cancellationToken) || await dbContext.LiquidacionesTarjeta.AnyAsync(x=>x.AsientoId==asiento.Id, cancellationToken) || await dbContext.AnticiposProveedor.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.AplicacionesAnticipoProveedor.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.ReversionesAnticipoProveedor.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.AsientosInventario.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.FacturasCompra.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.PagosProveedor.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.NotasCreditoCompra.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.ReversionesPagoProveedor.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken))
             throw new InvalidOperationException("Este asiento está vinculado a inventario o compras. Se corrige mediante el documento de origen, no editando o anulando el asiento manualmente.");
 
         if (asiento.Anulado)
@@ -283,6 +292,9 @@ public sealed class AsientoContableService(
         AsientoContableAnularDto dto,
         CancellationToken cancellationToken = default)
     {
+        if (await (from r in dbContext.ReservasConciliacion join d in dbContext.DetallesAsiento on r.DetalleAsientoId equals d.Id join c in dbContext.ConciliacionesBancarias on r.ConciliacionId equals c.Id where c.EmpresaId == empresaId && d.AsientoContableId == asientoId select r.Id).AnyAsync(cancellationToken))
+            throw new InvalidOperationException("El asiento tiene movimientos vinculados a una conciliación bancaria. Retira primero las coincidencias de un borrador; si está cerrada, reábrela con autorización.");
+
         await ValidarEmpresaAsync(
             empresaId,
             cancellationToken);
@@ -299,7 +311,7 @@ public sealed class AsientoContableService(
             return null;
         }
 
-        if (await dbContext.AsientosInventario.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.FacturasCompra.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.PagosProveedor.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.NotasCreditoCompra.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.ReversionesPagoProveedor.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken))
+        if (await dbContext.Set<EduCargo>().AnyAsync(x=>x.AsientoId==asiento.Id,cancellationToken) || await dbContext.Set<EduPago>().AnyAsync(x=>x.AsientoId==asiento.Id,cancellationToken) || await dbContext.OperacionesContablesActivos.AnyAsync(x=>x.AsientoId==asiento.Id,cancellationToken) || await dbContext.OrdenesProduccion.AnyAsync(x=>x.AsientoId==asiento.Id, cancellationToken) || await dbContext.LiquidacionesTarjeta.AnyAsync(x=>x.AsientoId==asiento.Id, cancellationToken) || await dbContext.AnticiposProveedor.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.AplicacionesAnticipoProveedor.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.ReversionesAnticipoProveedor.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.AsientosInventario.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.FacturasCompra.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.PagosProveedor.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.NotasCreditoCompra.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken) || await dbContext.ReversionesPagoProveedor.AnyAsync(x => x.AsientoId == asiento.Id, cancellationToken))
             throw new InvalidOperationException("Este asiento está vinculado a inventario o compras. Se corrige mediante el documento de origen, no editando o anulando el asiento manualmente.");
 
         if (asiento.Anulado)
@@ -465,7 +477,7 @@ public sealed class AsientoContableService(
     private async Task ValidarDetallesAsync(
         Guid empresaId,
         IReadOnlyCollection<DetalleAsientoCrearDto> detalles,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, bool documentoInventario=false)
     {
         if (detalles is null || detalles.Count < 2)
         {
@@ -526,7 +538,7 @@ public sealed class AsientoContableService(
             .Distinct()
             .ToList();
 
-        if (await dbContext.IntegracionesInventario.AnyAsync(x => x.EmpresaId == empresaId && cuentasIds.Contains(x.InventarioId), cancellationToken))
+        if (!documentoInventario && await dbContext.IntegracionesInventario.AnyAsync(x => x.EmpresaId == empresaId && cuentasIds.Contains(x.InventarioId), cancellationToken))
             throw new InvalidOperationException("La cuenta de inventario está integrada. Sus importes deben registrarse mediante documentos de inventario.");
         var cuentas = await dbContext.CuentasContables
             .AsNoTracking()

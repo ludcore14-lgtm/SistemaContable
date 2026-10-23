@@ -11,6 +11,9 @@ export type CatalogoInventario = {
   activo: boolean
   unidadMedidaId: string | null
   bodegaPredeterminadaId: string | null
+  precioVentaGTQ?: string | null
+  precioVentaUSD?: string | null
+  tipoArticuloId?: string | null
   tipoProducto: string | null
   permiteDecimales: boolean | null
   createdAtUtc: string
@@ -22,6 +25,9 @@ export type CatalogoForm = {
   nombre: string
   unidadMedidaId: string
   bodegaPredeterminadaId: string
+  precioVentaGTQ?: string
+  precioVentaUSD?: string
+  tipoArticuloId?: string
   tipoProducto: string
   permiteDecimales: boolean
 }
@@ -44,6 +50,8 @@ export const inventarioApi = {
       {
         method: id ? 'PUT' : 'POST',
         body: JSON.stringify({
+          precioVentaGTQ: tipo === "productos" ? form.precioVentaGTQ?.trim() || null : null,
+          precioVentaUSD: tipo === "productos" ? form.precioVentaUSD?.trim() || null : null,
           codigo: form.codigo.trim(),
           nombre: form.nombre.trim(),
 
@@ -51,8 +59,9 @@ export const inventarioApi = {
             tipo === 'productos' ? form.unidadMedidaId : null,
 
           bodegaPredeterminadaId:
-            tipo === 'productos' ? form.bodegaPredeterminadaId : null,
+            tipo === 'productos' && form.tipoProducto!=='Servicio' ? form.bodegaPredeterminadaId || null : null,
 
+          tipoArticuloId: tipo === 'productos' ? form.tipoArticuloId || null : null,
           tipoProducto:
             tipo === 'productos' ? form.tipoProducto : null,
 

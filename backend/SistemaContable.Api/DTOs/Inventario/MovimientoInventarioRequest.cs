@@ -4,6 +4,7 @@ namespace SistemaContable.Api.DTOs.Inventario;
 
 public sealed class MovimientoInventarioRequest
 {
+    public bool UsarUltimoCosto { get; set; }
     public CostoInventarioInput? Costo { get; set; }
     public Guid SolicitudId { get; set; }
     [Required, RegularExpression("^(Entrada|Salida|Traslado)$")]

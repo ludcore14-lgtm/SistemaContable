@@ -1,0 +1,761 @@
+[
+  {
+    "modulo": "Consultas",
+    "archivo": "Recetario.frx",
+    "nombre": "Recetario",
+    "origen": "frontend/sistema-contable/src/features/consultas/ConsultasPage.tsx",
+    "estado": "Integrado; diseño existente conservado"
+  },
+  {
+    "modulo": "Inventarios",
+    "archivo": "Kardex.frx",
+    "nombre": "Kárdex de inventario",
+    "origen": "backend/SistemaContable.Api/Services/Inventario/KardexInventarioService.cs",
+    "estado": "Integrado: impresión, descarga PDF y correo con datos del servidor y permisos del módulo",
+    "parametros": [
+      "Desde",
+      "Hasta",
+      "Articulo",
+      "Unidad",
+      "Bodega",
+      "SaldoInicial",
+      "TotalEntradas",
+      "TotalSalidas",
+      "SaldoFinal"
+    ],
+    "columnas": [
+      {
+        "Nombre": "FechaMovimiento",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Documento",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Tipo",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "OrigenDestino",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Entrada",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "Salida",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "Saldo",
+        "tipo": "decimal"
+      }
+    ]
+  },
+  {
+    "modulo": "Ventas",
+    "archivo": "ResumenVentas.frx",
+    "nombre": "Reporte de ventas por período",
+    "origen": "frontend/sistema-contable/src/features/ventas/FacturacionVentaPage.tsx",
+    "estado": "Integrado: impresión, descarga PDF y correo con datos del servidor y permisos del módulo",
+    "parametros": [
+      "Periodo",
+      "FechaReferencia",
+      "Desde",
+      "Hasta",
+      "Agrupacion",
+      "Cliente",
+      "Vendedor",
+      "Criterio",
+      "TotalBase",
+      "TotalIva",
+      "TotalFacturado",
+      "TotalNotasCredito",
+      "TotalVentaNeta"
+    ],
+    "columnas": [
+      {
+        "Nombre": "Periodo",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Documentos",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "Base",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "Iva",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "TotalFacturado",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "NotasCredito",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "VentaNeta",
+        "tipo": "decimal"
+      }
+    ]
+  },
+  {
+    "modulo": "Compras",
+    "archivo": "ResumenCompras.frx",
+    "nombre": "Reporte de compras por período",
+    "origen": "backend/SistemaContable.Api/Models/Entities/FacturaCompra.cs",
+    "estado": "Integrado: impresión, descarga PDF y correo con datos del servidor y permisos del módulo",
+    "parametros": [
+      "Periodo",
+      "FechaReferencia",
+      "Desde",
+      "Hasta",
+      "Agrupacion",
+      "Proveedor",
+      "UsuarioRegistro",
+      "Criterio",
+      "TotalBase",
+      "TotalIva",
+      "TotalCompras"
+    ],
+    "columnas": [
+      {
+        "Nombre": "Periodo",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Documentos",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "Base",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "Iva",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "TotalCompras",
+        "tipo": "decimal"
+      }
+    ]
+  },
+  {
+    "modulo": "Ventas",
+    "archivo": "Cotizacion.frx",
+    "nombre": "Cotización",
+    "origen": "frontend/sistema-contable/src/features/ventas/DocumentosVentaPage.tsx",
+    "estado": "Integrado: impresión, descarga PDF y correo con datos del servidor y permisos del módulo",
+    "parametros": [
+      "Cliente",
+      "CodigoCliente",
+      "NitCliente",
+      "IdentificacionAlterna",
+      "DireccionFiscal",
+      "DireccionEntrega",
+      "CondicionPago",
+      "VigenciaHasta",
+      "Origen",
+      "Vendedor",
+      "RegimenIva",
+      "Bodega",
+      "Vencimiento",
+      "EstadoEntrega",
+      "Base",
+      "Iva",
+      "Total"
+    ],
+    "columnas": [
+      {
+        "Nombre": "Articulo",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Unidad",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Cantidad",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "Precio",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "Descuento",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "IvaPorcentaje",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "Importe",
+        "tipo": "decimal"
+      }
+    ]
+  },
+  {
+    "modulo": "Ventas",
+    "archivo": "OrdenVenta.frx",
+    "nombre": "Orden de venta",
+    "origen": "frontend/sistema-contable/src/features/ventas/DocumentosVentaPage.tsx",
+    "estado": "Integrado: impresión, descarga PDF y correo con datos del servidor y permisos del módulo",
+    "parametros": [
+      "Cliente",
+      "CodigoCliente",
+      "NitCliente",
+      "IdentificacionAlterna",
+      "DireccionFiscal",
+      "DireccionEntrega",
+      "CondicionPago",
+      "VigenciaHasta",
+      "Origen",
+      "Vendedor",
+      "RegimenIva",
+      "Bodega",
+      "Vencimiento",
+      "EstadoEntrega",
+      "Base",
+      "Iva",
+      "Total"
+    ],
+    "columnas": [
+      {
+        "Nombre": "Articulo",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Unidad",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Cantidad",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "Precio",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "Descuento",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "IvaPorcentaje",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "Importe",
+        "tipo": "decimal"
+      }
+    ]
+  },
+  {
+    "modulo": "Ventas",
+    "archivo": "FacturaVenta.frx",
+    "nombre": "Factura de venta",
+    "origen": "frontend/sistema-contable/src/features/ventas/FacturacionVentaPage.tsx",
+    "estado": "Integrado: impresión, descarga PDF y correo con datos del servidor y permisos del módulo",
+    "parametros": [
+      "Cliente",
+      "CodigoCliente",
+      "NitCliente",
+      "IdentificacionAlterna",
+      "DireccionFiscal",
+      "DireccionEntrega",
+      "CondicionPago",
+      "VigenciaHasta",
+      "Origen",
+      "Vendedor",
+      "RegimenIva",
+      "Bodega",
+      "Vencimiento",
+      "EstadoEntrega",
+      "Base",
+      "Iva",
+      "Total"
+    ],
+    "columnas": [
+      {
+        "Nombre": "Articulo",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Unidad",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Cantidad",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "Precio",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "Descuento",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "Importe",
+        "tipo": "decimal"
+      }
+    ]
+  },
+  {
+    "modulo": "Ventas",
+    "archivo": "EntregaVenta.frx",
+    "nombre": "Entrega de venta",
+    "origen": "frontend/sistema-contable/src/features/ventas/EntregasVentaPage.tsx",
+    "estado": "Integrado: impresión, descarga PDF y correo con datos del servidor y permisos del módulo",
+    "parametros": [
+      "Cliente",
+      "CodigoCliente",
+      "OrdenOrigen",
+      "DireccionEntrega",
+      "Bodega"
+    ],
+    "columnas": [
+      {
+        "Nombre": "Articulo",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Unidad",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Cantidad",
+        "tipo": "decimal"
+      }
+    ]
+  },
+  {
+    "modulo": "Ventas",
+    "archivo": "NotaCreditoVenta.frx",
+    "nombre": "Nota de crédito de venta",
+    "origen": "frontend/sistema-contable/src/features/ventas/NotasCreditoVentaPage.tsx",
+    "estado": "Integrado: impresión, descarga PDF y correo con datos del servidor y permisos del módulo",
+    "parametros": [
+      "Cliente",
+      "CodigoCliente",
+      "FacturaOrigen",
+      "Tratamiento",
+      "Motivo",
+      "Base",
+      "Iva",
+      "Total",
+      "AplicadoDeuda",
+      "SaldoFavor"
+    ],
+    "columnas": [
+      {
+        "Nombre": "Articulo",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Cantidad",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "Importe",
+        "tipo": "decimal"
+      }
+    ]
+  },
+  {
+    "modulo": "Ventas",
+    "archivo": "ReciboCobro.frx",
+    "nombre": "Recibo de cobro",
+    "origen": "frontend/sistema-contable/src/features/ventas/CobrosVentaPage.tsx",
+    "estado": "Integrado: impresión, descarga PDF y correo con datos del servidor y permisos del módulo",
+    "parametros": [
+      "Cliente",
+      "FacturaOrigen",
+      "Metodo",
+      "Referencia",
+      "Importe"
+    ],
+    "columnas": []
+  },
+  {
+    "modulo": "Ventas",
+    "archivo": "ReciboAnticipoCliente.frx",
+    "nombre": "Recibo de anticipo de cliente",
+    "origen": "frontend/sistema-contable/src/features/ventas/AnticiposClientePage.tsx",
+    "estado": "Integrado: impresión, descarga PDF y correo con datos del servidor y permisos del módulo",
+    "parametros": [
+      "Cliente",
+      "CodigoCliente",
+      "Metodo",
+      "Referencia",
+      "Importe",
+      "Disponible"
+    ],
+    "columnas": [
+      {
+        "Nombre": "Tipo",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Importe",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "Usuario",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Motivo",
+        "tipo": "texto"
+      }
+    ]
+  },
+  {
+    "modulo": "Ventas",
+    "archivo": "SaldoFavorCliente.frx",
+    "nombre": "Comprobante de saldo a favor",
+    "origen": "frontend/sistema-contable/src/features/ventas/AnticiposClientePage.tsx",
+    "estado": "Integrado: impresión, descarga PDF y correo con datos del servidor y permisos del módulo",
+    "parametros": [
+      "Cliente",
+      "CodigoCliente",
+      "Metodo",
+      "Referencia",
+      "Importe",
+      "Disponible"
+    ],
+    "columnas": [
+      {
+        "Nombre": "Tipo",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Importe",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "Usuario",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Motivo",
+        "tipo": "texto"
+      }
+    ]
+  },
+  {
+    "modulo": "Ventas",
+    "archivo": "LiquidacionTarjetas.frx",
+    "nombre": "Liquidación de cobros con tarjeta",
+    "origen": "frontend/sistema-contable/src/features/ventas/LiquidacionesTarjetaPage.tsx",
+    "estado": "Integrado: impresión, descarga PDF y correo con datos del servidor y permisos del módulo",
+    "parametros": [
+      "Referencia",
+      "Bruto",
+      "Neto",
+      "Comision",
+      "Retencion",
+      "MotivoAnulacion"
+    ],
+    "columnas": []
+  },
+  {
+    "modulo": "Compras",
+    "archivo": "PagoProveedor.frx",
+    "nombre": "Comprobante de pago a proveedor",
+    "origen": "frontend/sistema-contable/src/features/compras/PagosProveedorPage.tsx",
+    "estado": "Integrado: impresión, descarga PDF y correo con datos del servidor y permisos del módulo",
+    "parametros": [
+      "Proveedor",
+      "FacturaOrigen",
+      "Metodo",
+      "Referencia",
+      "Importe",
+      "TipoCambio",
+      "SalidaGtq",
+      "DiferenciaGtq",
+      "Cuenta",
+      "Asiento",
+      "Reversion"
+    ],
+    "columnas": []
+  },
+  {
+    "modulo": "Compras",
+    "archivo": "ChequeProveedor.frx",
+    "nombre": "Comprobante de pago por cheque",
+    "origen": "frontend/sistema-contable/src/features/compras/PagosProveedorPage.tsx",
+    "estado": "Integrado: impresión, descarga PDF y correo con datos del servidor y permisos del módulo",
+    "parametros": [
+      "Proveedor",
+      "FacturaOrigen",
+      "NumeroCheque",
+      "Importe",
+      "TipoCambio",
+      "SalidaGtq",
+      "DiferenciaGtq",
+      "Cuenta",
+      "Asiento",
+      "Reversion"
+    ],
+    "columnas": []
+  },
+  {
+    "modulo": "Produccion",
+    "archivo": "OrdenProduccion.frx",
+    "nombre": "Orden de producción",
+    "origen": "frontend/sistema-contable/src/features/produccion/ProduccionPage.tsx",
+    "estado": "Integrado: impresión, descarga PDF y correo con datos del servidor y permisos del módulo",
+    "parametros": [
+      "Receta",
+      "Producto",
+      "CantidadProducir",
+      "BodegaMateriales",
+      "BodegaTerminados",
+      "ConfirmadoPor",
+      "AnuladoPor",
+      "MotivoAnulacion",
+      "CostoMateriales",
+      "CostoUnitario",
+      "PrecioVenta",
+      "Asiento"
+    ],
+    "columnas": [
+      {
+        "Nombre": "Material",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Cantidad",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "Unidad",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Disponible",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "CostoUnitario",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "Valor",
+        "tipo": "decimal"
+      }
+    ]
+  },
+  {
+    "modulo": "Contabilidad",
+    "archivo": "LibroDiario.frx",
+    "nombre": "Libro Diario",
+    "origen": "frontend/sistema-contable/src/features/libros/LibrosPage.tsx",
+    "estado": "Integrado: impresión, descarga PDF y correo con datos del servidor y permisos del módulo",
+    "parametros": [
+      "Desde",
+      "Hasta",
+      "AsientosVigentes",
+      "AsientosAnulados",
+      "TotalDebe",
+      "TotalHaber",
+      "Diferencia"
+    ],
+    "columnas": [
+      {
+        "Nombre": "FechaAsiento",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "ConceptoReferencia",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Cuenta",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Descripcion",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Debe",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "Haber",
+        "tipo": "decimal"
+      }
+    ]
+  },
+  {
+    "modulo": "Contabilidad",
+    "archivo": "LibroMayor.frx",
+    "nombre": "Libro Mayor",
+    "origen": "frontend/sistema-contable/src/features/libros/LibrosPage.tsx",
+    "estado": "Integrado: impresión, descarga PDF y correo con datos del servidor y permisos del módulo",
+    "parametros": [
+      "Desde",
+      "Hasta",
+      "Cuenta",
+      "SaldoInicial",
+      "SaldoFinal",
+      "TotalDebe",
+      "TotalHaber"
+    ],
+    "columnas": [
+      {
+        "Nombre": "FechaAsiento",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "ConceptoReferencia",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Descripcion",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Debe",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "Haber",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "Saldo",
+        "tipo": "decimal"
+      }
+    ]
+  },
+  {
+    "modulo": "Contabilidad",
+    "archivo": "BalanceComprobacion.frx",
+    "nombre": "Balance de comprobación",
+    "origen": "frontend/sistema-contable/src/features/libros/BalanceComprobacion.tsx",
+    "estado": "Integrado: impresión, descarga PDF y correo con datos del servidor y permisos del módulo",
+    "parametros": [
+      "Desde",
+      "Hasta",
+      "TotalInicialDeudor",
+      "TotalInicialAcreedor",
+      "TotalDebe",
+      "TotalHaber",
+      "TotalFinalDeudor",
+      "TotalFinalAcreedor",
+      "DiferenciaInicial",
+      "DiferenciaMovimientos",
+      "DiferenciaFinal"
+    ],
+    "columnas": [
+      {
+        "Nombre": "Cuenta",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "InicialDeudor",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "InicialAcreedor",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "Debe",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "Haber",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "FinalDeudor",
+        "tipo": "decimal"
+      },
+      {
+        "Nombre": "FinalAcreedor",
+        "tipo": "decimal"
+      }
+    ]
+  },
+  {
+    "modulo": "Contabilidad",
+    "archivo": "BalanceGeneral.frx",
+    "nombre": "Balance general",
+    "origen": "frontend/sistema-contable/src/features/libros/EstadosFinancieros.tsx",
+    "estado": "Integrado: impresión, descarga PDF y correo con datos del servidor y permisos del módulo",
+    "parametros": [
+      "Hasta",
+      "TotalActivo",
+      "TotalPasivo",
+      "TotalPatrimonio",
+      "ResultadoAcumulado",
+      "PasivoPatrimonioResultado",
+      "Diferencia"
+    ],
+    "columnas": [
+      {
+        "Nombre": "Grupo",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Cuenta",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Importe",
+        "tipo": "decimal"
+      }
+    ]
+  },
+  {
+    "modulo": "Contabilidad",
+    "archivo": "EstadoResultados.frx",
+    "nombre": "Estado de resultados",
+    "origen": "frontend/sistema-contable/src/features/libros/EstadosFinancieros.tsx",
+    "estado": "Integrado: impresión, descarga PDF y correo con datos del servidor y permisos del módulo",
+    "parametros": [
+      "Desde",
+      "Hasta",
+      "TotalIngresos",
+      "TotalCostos",
+      "TotalGastos",
+      "ResultadoPeriodo"
+    ],
+    "columnas": [
+      {
+        "Nombre": "Grupo",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Cuenta",
+        "tipo": "texto"
+      },
+      {
+        "Nombre": "Importe",
+        "tipo": "decimal"
+      }
+    ]
+  },
+  {
+    "modulo": "Consultas",
+    "origen": "backend/SistemaContable.Api/Services/Reportes/RecetarioFastReport.cs",
+    "nombre": "Tratamiento térmico",
+    "archivo": "TratamientoTermico.frx",
+    "estado": "Integrado: formato inicial de 80 mm y largo según contenido; editable por empresa con el editor de reportes"
+  }
+]

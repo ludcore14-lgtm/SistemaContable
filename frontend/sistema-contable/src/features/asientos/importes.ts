@@ -1,3 +1,4 @@
+import { sinCerosDecimales } from '../../utils/numeros.ts'
 // Conserva los decimales del JSON antes de que JavaScript los convierta a double.
 // La alternativa de cadena completa evita interpretar texto dentro de conceptos.
 export function parseAsientos<T>(text: string): T {
@@ -14,7 +15,7 @@ export function centavos(value: string): bigint {
 
 export function importe(value: bigint): string {
   const absolute = value < 0n ? -value : value
-  return `${value < 0n ? '-' : ''}${(absolute / 100n).toLocaleString('es-GT')}.${(absolute % 100n).toString().padStart(2, '0')}`
+  return sinCerosDecimales(`${value < 0n ? '-' : ''}${(absolute / 100n).toLocaleString('es-GT')}.${(absolute % 100n).toString().padStart(2, '0')}`)
 }
 
 export function totales(detalles: { debe: string; haber: string }[]) {

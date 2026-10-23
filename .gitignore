@@ -20,3 +20,45 @@ dist/
 # Sistema
 .DS_Store
 Thumbs.db
+# FEL configuration contains encrypted credentials; never commit runtime data.
+**/App_Data/fel/
+
+frontend/sistema-contable/dist-red/
+
+# Desktop designer and private company report layouts.
+tools/FastReportDesigner/
+Reportes/Empresas/
+Reportes/Respaldos/
+
+# Backups and recovered private databases.
+/Respaldos/
+/Recuperaciones/
+
+# Private application snapshots, diagnostics and SQL files never belong in Git.
+/Versiones/
+/Instalacion/
+/outputs/
+*.bak
+*.mdf
+*.ldf
+*.crdownload
+**/appsettings.Development.json
+**/appsettings.Local.json
+
+frontend/sistema-contable/dist-rh-validacion/
+
+# Datos y secretos locales: nunca se publican con el código.
+**/Respaldos/
+**/Recuperaciones/
+**/App_Data/
+**/Configuracion.json
+**/empresa.json
+*.dpapi
+*.pfx
+*.p12
+*Privado*.pem
+*.publishsettings
+*.zip
+/tools/SistemaContable.Instalador/Salida/
+/tools/SistemaContable.Instalador/Pruebas/
+**/outputs/

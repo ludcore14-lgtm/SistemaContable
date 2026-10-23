@@ -11,7 +11,7 @@ public sealed class PermisosAdminController(ApplicationDbContext db) : Controlle
 {
     public sealed record PermisosInput(Guid[] PermisoIds);
     [HttpGet("permisos")]
-    public async Task<IActionResult> Catalogo(CancellationToken ct) => Ok(await db.Permisos.AsNoTracking().Where(x => x.Activo).OrderBy(x => x.Modulo).ThenBy(x => x.Nombre).Select(x => new { x.Id, x.Codigo, x.Nombre, x.Modulo, x.Descripcion }).ToListAsync(ct));
+    public async Task<IActionResult> Catalogo(CancellationToken ct) { await new SistemaContable.Api.Services.Seguridad.PermisoCatalogoService(db).SincronizarAsync(ct); return Ok(await db.Permisos.AsNoTracking().Where(x => x.Activo).OrderBy(x => x.Modulo).ThenBy(x => x.Nombre).Select(x => new { x.Id, x.Codigo, x.Nombre, x.Modulo, x.Descripcion }).ToListAsync(ct)); }
     [HttpGet("empresas/{empresaId:guid}/roles/{rolId:guid}/permisos")]
     public async Task<IActionResult> Obtener(Guid empresaId, Guid rolId, CancellationToken ct)
     {

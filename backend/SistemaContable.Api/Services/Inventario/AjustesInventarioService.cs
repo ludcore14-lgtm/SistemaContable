@@ -119,6 +119,7 @@ public sealed class AjustesInventarioService(ApplicationDbContext db, Valoracion
             ?? throw new InvalidOperationException(
                 "La unidad de medida debe estar activa y pertenecer a la empresa.");
 
+        if(articulo.TipoProducto=="Servicio")throw new InvalidOperationException("Los servicios no admiten ajustes de inventario.");
         if (!CatalogoInventarioService.TipoProductoValido(
                 articulo.TipoProducto))
         {
@@ -187,6 +188,7 @@ public sealed class AjustesInventarioService(ApplicationDbContext db, Valoracion
 
         var esEntrada = diferencia > 0;
 
+        if(diferencia<0)await ReservasVenta.Validar(db,empresaId,input.BodegaId,[(input.ArticuloId,-diferencia)],ct);
         existencia.Cantidad = input.CantidadNueva;
 
         if (!await db.ArticulosBodegas.AnyAsync(
@@ -362,7 +364,8 @@ public async Task<MovimientoInventario> CorreccionEntreBodegasAsync(
         ?? throw new InvalidOperationException(
             "La unidad de medida debe estar activa y pertenecer a la empresa.");
 
-    if (!CatalogoInventarioService.TipoProductoValido(
+    if(articulo.TipoProducto=="Servicio")throw new InvalidOperationException("Los servicios no admiten ajustes de inventario.");
+        if (!CatalogoInventarioService.TipoProductoValido(
             articulo.TipoProducto))
     {
         throw new InvalidOperationException(
@@ -421,6 +424,7 @@ public async Task<MovimientoInventario> CorreccionEntreBodegasAsync(
         db.ExistenciasInventario.Add(existenciaDestino);
     }
 
+    await ReservasVenta.Validar(db,empresaId,input.BodegaOrigenId,[(input.ArticuloId,input.Cantidad)],ct);
     var saldoOrigenNuevo =
         existenciaOrigen.Cantidad - input.Cantidad;
 

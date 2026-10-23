@@ -1,0 +1,64 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Report ScriptLanguage="CSharp" ReportInfo.Name="Base horizontal KENSEI" ReportInfo.Description="Plantilla inicial editable con diseño KENSEI. Sustituye parámetros y tabla antes de integrar un reporte nuevo." ReportInfo.Created="10/15/2026 01:55:12" ReportInfo.Modified="10/15/2026 13:17:23" ReportInfo.CreatorVersion="2026.2.8.0">
+  <Dictionary>
+    <TableDataSource Name="Lineas" ReferenceName="Lineas" DataType="System.Int32" Enabled="true" StoreData="true" TableData="PE5ld0RhdGFTZXQ+DQogIDx4czpzY2hlbWEgaWQ9Ik5ld0RhdGFTZXQiIHhtbG5zPSIiIHhtbG5zOnhzPSJodHRwOi8vd3d3LnczLm9yZy8yMDAxL1hNTFNjaGVtYSIgeG1sbnM6bXNkYXRhPSJ1cm46c2NoZW1hcy1taWNyb3NvZnQtY29tOnhtbC1tc2RhdGEiPg0KICAgIDx4czplbGVtZW50IG5hbWU9Ik5ld0RhdGFTZXQiIG1zZGF0YTpJc0RhdGFTZXQ9InRydWUiIG1zZGF0YTpVc2VDdXJyZW50TG9jYWxlPSJ0cnVlIj4NCiAgICAgIDx4czpjb21wbGV4VHlwZT4NCiAgICAgICAgPHhzOmNob2ljZSBtaW5PY2N1cnM9IjAiIG1heE9jY3Vycz0idW5ib3VuZGVkIj4NCiAgICAgICAgICA8eHM6ZWxlbWVudCBuYW1lPSJMaW5lYXMiPg0KICAgICAgICAgICAgPHhzOmNvbXBsZXhUeXBlPg0KICAgICAgICAgICAgICA8eHM6c2VxdWVuY2U+DQogICAgICAgICAgICAgICAgPHhzOmVsZW1lbnQgbmFtZT0iRGVzY3JpcGNpb24iIHR5cGU9InhzOnN0cmluZyIgbWluT2NjdXJzPSIwIiAvPg0KICAgICAgICAgICAgICAgIDx4czplbGVtZW50IG5hbWU9IkNhbnRpZGFkIiB0eXBlPSJ4czpkZWNpbWFsIiBtaW5PY2N1cnM9IjAiIC8+DQogICAgICAgICAgICAgICAgPHhzOmVsZW1lbnQgbmFtZT0iSW1wb3J0ZSIgdHlwZT0ieHM6ZGVjaW1hbCIgbWluT2NjdXJzPSIwIiAvPg0KICAgICAgICAgICAgICA8L3hzOnNlcXVlbmNlPg0KICAgICAgICAgICAgPC94czpjb21wbGV4VHlwZT4NCiAgICAgICAgICA8L3hzOmVsZW1lbnQ+DQogICAgICAgIDwveHM6Y2hvaWNlPg0KICAgICAgPC94czpjb21wbGV4VHlwZT4NCiAgICA8L3hzOmVsZW1lbnQ+DQogIDwveHM6c2NoZW1hPg0KICA8TGluZWFzPg0KICAgIDxEZXNjcmlwY2lvbj5EZXRhbGxlIGEgcGVyc29uYWxpemFyPC9EZXNjcmlwY2lvbj4NCiAgICA8Q2FudGlkYWQ+MTwvQ2FudGlkYWQ+DQogICAgPEltcG9ydGU+MDwvSW1wb3J0ZT4NCiAgPC9MaW5lYXM+DQo8L05ld0RhdGFTZXQ+">
+      <Column Name="Descripcion" DataType="System.String"/>
+      <Column Name="Cantidad" DataType="System.Decimal"/>
+      <Column Name="Importe" DataType="System.Decimal"/>
+    </TableDataSource>
+    <Parameter Name="Empresa" DataType="System.String" AsString="EMPRESA"/>
+    <Parameter Name="NitEmpresa" DataType="System.String" AsString=""/>
+    <Parameter Name="TituloReporte" DataType="System.String" AsString="Título del nuevo reporte"/>
+    <Parameter Name="Numero" DataType="System.String" AsString=""/>
+    <Parameter Name="Fecha" DataType="System.String" AsString=""/>
+    <Parameter Name="Estado" DataType="System.String" AsString=""/>
+    <Parameter Name="Moneda" DataType="System.String" AsString="GTQ"/>
+    <Parameter Name="Usuario" DataType="System.String" AsString=""/>
+    <Parameter Name="Observaciones" DataType="System.String" AsString=""/>
+    <Parameter Name="AvisoVistaPrevia" DataType="System.String" AsString="PLANTILLA BASE · DATOS PARA DISEÑO"/>
+    <Parameter Name="Total" DataType="System.String" AsString="0.00"/>
+  </Dictionary>
+  <ReportPage Name="Pagina1" Landscape="true" PaperWidth="297" PaperHeight="210" LeftMargin="12" TopMargin="15" RightMargin="12" BottomMargin="15" Watermark.Font="Arial, 60pt">
+    <ReportTitleBand Name="Encabezado" Height="252" CanGrow="true" CanBreak="true">
+      <ShapeObject Name="MetalCabFondo" Width="1031.94" Height="71" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="7, 91, 183" Fill.EndColor="3, 23, 45" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8"/>
+      <ShapeObject Name="MetalCabPlata" Top="39" Width="1031.94" Height="81" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="White" Fill.EndColor="196, 212, 223" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" Shape="Ellipse"/>
+      <ShapeObject Name="MetalCabCian" Top="34" Width="1031.94" Height="80" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="5, 188, 212" Fill.EndColor="0, 136, 171" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" Shape="Ellipse"/>
+      <ShapeObject Name="MetalCabNoche" Width="1031.94" Height="97" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="36, 82, 117" Fill.EndColor="3, 23, 45" Fill.Angle="35" Fill.Focus="0.35" Fill.Contrast="0.8" Shape="Ellipse"/>
+      <ShapeObject Name="MetalCabSuperior" Width="1031.94" Height="46" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="22, 58, 88" Fill.EndColor="3, 23, 45" Fill.Angle="20" Fill.Focus="0.35" Fill.Contrast="0.8"/>
+      <ShapeObject Name="MetalCabBrillo" Width="1031.94" Height="2" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="White" Fill.EndColor="5, 188, 212" Fill.Angle="0" Fill.Focus="0.35" Fill.Contrast="0.8"/>
+      <ShapeObject Name="MetalLogoPlaca" Left="25.78" Top="13" Width="104.65" Height="61" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="White" Fill.EndColor="226, 235, 241" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" Shape="RoundRectangle"/>
+      <PictureObject Name="Logo" Left="34.88" Top="18" Width="86.45" Height="50"/>
+      <TextObject Name="EmpresaTexto" Left="151.67" Top="12" Width="849.94" Height="30" Text="[Empresa]" Font="Arial, 17pt, style=Bold" TextFill.Color="White"/>
+      <TextObject Name="Titulo" Left="151.67" Top="45" Width="849.94" Height="44" Text="[TituloReporte]" Font="Arial, 14pt, style=Bold" TextFill.Color="118, 233, 243"/>
+      <TextObject Name="AvisoVistaPrevia" Top="132" Width="1031.94" Height="20" Text="[AvisoVistaPrevia]" Font="Arial, 8pt, style=Bold" TextFill.Color="DarkRed"/>
+      <ShapeObject Name="MetalDatosSombra" Left="3.03" Top="162" Width="1028.91" Height="70" Border.Color="Transparent" Border.Width="0" Fill.Color="227, 234, 240" Shape="RoundRectangle"/>
+      <ShapeObject Name="MetalDatosPlaca" Top="159" Width="1027.39" Height="70" Border.Color="196, 212, 223" Border.Width="0.7" Fill="LinearGradient" Fill.StartColor="White" Fill.EndColor="240, 245, 248" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" Shape="RoundRectangle"/>
+      <TextObject Name="MetalDatosIzquierda" Left="15.17" Top="167" Width="482.6" Height="58" CanGrow="true" Text="Fecha: [Fecha]&#10;Número: [Numero]" Padding="6,3,6,3" Font="Arial, 9.5pt" TextFill.Color="20, 55, 82"/>
+      <TextObject Name="MetalDatosDerecha" Left="523.55" Top="167" Width="482.6" Height="58" CanGrow="true" Text="Moneda: [Moneda]&#10;Responsable: [Usuario]" Padding="6,3,6,3" Font="Arial, 9.5pt" TextFill.Color="20, 55, 82"/>
+    </ReportTitleBand>
+    <DataBand Name="Detalle" Height="27" CanGrow="true" CanBreak="true" DataSource="Lineas">
+      <TextObject Name="CampoDescripcion" Width="619.16" Height="28" CanGrow="true" Text="[Lineas.Descripcion]" Padding="6,6,6,6" Font="Arial, 10pt" TextFill.Color="20, 55, 82"/>
+      <TextObject Name="CampoCantidad" Left="619.16" Width="185.75" Height="28" CanGrow="true" Text="[Lineas.Cantidad]" Padding="6,6,6,6" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" Font="Arial, 10pt" TextFill.Color="20, 55, 82"/>
+      <TextObject Name="CampoImporte" Left="804.91" Width="227.03" Height="28" CanGrow="true" Text="[Lineas.Importe]" Padding="6,6,6,6" Format="Number" Format.UseLocale="true" Format.DecimalDigits="2" HorzAlign="Right" Font="Arial, 10pt" TextFill.Color="20, 55, 82"/>
+      <DataHeaderBand Name="TitulosColumnas" Height="40" RepeatOnEveryPage="true">
+        <TextObject Name="TituloDescripcion" Width="619.16" Height="38" Fill="LinearGradient" Fill.StartColor="White" Fill.EndColor="196, 212, 223" Fill.Angle="90" Fill.Focus="0" Fill.Contrast="1" Text="Descripción" Padding="6,6,6,6" Font="Arial, 10pt, style=Bold" TextFill.Color="3, 23, 45"/>
+        <TextObject Name="TituloCantidad" Left="619.16" Width="185.75" Height="38" Fill="LinearGradient" Fill.StartColor="White" Fill.EndColor="196, 212, 223" Fill.Angle="90" Fill.Focus="0" Fill.Contrast="1" Text="Cantidad" Padding="6,6,6,6" Font="Arial, 10pt, style=Bold" TextFill.Color="3, 23, 45"/>
+        <TextObject Name="TituloImporte" Left="804.91" Width="227.03" Height="38" Fill="LinearGradient" Fill.StartColor="White" Fill.EndColor="196, 212, 223" Fill.Angle="90" Fill.Focus="0" Fill.Contrast="1" Text="Importe" Padding="6,6,6,6" Font="Arial, 10pt, style=Bold" TextFill.Color="3, 23, 45"/>
+      </DataHeaderBand>
+    </DataBand>
+    <ReportSummaryBand Name="Resumen" Height="145" CanGrow="true" CanBreak="true">
+      <TextObject Name="TotalTotal" Left="464.37" Top="12" Width="567.57" Height="21" Border.Lines="Bottom" Border.Color="196, 212, 223" Fill="LinearGradient" Fill.StartColor="White" Fill.EndColor="227, 240, 247" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" Text="Total: [Total]" Font="Arial, 10pt, style=Bold" TextFill.Color="3, 23, 45"/>
+      <TextObject Name="ObservacionesTexto" Top="45" Width="1031.94" Height="26" CanGrow="true" Text="[Observaciones]" Font="Arial, 9pt" TextFill.Color="20, 55, 82"/>
+      <TextObject Name="UsuarioTexto" Top="80" Width="1031.94" Height="21" Text="Registró: [Usuario]" Font="Arial, 9pt" TextFill.Color="20, 55, 82"/>
+      <TextObject Name="NotaDocumento" Top="107" Width="1031.94" Height="36" CanGrow="true" Text="Reporte de uso interno." Font="Arial, 8pt" TextFill.Color="20, 55, 82"/>
+    </ReportSummaryBand>
+    <PageFooterBand Name="PiePagina" Height="55">
+      <ShapeObject Name="MetalPieLinea" Width="1031.94" Height="1" Border.Color="Transparent" Border.Width="0" Fill.Color="196, 212, 223"/>
+      <ShapeObject Name="MetalPiePlata" Top="23" Width="1031.94" Height="32" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="White" Fill.EndColor="196, 212, 223" Fill.Angle="90" Fill.Focus="0.35" Fill.Contrast="0.8" Shape="Ellipse"/>
+      <ShapeObject Name="MetalPieCian" Top="31" Width="743" Height="24" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="5, 188, 212" Fill.EndColor="7, 91, 183" Fill.Angle="0" Fill.Focus="0.35" Fill.Contrast="0.8" Shape="Ellipse"/>
+      <ShapeObject Name="MetalPieBase" Top="44" Width="1031.94" Height="11" Border.Color="Transparent" Border.Width="0" Fill="LinearGradient" Fill.StartColor="7, 91, 183" Fill.EndColor="3, 23, 45" Fill.Angle="0" Fill.Focus="0.35" Fill.Contrast="0.8"/>
+      <TextObject Name="MetalPieEmpresa" Top="3" Width="819.61" Height="24" CanGrow="true" Text="[Empresa]" Padding="6,3,6,3" Font="Arial, 8pt, style=Bold" TextFill.Color="20, 55, 82"/>
+      <TextObject Name="Pagina" Left="842.36" Top="3" Width="189.58" Height="24" CanGrow="true" Text="Página [Page#]" Padding="6,3,6,3" HorzAlign="Right" Font="Arial, 8pt" TextFill.Color="20, 55, 82"/>
+    </PageFooterBand>
+  </ReportPage>
+</Report>

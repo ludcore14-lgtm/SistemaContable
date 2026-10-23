@@ -1,0 +1,10 @@
+import {useEffect,useState} from 'react'
+import {request} from '../api/client'
+import {obtenerSesion} from '../api/sesion'
+export default function FotoUsuario({usuarioId,nombre,editar=false}:{usuarioId?:string;nombre:string;editar?:boolean}){
+ const sesion=obtenerSesion()!,id=usuarioId??sesion.usuarioId,base=`/api/empresas/${sesion.empresaId}/fotos-usuario/${id}`
+ const [imagen,setImagen]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('')
+ useEffect(()=>{const c=new AbortController();function cargar(){request<{dataUrl:string|null}>(base,{signal:c.signal}).then(r=>setImagen(r.dataUrl??'')).catch(()=>{if(!c.signal.aborted)setImagen('')})}cargar();window.addEventListener('foto-usuario',cargar);return()=>{c.abort();window.removeEventListener('foto-usuario',cargar)}},[base])
+ async function guardar(dataUrl:string){setBusy(true);setError('');try{await request(base,{method:'PUT',body:JSON.stringify({dataUrl})});setImagen(dataUrl);window.dispatchEvent(new Event('foto-usuario'))}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
+ return <div className={editar?'foto-usuario-editor':'foto-usuario'}>{imagen?<img src={imagen} alt={`Foto de ${nombre}`} onError={()=>setImagen('')}/>:<span className="avatar-iniciales" aria-label={`Perfil de ${nombre}`}>{nombre.trim().split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase()}</span>}{editar&&<><label>Fotografía<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>2000000){setError('Usa PNG, JPEG o WebP de hasta 2 MB.');return}const reader=new FileReader();reader.onload=()=>void guardar(String(reader.result));reader.onerror=()=>setError('No se pudo leer la imagen.');reader.readAsDataURL(f)}}/></label><small>PNG, JPEG o WebP · máximo 2 MB.</small>{imagen&&<button type="button" disabled={busy} onClick={()=>void guardar('')}>Quitar foto</button>}{busy&&<p role="status">Guardando foto…</p>}{error&&<p role="alert">{error}</p>}</>}</div>
+}

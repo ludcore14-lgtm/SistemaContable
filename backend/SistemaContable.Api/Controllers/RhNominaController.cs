@@ -1,0 +1,51 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using SistemaContable.Api.Models.Entities;
+using SistemaContable.Api.Services.Rh;
+namespace SistemaContable.Api.Controllers;
+public sealed record RhNominaInput(string Nombre,string Tipo,DateOnly Desde,DateOnly Hasta);
+public sealed record RhDetalleInput(Guid Version,Guid EmpleadoId,decimal Dias,decimal Extras,decimal Descuentos,decimal BasePatronalIgss,bool AplicaIrtra,bool AplicaIntecap,decimal IngresosGravadosAnuales,decimal IgssAnual,decimal OtrasDeduccionesAnuales,decimal IsrRetenidoAnterior,int PeriodosPendientes,decimal PromedioOrdinario,decimal IsrAjusteManual,bool Revisado,string Observaciones);
+public sealed record RhEstadoNominaInput(Guid Version,string Estado,string Motivo);
+public sealed partial class RhController{
+ [HttpGet("nominas"),RhAcceso("rh.nomina.ver")]
+ public async Task<IActionResult> Nominas(Guid empresaId,CancellationToken ct)=>Ok(await db.Set<RhNomina>().AsNoTracking().Where(x=>x.EmpresaId==empresaId).OrderByDescending(x=>x.Desde).Take(100).ToListAsync(ct));
+ [HttpGet("nominas/{id:guid}"),RhAcceso("rh.nomina.ver")]
+ public async Task<IActionResult> Nomina(Guid empresaId,Guid id,CancellationToken ct){var n=await db.Set<RhNomina>().AsNoTracking().SingleOrDefaultAsync(x=>x.EmpresaId==empresaId&&x.Id==id,ct);if(n==null)return NotFound();return Ok(new{nomina=n,detalles=await db.Set<RhNominaDetalle>().AsNoTracking().Where(x=>x.EmpresaId==empresaId&&x.NominaId==id).OrderBy(x=>x.NombreEmpleado).ToListAsync(ct)});}
+ [HttpPost("nominas"),RhAcceso("rh.nomina.editar")]
+ public async Task<IActionResult> CrearNomina(Guid empresaId,RhNominaInput p,CancellationToken ct){await using var tx=await db.Database.BeginTransactionAsync(ct);await Bloquear(empresaId,ct);if(p.Hasta<p.Desde||p.Desde.Year<2000||p.Tipo is not("Sueldos" or "Aguinaldo" or "Bono14" or "Liquidacion")||p.Tipo=="Sueldos"&&(p.Desde.Year!=p.Hasta.Year||p.Desde.Month!=p.Hasta.Month))throw new ArgumentException("Selecciona fechas y tipo válidos. Los sueldos deben corresponder al mismo mes.");if(p.Tipo is "Aguinaldo" or "Bono14" && (p.Hasta.DayNumber-p.Desde.DayNumber>365||p.Desde.Day!=1||p.Desde.Month!=(p.Tipo=="Aguinaldo"?12:7)))throw new ArgumentException("Para aguinaldo inicia el período el 1 de diciembre; para Bono 14 el 1 de julio. Usa hasta un año de servicio.");var n=new RhNomina{EmpresaId=empresaId,Nombre=Texto(p.Nombre,160,true),Tipo=p.Tipo,Desde=p.Desde,Hasta=p.Hasta,PreparadorId=Actor};db.Add(n);Auditar(empresaId,n.Id,"Nómina creada");await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);return Ok(n);}
+ [HttpPost("nominas/{id:guid}/detalle"),RhAcceso("rh.nomina.editar")]
+ public async Task<IActionResult> DetalleNomina(Guid empresaId,Guid id,RhDetalleInput p,CancellationToken ct){await using var tx=await db.Database.BeginTransactionAsync(ct);await Bloquear(empresaId,ct);var n=await db.Set<RhNomina>().SingleOrDefaultAsync(x=>x.EmpresaId==empresaId&&x.Id==id,ct)??throw new ArgumentException("Nómina inexistente.");Version(n,p.Version);if(n.Estado!="Borrador")throw new InvalidOperationException("Solo se puede editar una nómina en borrador.");var e=await Empleado(empresaId,p.EmpleadoId,ct,false);if(e.FechaIngreso>n.Hasta||e.FechaBaja<n.Desde)throw new ArgumentException("El empleado no prestó servicios en ese período.");
+  if(await(from linea in db.Set<RhNominaDetalle>() join otra in db.Set<RhNomina>() on linea.NominaId equals otra.Id where linea.EmpresaId==empresaId&&linea.EmpleadoId==e.Id&&otra.Id!=n.Id&&otra.Tipo==n.Tipo&&otra.Estado!="Anulada"&&otra.Desde<=n.Hasta&&otra.Hasta>=n.Desde select linea.Id).AnyAsync(ct))throw new InvalidOperationException("El empleado ya está incluido en otra nómina del mismo tipo y período.");
+  var contratos=await db.Set<RhContrato>().Where(x=>x.EmpresaId==empresaId&&x.EmpleadoId==e.Id&&x.Inicio<=n.Hasta&&(x.Fin==null||x.Fin>=n.Desde)).OrderByDescending(x=>x.Inicio).ToListAsync(ct);var contrato=contratos.FirstOrDefault()??throw new ArgumentException("Registra un contrato que cubra el período.");if(n.Tipo=="Sueldos"&&contratos.Count>1)throw new ArgumentException("Hay un cambio de contrato dentro del período. Divide la nómina en períodos sin cruce.");
+  foreach(var importe in new[]{p.Extras,p.Descuentos,p.BasePatronalIgss,p.IngresosGravadosAnuales,p.IgssAnual,p.OtrasDeduccionesAnuales,p.IsrRetenidoAnterior,p.PromedioOrdinario})Importe(importe);Importe(p.IsrAjusteManual,true);
+  if(p.Dias<=0||p.Dias>366||decimal.Round(p.Dias,2)!=p.Dias)throw new ArgumentException("Cantidad de días inválida.");
+  var d=await db.Set<RhNominaDetalle>().SingleOrDefaultAsync(x=>x.EmpresaId==empresaId&&x.NominaId==n.Id&&x.EmpleadoId==e.Id,ct);var nuevo=d==null;d??=new RhNominaDetalle{EmpresaId=empresaId,NominaId=n.Id,EmpleadoId=e.Id};
+  var nombre=await db.EmpleadosActivos.Where(x=>x.Id==e.EmpleadoActivoId&&x.EmpresaId==empresaId).Select(x=>x.Nombre).SingleAsync(ct);d.NombreEmpleado=nombre;d.Dias=p.Dias;d.Extras=p.Extras;d.Descuentos=p.Descuentos;
+  if(n.Tipo=="Sueldos"){
+   var ini=n.Desde>contrato.Inicio?n.Desde:contrato.Inicio;var fin=contrato.Fin is {} fecha&&fecha<n.Hasta?fecha:n.Hasta;
+   if(e.FechaIngreso>ini)ini=e.FechaIngreso;if(e.FechaBaja is {} baja&&baja<fin)fin=baja;
+   var diasMax=NominaGuatemala.DiasPago(ini,fin);
+   if(p.Dias>diasMax||p.PeriodosPendientes<1||p.PeriodosPendientes>24)throw new ArgumentException("Revisa los días pagados y períodos de retención pendientes.");
+   d.Sueldo=NominaGuatemala.Moneda(contrato.SueldoMensual*p.Dias/30m);d.Bonificacion=NominaGuatemala.Moneda(contrato.BonificacionIncentivo*p.Dias/30m);d.BaseIgss=contrato.AplicaIgss?d.Sueldo+p.Extras:0;
+   if(contrato.AplicaIgss&&p.BasePatronalIgss<d.BaseIgss)throw new ArgumentException("La base patronal debe cubrir al menos el devengado afecto. Revisa también la cuota mínima aplicable.");
+   d.IgssLaboral=NominaGuatemala.Cuota(d.BaseIgss,4.83m);d.IgssPatronal=contrato.AplicaIgss?NominaGuatemala.Cuota(p.BasePatronalIgss,10.67m):0;d.Irtra=p.AplicaIrtra?NominaGuatemala.Cuota(d.Sueldo+p.Extras,1):0;d.Intecap=p.AplicaIntecap?NominaGuatemala.Cuota(d.Sueldo+p.Extras,1):0;
+   var anual=NominaGuatemala.IsrAnual(p.IngresosGravadosAnuales,p.IgssAnual,p.OtrasDeduccionesAnuales,n.Hasta.Year);d.Isr=Math.Max(0,NominaGuatemala.Moneda((anual-p.IsrRetenidoAnterior)/p.PeriodosPendientes)+p.IsrAjusteManual);
+   d.DetalleCalculo=$"GT-2026 · mensual/30 × {p.Dias}; IGSS 4.83%/10.67%; base patronal {p.BasePatronalIgss}; ISR anual proyectado {anual}; retenido previo {p.IsrRetenidoAnterior}; períodos {p.PeriodosPendientes}; deducción personal 51024. Ajuste ISR {p.IsrAjusteManual}. ";
+  }else{
+   if(n.Tipo=="Liquidacion"){d.Sueldo=p.PromedioOrdinario;d.DetalleCalculo="Liquidación manual: monto base validado por responsable. Incluir prestaciones pendientes en extras y documentar cada concepto. ";}
+   else{if(p.Dias>Math.Min(366,(e.FechaBaja is {} baja&&baja<n.Hasta?baja:n.Hasta).DayNumber-(e.FechaIngreso>n.Desde?e.FechaIngreso:n.Desde).DayNumber+1))throw new ArgumentException("Los días de servicio exceden el período anual seleccionado.");d.Sueldo=NominaGuatemala.Prestacion(p.PromedioOrdinario,p.Dias);d.DetalleCalculo=$"{n.Tipo}: promedio ordinario verificado {p.PromedioOrdinario} × días/365, máximo un salario anual. ";}
+   d.Bonificacion=0;d.BaseIgss=0;d.IgssLaboral=0;d.IgssPatronal=0;d.Irtra=0;d.Intecap=0;d.Isr=Math.Max(0,p.IsrAjusteManual);
+  }
+  d.ParametrosJson=System.Text.Json.JsonSerializer.Serialize(p,new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));d.DetalleCalculo+=Texto(p.Observaciones,500,true);d.Revisado=p.Revisado;d.Neto=NominaGuatemala.Moneda(d.Sueldo+d.Bonificacion+d.Extras-d.Descuentos-d.IgssLaboral-d.Isr);if(d.Neto<0)throw new ArgumentException("Los descuentos no pueden superar los ingresos.");d.Version=Guid.NewGuid();n.Version=Guid.NewGuid();if(nuevo)db.Add(d);Auditar(empresaId,n.Id,"Detalle nómina guardado");await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);return Ok(new{version=n.Version,detalle=d});
+ }
+ [HttpDelete("nominas/{id:guid}/detalle/{empleadoId:guid}"),RhAcceso("rh.nomina.editar")]
+ public async Task<IActionResult> QuitarDetalle(Guid empresaId,Guid id,Guid empleadoId,Guid version,CancellationToken ct){await using var tx=await db.Database.BeginTransactionAsync(ct);await Bloquear(empresaId,ct);var n=await db.Set<RhNomina>().SingleOrDefaultAsync(x=>x.EmpresaId==empresaId&&x.Id==id,ct)??throw new ArgumentException("Nómina inexistente.");Version(n,version);if(n.Estado!="Borrador")throw new InvalidOperationException("Solo se quitan detalles de borradores.");var d=await db.Set<RhNominaDetalle>().SingleOrDefaultAsync(x=>x.EmpresaId==empresaId&&x.NominaId==id&&x.EmpleadoId==empleadoId,ct)??throw new ArgumentException("Detalle inexistente.");db.Remove(d);n.Version=Guid.NewGuid();Auditar(empresaId,n.Id,"Detalle borrador retirado",d.NombreEmpleado);await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);return Ok(new{version=n.Version});}
+ [HttpPost("nominas/{id:guid}/estado"),RhAcceso("rh.nomina.aprobar")]
+ public async Task<IActionResult> EstadoNomina(Guid empresaId,Guid id,RhEstadoNominaInput p,CancellationToken ct){await using var tx=await db.Database.BeginTransactionAsync(ct);await Bloquear(empresaId,ct);var n=await db.Set<RhNomina>().SingleOrDefaultAsync(x=>x.Id==id&&x.EmpresaId==empresaId,ct)??throw new ArgumentException("Nómina inexistente.");Version(n,p.Version);var motivo=Texto(p.Motivo,500,true);
+  if(p.Estado=="Aprobada"&&n.Estado=="Borrador"){var detalles=await db.Set<RhNominaDetalle>().Where(x=>x.EmpresaId==empresaId&&x.NominaId==id).ToListAsync(ct);if(detalles.Count==0||detalles.Any(x=>!x.Revisado))throw new InvalidOperationException("Registra y revisa todos los detalles antes de aprobar.");n.AprobadorId=Actor;}
+  else if(p.Estado=="Pagada"&&n.Estado=="Aprobada")n.ReferenciaPago=Texto(p.Motivo,160,true);
+  else if(p.Estado=="Anulada"&&n.Estado is "Borrador" or "Aprobada")n.MotivoAnulacion=motivo;
+  else throw new InvalidOperationException("Cambio de estado no permitido. Una nómina pagada se conserva sin anular ni editar.");
+  n.Estado=p.Estado;n.Version=Guid.NewGuid();Auditar(empresaId,n.Id,"Nómina "+p.Estado,motivo);await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);return Ok(n);
+ }
+}

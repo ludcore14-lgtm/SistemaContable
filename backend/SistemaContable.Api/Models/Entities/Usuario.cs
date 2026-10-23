@@ -2,6 +2,9 @@ namespace SistemaContable.Api.Models.Entities;
 
 public sealed class Usuario : AuditableEntity
 {
+    // Null is reserved for bootstrap administration or legacy accounts without a company.
+    public Guid? EmpresaId { get; set; }
+
     public required string Nombre { get; set; }
 
     public string? Correo { get; set; }
@@ -18,5 +21,6 @@ public sealed class Usuario : AuditableEntity
 
     public bool Activo { get; set; } = true;
 
+    public bool EsPropietario { get; set; } = false;
     public bool EsSuperUsuario { get; set; } = false;
 }

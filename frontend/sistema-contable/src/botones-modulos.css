@@ -1,0 +1,34 @@
+/* Estilo común solicitado para las acciones de todos los módulos. */
+@media screen {
+ .application-content button,
+ dialog.modal-operacion button {
+  color: #fff;
+  border: 1px solid #0097c6;
+  background: linear-gradient(110deg, #0064be 0%, #008bd0 55%, #00b6c9 100%);
+  box-shadow: inset 0 1px 0 #ffffff42, 0 3px 8px #006a9e26;
+  font-weight: 600;
+  transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
+ }
+ .application-content button:not(:disabled):hover,
+ dialog.modal-operacion button:not(:disabled):hover {
+  color: #fff;
+  border-color: #00b3d0;
+  background: linear-gradient(110deg, #0879cf 0%, #009ed5 55%, #00bdc9 100%);
+  box-shadow: inset 0 1px 0 #ffffff55, 0 5px 13px #007ea43d;
+  transform: translateY(-2px);
+ }
+ .application-content button:not(:disabled):active,
+ dialog.modal-operacion button:not(:disabled):active {
+  transform: translateY(1px) scale(.97);
+  box-shadow: inset 0 2px 4px #00376340, 0 1px 3px #006a9e26;
+ }
+ .application-content button:focus-visible,
+ dialog.modal-operacion button:focus-visible { outline: 3px solid #58dbe9; outline-offset: 3px; }
+ .application-content button:disabled,
+ dialog.modal-operacion button:disabled { opacity: .5; transform: none; box-shadow: none; cursor: not-allowed; }
+ .correo-documento-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+ .correo-documento-acciones > [data-acciones-frx] { display: contents; }
+}
+@media (prefers-reduced-motion: reduce) {
+ .application-content button, dialog.modal-operacion button { transition: none !important; transform: none !important; }
+}

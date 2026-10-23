@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 88"><defs><linearGradient id="kensei" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#f4f8ff"/><stop offset=".2" stop-color="#07cafa"/><stop offset=".42" stop-color="#008cff"/><stop offset=".62" stop-color="#dce9f4"/><stop offset=".8" stop-color="#fff"/><stop offset="1" stop-color="#03dfec"/></linearGradient><linearGradient id="steel" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="64"><stop offset="0" stop-color="#ffffff"/><stop offset=".22" stop-color="#bddeed"/><stop offset=".46" stop-color="#f9ffff"/><stop offset=".5" stop-color="#6d99bb"/><stop offset=".75" stop-color="#d5ecf8"/><stop offset="1" stop-color="#5688aa"/></linearGradient><linearGradient id="blueSteel" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="64"><stop offset="0" stop-color="#d4faff"/><stop offset=".3" stop-color="#02d7ef"/><stop offset=".48" stop-color="#9decff"/><stop offset=".52" stop-color="#0079d5"/><stop offset="1" stop-color="#00baff"/></linearGradient></defs><g fill="none" stroke-width="8" stroke-linejoin="bevel" stroke-linecap="square">
+<path stroke="url(#steel)" d="M12 60V12M75 12L15 37L78 60"/>
+<path stroke="url(#blueSteel)" d="M163 12H102V60H163M103 36H155"/>
+<path stroke="url(#blueSteel)" d="M193 60V12L258 60V12"/>
+<path stroke="url(#steel)" d="M350 12H295L283 22V30L295 36H338L350 43V50L338 60H283"/>
+<path stroke="url(#steel)" d="M438 12H377V60H438M377 36H430"/>
+<path stroke="url(#blueSteel)" d="M470 12V60"/>
+</g></svg>

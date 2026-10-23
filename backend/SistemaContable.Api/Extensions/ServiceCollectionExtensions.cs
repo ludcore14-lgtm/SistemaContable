@@ -25,6 +25,12 @@ public static class ServiceCollectionExtensions
 
     public static IServiceCollection AddApplicationServices(this IServiceCollection services)
     {
+        services.AddDataProtection();
+        services.AddScoped<ActivosContablesService>();
+        services.AddScoped<SistemaContable.Api.Services.Fel.ConexionFel>();
+        services.AddScoped<ConciliacionesService>();
+        services.AddScoped<SistemaContable.Api.Services.Compras.AnticiposProveedorService>();
+        services.AddScoped<SistemaContable.Api.Services.Compras.AplicacionesSaldoProveedorService>();
         services.AddScoped<SistemaContable.Api.Services.Compras.ReversionesPagoService>();
         services.AddScoped<SistemaContable.Api.Services.Compras.PagosProveedorService>();
         services.AddScoped<SistemaContable.Api.Services.Compras.EstadoProveedorService>();

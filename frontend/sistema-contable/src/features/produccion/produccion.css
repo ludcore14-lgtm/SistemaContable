@@ -1,0 +1,21 @@
+.orden-produccion-imprimible header{margin-bottom:16px;border-bottom:1px solid #c7d5e3;padding-bottom:10px}
+.orden-produccion-imprimible table{width:100%}
+.orden-produccion-imprimible th,.orden-produccion-imprimible td{white-space:normal;overflow-wrap:anywhere}
+.orden-produccion-imprimible td:nth-last-child(-n+2){text-align:right}
+.orden-produccion-anulada{color:#b91c1c;font-weight:700;border:1px solid #b91c1c;padding:8px}
+.orden-produccion-pie{font-size:12px;color:#526579;margin-top:20px}
+@media print{
+ @page orden-produccion{size:A4 portrait;margin:14mm}
+ body:has(.orden-produccion-imprimible) *:not(:has(.orden-produccion-imprimible)):not(.orden-produccion-imprimible):not(.orden-produccion-imprimible *){display:none!important}
+ html:has(.orden-produccion-imprimible),body:has(.orden-produccion-imprimible),body *:has(.orden-produccion-imprimible){display:block!important;position:static!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;overflow:visible!important;border:0!important;box-shadow:none!important;background:white!important}
+ .orden-produccion-imprimible{page:orden-produccion;position:static!important;width:100%!important;color:#111!important;font:10pt/1.35 Arial,sans-serif}
+ .orden-produccion-imprimible header{display:block!important;break-inside:avoid}
+ .orden-produccion-imprimible h2{font-size:16pt}.orden-produccion-imprimible h3{font-size:13pt}
+ .orden-produccion-imprimible .table-wrap{overflow:visible!important}
+ .orden-produccion-imprimible table{width:100%!important;min-width:0!important;table-layout:fixed;border-collapse:collapse;font-size:9pt}
+ .orden-produccion-imprimible thead{display:table-header-group}.orden-produccion-imprimible tr{break-inside:avoid}
+ .orden-produccion-imprimible th,.orden-produccion-imprimible td{padding:6px!important;border-bottom:1px solid #c7d5e3;white-space:normal!important;overflow-wrap:anywhere}
+ .orden-produccion-imprimible th:first-child{width:32%}.orden-produccion-imprimible th:nth-child(2){width:21%}
+ .orden-produccion-imprimible .orden-produccion-anulada{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .orden-produccion-imprimible p{break-inside:avoid}
+}

@@ -6,6 +6,7 @@ namespace SistemaContable.Api.Services.Seguridad;
 
 public sealed class AuthService : IAuthService
 {
+    private static readonly SemaphoreSlim SesionGate = new(1,1);
     private readonly ApplicationDbContext _dbContext;
     private readonly IPasswordService _passwordService;
     private readonly IJwtTokenService _jwtTokenService;
@@ -27,12 +28,20 @@ public sealed class AuthService : IAuthService
         var identificador = (request.NombreUsuario ?? request.Correo ?? string.Empty).Trim().ToLowerInvariant();
         if (identificador.Length == 0) return null;
 
-        var usuario = await _dbContext.Usuarios
+        var candidatos = await _dbContext.Usuarios
             .AsNoTracking()
-            .FirstOrDefaultAsync(
-                x => x.Activo && (x.NombreUsuario.ToLower() == identificador ||
-                    (x.Correo != null && x.Correo.ToLower() == identificador)),
-                cancellationToken);
+            .Where(x =>
+                (request.EmpresaId.HasValue && x.EmpresaId == request.EmpresaId.Value) &&
+                (x.NombreUsuario.ToLower() == identificador ||
+                 (x.Correo != null && x.Correo.ToLower() == identificador)))
+            .Take(2).ToListAsync(cancellationToken);
+        if (candidatos.Count == 0)
+            candidatos = await _dbContext.Usuarios.AsNoTracking()
+                .Where(x => x.EmpresaId == null && x.EsSuperUsuario &&
+                    (x.NombreUsuario.ToLower() == identificador || (x.Correo != null && x.Correo.ToLower() == identificador)))
+                .Take(2).ToListAsync(cancellationToken);
+        // Never choose a row by password or arbitrary ordering when aliases collide.
+        var usuario = candidatos.Count == 1 ? candidatos[0] : null;
 
         if (usuario is null)
         {
@@ -45,6 +54,8 @@ public sealed class AuthService : IAuthService
         {
             usuario = await _dbContext.Usuarios.FromSqlInterpolated($"SELECT * FROM Usuarios WITH (UPDLOCK, ROWLOCK) WHERE Id = {usuario.Id}")
                 .AsNoTracking().SingleAsync(cancellationToken);
+            if (!(usuario.EmpresaId == request.EmpresaId && request.EmpresaId.HasValue) &&
+                !(usuario.EmpresaId == null && usuario.EsSuperUsuario)) return null;
             var now = DateTimeOffset.UtcNow;
             if (!usuario.Activo) return null;
             if (usuario.Bloqueado && (usuario.BloqueadoHastaUtc == null || usuario.BloqueadoHastaUtc > now)) throw LoginDenegadoException.Bloqueado();
@@ -72,6 +83,7 @@ public sealed class AuthService : IAuthService
             join empresa in _dbContext.Empresas.AsNoTracking()
                 on usuarioEmpresa.EmpresaId equals empresa.Id
             where usuarioEmpresa.UsuarioId == usuario.Id
+                  && (usuario.EmpresaId == null && usuario.EsSuperUsuario || usuarioEmpresa.EmpresaId == usuario.EmpresaId)
                   && usuarioEmpresa.Activo
                   && empresa.Activa
             orderby empresa.Nombre
@@ -82,7 +94,7 @@ public sealed class AuthService : IAuthService
             })
             .ToListAsync(cancellationToken);
 
-        if (usuario.EsSuperUsuario)
+        if (usuario.EsSuperUsuario && usuario.EmpresaId == null)
             empresas = await _dbContext.Empresas.AsNoTracking().Where(x => x.Activa)
                 .OrderBy(x => x.Nombre).Select(x => new EmpresaUsuarioResponse { Id = x.Id, Nombre = x.Nombre }).ToListAsync(cancellationToken);
 
@@ -92,6 +104,11 @@ public sealed class AuthService : IAuthService
             seleccion = await SeleccionarEmpresaAsync(usuario.Id, new SeleccionarEmpresaRequest { EmpresaId = request.EmpresaId.Value }, cancellationToken);
             if (seleccion == null) throw LoginDenegadoException.SinEmpresa();
         }
+        await SesionGate.WaitAsync(cancellationToken);
+        try {
+        JwtTokenService.NuevaSesion(usuario.Id);
+        if (request.EmpresaId.HasValue)
+            seleccion = await SeleccionarEmpresaAsync(usuario.Id, new SeleccionarEmpresaRequest { EmpresaId = request.EmpresaId.Value }, cancellationToken);
         var token = seleccion?.Token ?? _jwtTokenService.GenerateToken(usuario);
 
         return new LoginResponse
@@ -101,11 +118,13 @@ public sealed class AuthService : IAuthService
             Correo = usuario.Correo,
             NombreUsuario = usuario.NombreUsuario,
             EsSuperUsuario = usuario.EsSuperUsuario,
+            EsPropietario = usuario.EsPropietario,
             Token = token,
             EmpresaId = seleccion?.EmpresaId,
             Permisos = seleccion?.Permisos ?? [],
             Empresas = empresas
         };
+        } finally { SesionGate.Release(); }
     }
 
     public async Task<SeleccionarEmpresaResponse?> SeleccionarEmpresaAsync(
@@ -119,7 +138,7 @@ public sealed class AuthService : IAuthService
                 x => x.Id == usuarioId && x.Activo && (!x.Bloqueado || (x.BloqueadoHastaUtc != null && x.BloqueadoHastaUtc <= DateTimeOffset.UtcNow)),
                 cancellationToken);
 
-        if (usuario is null)
+        if (usuario is null || (usuario.EmpresaId != request.EmpresaId && !(usuario.EmpresaId == null && usuario.EsSuperUsuario)))
         {
             return null;
         }

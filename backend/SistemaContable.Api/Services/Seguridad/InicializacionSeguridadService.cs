@@ -56,6 +56,7 @@ public sealed class InicializacionSeguridadService
 
         var usuario = new Usuario
         {
+            EmpresaId = empresa.Id,
             Id = Guid.NewGuid(),
             Nombre = nombre,
             NombreUsuario = "admin",

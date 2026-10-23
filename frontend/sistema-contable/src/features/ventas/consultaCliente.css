@@ -1,0 +1,9 @@
+.consulta-cliente { border: 1px solid #cbd8e9; background: #f8fafc; border-radius: 12px; padding: 20px; margin: 16px 0 24px; }
+.consulta-cliente h3 { margin: 0 0 12px; }
+.consulta-cliente-campos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.consulta-cliente-acciones { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 16px 0; }
+.cliente-elegido { background: white; padding: 16px; border-left: 4px solid #2563eb; margin-bottom: 12px; border-radius: 8px; }
+.consulta-cliente table td { white-space: normal !important; }
+@media (max-width: 900px) { .consulta-cliente-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .consulta-cliente-campos { grid-template-columns: minmax(0, 1fr); } }
+.form-grid > .consulta-cliente { grid-column: 1 / -1; }

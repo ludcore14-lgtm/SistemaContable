@@ -1,0 +1,56 @@
+.ficha-medica { min-width: 0; }
+.ficha-medica p, .ficha-medica small { overflow-wrap: anywhere; }
+.ficha-medica form { margin-top: 16px; }
+.ficha-medica .ficha-medica-campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 24px;
+  min-width: 0;
+  margin: 0;
+  padding: 18px;
+}
+.ficha-medica .ficha-medica-campos > label {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+.ficha-medica .ficha-medica-campos > label:first-child {
+  grid-column: 1 / -1;
+}
+.ficha-medica .ficha-medica-campos textarea,
+.ficha-medica .ficha-medica-campos select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0;
+  font: inherit;
+}
+.ficha-medica .ficha-medica-campos textarea {
+  min-height: 128px;
+  padding: 10px 12px;
+  resize: vertical;
+  line-height: 1.5;
+}
+.ficha-medica .ficha-medica-campos > p,
+.ficha-medica .ficha-medica-acciones {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.ficha-medica .ficha-medica-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ficha-medica .ficha-medica-revisiones { margin-top: 14px; }
+@media (max-width: 740px) {
+  .ficha-medica .ficha-medica-campos {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+    gap: 16px;
+  }
+}

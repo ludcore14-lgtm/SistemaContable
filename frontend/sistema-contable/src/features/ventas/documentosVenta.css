@@ -1,0 +1,14 @@
+.documentos-venta .venta-linea { border: 1px solid #dbe4f0; border-radius: 10px; padding: 16px; margin: 16px 0; }
+.documentos-venta .documento-acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
+.documentos-venta .venta-revision { border: 2px solid #2563eb; padding: 16px; margin-top: 24px; border-radius: 10px; }
+.documentos-venta table td:not(:first-child) { white-space: nowrap; }
+.documento-comercial table { width: 100%; }
+.documento-comercial td:last-child { text-align: right; }
+.documento-comercial small { display: block; white-space: normal; }
+.documento-comercial h2, .documento-comercial h3 { margin: 12px 0; }
+.documento-comercial td { padding: 10px; }
+
+.reporte-imprimible.documento-comercial {position:relative;isolation:isolate;}
+.factura-anulada-aviso {color:#b91c1c!important;font-weight:800;font-size:18px;}
+.factura-anulada-marca {position:absolute;top:220px;left:50%;transform:translateX(-50%) rotate(-28deg);font-size:clamp(60px,12vw,130px);font-weight:900;color:rgba(185,28,28,.18);pointer-events:none;z-index:-1;white-space:nowrap;}
+@media print {.factura-anulada-aviso,.factura-anulada-marca {print-color-adjust:exact;-webkit-print-color-adjust:exact;} .factura-anulada-marca {font-size:110px;top:65mm;z-index:1;}}

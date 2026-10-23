@@ -85,8 +85,16 @@ public sealed class AuthController : ControllerBase
             });
         }
 
-        if (!Guid.TryParse(User.FindFirstValue("empresaId"), out var empresaSesion) || empresaSesion != request.EmpresaId)
-            return StatusCode(403, new { message = "Para cambiar de empresa, cierra sesión y selecciónala al iniciar sesión." });
+        var empresaSesionTexto = User.FindFirstValue("empresaId");
+
+        if (!Guid.TryParse(empresaSesionTexto, out var empresaSesion) ||
+            empresaSesion != request.EmpresaId)
+        {
+            return StatusCode(403, new
+            {
+                message = "Para elegir o cambiar de empresa, cierra sesión y selecciónala al iniciar sesión."
+            });
+        }
 
         var response = await _authService.SeleccionarEmpresaAsync(
             usuarioId,
@@ -98,6 +106,8 @@ public sealed class AuthController : ControllerBase
             return Forbid();
         }
 
+        if (!JwtTokenService.SesionValida(usuarioId, User.FindFirstValue("sid")))
+            return Unauthorized(new { codigo = "sesion_reemplazada", message = "Tu sesión terminó porque se inició sesión en otro dispositivo." });
         return Ok(response);
     }
 }

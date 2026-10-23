@@ -6,8 +6,8 @@ namespace SistemaContable.Api.Controllers;
 
 [ApiController]
 [Route("api")]
-public sealed class CuentasContablesController(
-    ICuentaContableService cuentaService) : ControllerBase
+public sealed partial class CuentasContablesController(
+    ICuentaContableService cuentaService, SistemaContable.Api.Data.ApplicationDbContext db) : ControllerBase
 {
     [HttpGet("empresas/{empresaId:guid}/cuentas-contables")]
     [ProducesResponseType<IReadOnlyList<CuentaContableRespuestaDto>>(

@@ -9,12 +9,18 @@ namespace SistemaContable.Api.Services.Inventario;
 
 public sealed class CatalogoInventarioService(ApplicationDbContext db)
 {
+    private static decimal? Precio(string? valor) {
+        if (string.IsNullOrWhiteSpace(valor)) return null;
+        if (!System.Text.RegularExpressions.Regex.IsMatch(valor, @"^\d{1,10}(\.\d{1,2})?$") || !decimal.TryParse(valor, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var precio) || precio > 9999999999.99m) throw new ArgumentException("El precio debe ser positivo o cero, con hasta dos decimales y sin separadores de miles.");
+        return precio;
+    }
     public static bool TipoValido(string tipo) => tipo is "unidades" or "bodegas" or "productos";
-    public static bool TipoProductoValido(string? tipo) => tipo is "ActivoFijo" or "Venta" or "Produccion";
+    public static bool TipoProductoValido(string? tipo) => tipo is "ActivoFijo" or "Venta" or "Produccion" or "Servicio";
 
     private async Task ValidarAsignacionAsync(Guid empresaId, Guid? bodegaId, string? tipoProducto, CancellationToken ct)
     {
         if (!TipoProductoValido(tipoProducto)) throw new ArgumentException("Selecciona el tipo de producto: activo fijo, para venta o para producción.");
+        if(tipoProducto=="Servicio"){if(bodegaId!=null)throw new ArgumentException("Un servicio no tiene bodega ni existencias.");return;}
         if (bodegaId is null || bodegaId == Guid.Empty) throw new ArgumentException("Selecciona una bodega predeterminada.");
         if (!await db.Bodegas.AnyAsync(x => x.Id == bodegaId && x.EmpresaId == empresaId && x.Activo, ct))
             throw new InvalidOperationException("La bodega debe estar activa y pertenecer a esta empresa.");
@@ -61,9 +67,14 @@ public sealed class CatalogoInventarioService(ApplicationDbContext db)
 
     private async Task<CatalogoInventarioResponse> GuardarAsync<T>(Guid empresaId, string tipo, Guid? id, CatalogoInventarioRequest input, CancellationToken ct) where T : RegistroInventario, new()
     {
+        if (tipo != "productos" && (input.PrecioVentaGTQ is not null || input.PrecioVentaUSD is not null)) throw new ArgumentException("Los precios corresponden únicamente a artículos.");
         // Serializa validación y cambio para que desactivar una unidad no compita con asignarla.
-        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        await using var tx = db.Database.CurrentTransaction == null ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct) : null;
+        if(tx!=null)await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int;EXEC @r=sys.sp_getapplock @Resource={"inventario-movimientos-"+empresaId},@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000;IF @r<0 THROW 51000,'Inventario ocupado',1;",ct);
         await EmpresaAsync(empresaId, true, ct);
+        TipoArticulo? clasificacion=null;
+        if(tipo=="productos"){clasificacion=await new TiposArticuloService(db).Resolver(empresaId,input.TipoArticuloId,input.TipoProducto,ct);input.TipoProducto=clasificacion.Comportamiento;if(!id.HasValue&&string.IsNullOrWhiteSpace(input.Codigo))input.Codigo=await new TiposArticuloService(db).Siguiente(empresaId,clasificacion,ct);}
+        if(string.IsNullOrWhiteSpace(input.Codigo))throw new ArgumentException("El código de unidad o bodega es obligatorio.");
         var codigo = input.Codigo.Trim().ToUpperInvariant();
         var nombre = input.Nombre.Trim();
         if (string.IsNullOrWhiteSpace(nombre)) throw new ArgumentException("El nombre es obligatorio.");
@@ -102,11 +113,15 @@ public sealed class CatalogoInventarioService(ApplicationDbContext db)
                 input.TipoProducto,
                 ct);
 
+            if(id.HasValue&&articulo.TipoProducto!=input.TipoProducto&&(await db.ActivosFijos.AnyAsync(x=>x.ArticuloId==articulo.Id,ct)||await db.MovimientosInventario.AnyAsync(x=>x.ArticuloId==articulo.Id,ct)||await db.DocumentosVenta.AnyAsync(x=>x.DatosJson.Contains(articulo.Id.ToString()),ct)||await db.PreparacionesFacturaVenta.AnyAsync(x=>x.DatosJson.Contains(articulo.Id.ToString()),ct)))throw new InvalidOperationException("El artículo tiene operaciones históricas; conserva su comportamiento.");
+            articulo.TipoArticuloId=clasificacion!.Id;
             articulo.UnidadMedidaId = input.UnidadMedidaId.Value;
             articulo.BodegaPredeterminadaId = input.BodegaPredeterminadaId;
             articulo.TipoProducto = input.TipoProducto;
+            articulo.PrecioVentaGTQ = input.TipoProducto is "Venta" or "Servicio" ? Precio(input.PrecioVentaGTQ) : null;
+            articulo.PrecioVentaUSD = input.TipoProducto is "Venta" or "Servicio" ? Precio(input.PrecioVentaUSD) : null;
 
-            if (!await db.ArticulosBodegas.AnyAsync(
+            if (input.TipoProducto!="Servicio" && !await db.ArticulosBodegas.AnyAsync(
                     x => x.EmpresaId == empresaId &&
                         x.ArticuloId == row.Id &&
                         x.BodegaId == input.BodegaPredeterminadaId, ct))
@@ -146,13 +161,13 @@ public sealed class CatalogoInventarioService(ApplicationDbContext db)
         row.Codigo = codigo; row.Nombre = nombre;
         if (!id.HasValue) db.Set<T>().Add(row);
         await PersistirAsync(ct);
-        await tx.CommitAsync(ct);
+        if(tx!=null) await tx.CommitAsync(ct);
         return Mapear(row, tipo);
     }
 
     private async Task<CatalogoInventarioResponse> EstadoAsync<T>(Guid empresaId, string tipo, Guid id, bool activo, CancellationToken ct) where T : RegistroInventario, new()
     {
-        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        await using var tx = db.Database.CurrentTransaction == null ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct) : null;
         await EmpresaAsync(empresaId, true, ct);
         var row = await db.Set<T>().SingleOrDefaultAsync(x => x.Id == id && x.EmpresaId == empresaId, ct)
             ?? throw new KeyNotFoundException("El registro no existe en este catálogo de la empresa.");
@@ -171,7 +186,7 @@ public sealed class CatalogoInventarioService(ApplicationDbContext db)
                 throw new InvalidOperationException("Activa primero la unidad de medida del artículo.");
         }
         if (row.Activo != activo) { row.Activo = activo; await PersistirAsync(ct); }
-        await tx.CommitAsync(ct);
+        if(tx!=null) await tx.CommitAsync(ct);
         return Mapear(row, tipo);
     }
 
@@ -194,5 +209,7 @@ public sealed class CatalogoInventarioService(ApplicationDbContext db)
         (x as Articulo)?.TipoProducto,
         (x as UnidadMedida)?.PermiteDecimales,
         x.CreatedAtUtc,
-        x.UpdatedAtUtc);
+        x.UpdatedAtUtc,
+        (x as Articulo)?.PrecioVentaGTQ?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
+        (x as Articulo)?.PrecioVentaUSD?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),(x as Articulo)?.TipoArticuloId);
 }

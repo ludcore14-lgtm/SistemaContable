@@ -1,0 +1,5 @@
+namespace SistemaContable.Api.Models.Entities;
+public sealed class LiquidacionTarjeta:AuditableEntity {
+ public Guid EmpresaId {get;set;} public Guid SolicitudId {get;set;} public string Huella {get;set;}=""; public string Numero {get;set;}=""; public string Referencia {get;set;}=""; public string Moneda {get;set;}="GTQ"; public decimal TipoCambio {get;set;}=1;public DateOnly Fecha {get;set;} public decimal Bruto {get;set;}public decimal Neto {get;set;}public decimal Comision {get;set;}public decimal Retencion {get;set;}public Guid CuentaTarjetasId {get;set;}public Guid CuentaBancoId {get;set;}public Guid? CuentaComisionId {get;set;}public Guid? CuentaRetencionId {get;set;}public Guid AsientoId {get;set;}public string Usuario {get;set;}=""; public bool Anulada {get;set;}public string? MotivoAnulacion {get;set;}public string? AnuladaPor {get;set;} public DateTimeOffset? AnuladaUtc {get;set;}
+}
+public sealed class CobroLiquidacionTarjeta {public Guid LiquidacionId {get;set;}public Guid CobroId {get;set;}}

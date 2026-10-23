@@ -1,0 +1,41 @@
+KENSEI ERP 1.0.0 - entrega candidata para pruebas
+
+1.0.0-rc.1 identifica la primera candidata. Cada nuevo paquete tendrá otro
+número RC y su propia huella. No reutilices el mismo nombre para contenido distinto.
+La versión 1.0.0 final se reservará para la salida a producción.
+
+INSTALACIÓN NUEVA
+Windows de 64 bits y SQL Server Express con instancia SQLEXPRESS.
+El paquete incluye los componentes de ejecución de Kensei y Node; no incluye
+el motor SQL Server. Instálalo desde Microsoft antes de ejecutar Instalar.cmd.
+Extrae completamente el ZIP. Ejecuta Instalar.cmd e indica la institución y
+la clave privada de su propietario kensei. No compartas esa clave con clientes.
+No hay contraseña predeterminada ni datos de otras empresas.
+La cuenta propietaria no consume cupo. Los administradores del cliente se
+crean posteriormente sin acceso global. Cada institución activa su licencia.
+
+ABRIR Y DETENER
+Usa Iniciar.cmd y Detener.cmd. La base y sus datos permanecen en SQL Server.
+La configuración protegida pertenece a la cuenta de Windows que instaló.
+Esta entrega escucha solo en este equipo; el acceso en red/nube, HTTPS y las
+políticas de respaldo se preparan según la instalación.
+
+ACTUALIZAR UNA RC
+Extrae el nuevo paquete fuera de la instalación actual y usa Actualizar.cmd.
+Indica la carpeta existente. Se verifican archivos, se detienen los servicios,
+se crea y comprueba un respaldo y se actualiza el esquema sin recrear empresa
+ni usuarios. Se conservan configuración, licencias y formatos propios.
+Los archivos anteriores quedan en Recuperaciones de la instalación.
+Planifica una ventana de mantenimiento. Si una actualización falla, conserva
+el respaldo y el sistema detenido para recuperar una copia con asistencia.
+No copies una base de otro cliente ni reemplaces Configuracion.json.
+
+REPORTES
+Educación utiliza los formatos editables estándar: constancia de solvencia,
+estado de cuenta y recibo. Imprimir, descargar y enviar usan el mismo PDF.
+Los originales están en Reportes/Originales; los diseños de cada institución
+están en Reportes/Empresas y no se sobrescriben con una actualización.
+
+PRUEBA PENDIENTE
+Esta candidata debe ejecutarse en la máquina virtual y en el segundo equipo.
+La verificación local aislada no sustituye esa prueba de entrega.

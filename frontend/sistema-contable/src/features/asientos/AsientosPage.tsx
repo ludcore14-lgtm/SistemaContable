@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { sinCerosDecimales } from '../../utils/numeros'
+import ModalOperacion from '../../components/ModalOperacion'
+import '../../components/documentosOperacion.css'
+import { useEffect, useState } from 'react'
 import { empresasApi } from '../../api/empresas'
 import type { Empresa } from '../../api/empresas'
 import { asientosApi } from '../../api/asientos'
@@ -9,6 +12,7 @@ import { centavos, importe, totales } from './importes'
 import './asientos.css'
 import NuevoAsiento from './NuevoAsiento'
 
+const hoyGuatemala = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Guatemala' }).format(new Date())
 const fecha = (value: string) => value.split('-').reverse().join('/')
 const fechaHora = (value: string | null) => value ? new Date(value).toLocaleString('es-GT') : '—'
 const estado = (row: Asiento) => <span className={`asiento-status ${row.anulado ? 'anulado' : ''}`}>{row.anulado ? 'Anulado' : 'Vigente'}</span>
@@ -28,7 +32,7 @@ export default function AsientosPage() {
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
   }, [attempt])
-  return <main className="app-shell">
+  return <main className="app-shell documento-operacion">
     <header className="topbar"><div><p className="eyebrow">Contabilidad / Consultas</p><h1>Asientos contables</h1><p className="subtitle">Consulta movimientos, importes y datos de auditoría.</p></div></header>
     {error ? <div role="alert" className="message error">{error} <button onClick={() => { setError(''); setLoading(true); setAttempt(attempt + 1) }}>Reintentar</button></div>
       : loading ? <p role="status">Cargando empresas…</p>
@@ -50,8 +54,8 @@ function AsientosWorkspace({ empresaId, activa }: { empresaId: string; activa: b
   const [selected, setSelected] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('todos')
-  const [desde, setDesde] = useState('')
-  const [hasta, setHasta] = useState('')
+  const [desde, setDesde] = useState(hoyGuatemala)
+  const [hasta, setHasta] = useState(hoyGuatemala)
   useEffect(() => {
     const controller = new AbortController()
     asientosApi.listar(empresaId, controller.signal).then(data => {
@@ -67,12 +71,12 @@ function AsientosWorkspace({ empresaId, activa }: { empresaId: string; activa: b
   const invalidDates = Boolean(desde && hasta && desde > hasta)
   const filtered = rows.filter(row => !invalidDates && (status === 'todos' || row.anulado === (status === 'anulados')) &&
     (!desde || row.fecha >= desde) && (!hasta || row.fecha <= hasta) &&
-    `${row.numero} ${row.concepto} ${row.documentoReferencia ?? ''}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()))
+    `${row.numero} ${row.concepto} ${row.documentoReferencia ?? ''}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())).sort((a,b)=>b.numero-a.numero || b.fecha.localeCompare(a.fecha))
   return <>
     {success && <p role="status" className="message success">{success}</p>}
     {creating && <NuevoAsiento empresaId={empresaId} onClose={() => setCreating(false)} onSaved={row => {
       setCreating(false); setRows(old => [row, ...old].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.numero - a.numero));
-      setSelected(row.id); setSearch(''); setStatus('todos'); setDesde(''); setHasta(''); setSuccess(`Asiento #${row.numero} guardado correctamente.`)
+      setSelected(row.id); setSearch(''); setStatus('todos'); setDesde(row.fecha); setHasta(row.fecha); setSuccess(`Asiento #${row.numero} guardado correctamente.`)
       setError(''); setAttempt(old => old + 1)
     }} />}
     <section className="empresa-list" aria-label="Listado de asientos">
@@ -83,11 +87,11 @@ function AsientosWorkspace({ empresaId, activa }: { empresaId: string; activa: b
         <label>Estado<select value={status} onChange={e => setStatus(e.target.value)}><option value="todos">Todos</option><option value="vigentes">Vigentes</option><option value="anulados">Anulados</option></select></label>
         <label>Desde<input type="date" value={desde} onChange={e => setDesde(e.target.value)} /></label>
         <label>Hasta<input type="date" value={hasta} onChange={e => setHasta(e.target.value)} /></label>
-        <button onClick={() => { setSearch(''); setStatus('todos'); setDesde(''); setHasta('') }}>Limpiar filtros</button>
+        <button onClick={() => { setSearch(''); setStatus('todos'); setDesde(hoyGuatemala()); setHasta(hoyGuatemala()) }}>Limpiar filtros</button>
       </div>
       {invalidDates && <p className="message error" role="alert">La fecha inicial no puede ser posterior a la final.</p>}
       {loading ? <p role="status" className="empty-state">Cargando asientos…</p> : error ? <div className="message error" role="alert">{error} <button onClick={refresh}>Reintentar</button></div>
-        : <><p className="asiento-count" role="status">{filtered.length} de {rows.length} asientos · Los anulados se muestran para consulta histórica.</p>
+        : <><p className="asiento-count" role="status">{filtered.length} de {rows.length} asientos · Número descendente. Los anulados se muestran para consulta histórica.</p>
           {filtered.length === 0 ? <p className="empty-state">{rows.length ? 'No hay asientos que coincidan con los filtros.' : 'Esta empresa todavía no tiene asientos registrados.'}</p>
             : <div className="table-wrap"><table><caption className="sr-only">Asientos contables con totales por asiento</caption><thead><tr><th>Número</th><th>Fecha</th><th>Concepto</th><th>Estado</th><th className="money">Debe GTQ</th><th className="money">Haber GTQ</th><th>Detalle</th></tr></thead>
               <tbody>{filtered.map(row => { const sum = totales(row.detalles); return <tr key={row.id} className={selected === row.id ? 'selected-asiento' : ''}>
@@ -95,13 +99,11 @@ function AsientosWorkspace({ empresaId, activa }: { empresaId: string; activa: b
                 <td><button aria-label={`Ver detalle del asiento ${row.numero}`} aria-expanded={selected === row.id} onClick={() => setSelected(row.id)}>Ver detalle</button></td>
               </tr> })}</tbody></table></div>}</>}
     </section>
-    {selected && <Detalle key={`${selected}-${attempt}`} empresaId={empresaId} id={selected} cuentas={cuentas} cuentasError={cuentasError} close={() => setSelected(null)} />}
+    {selected && <ModalOperacion titulo={`Asiento #${rows.find(r=>r.id===selected)?.numero ?? "—"}`} cerrar={()=>setSelected(null)}><Detalle key={`${selected}-${attempt}`} empresaId={empresaId} id={selected} cuentas={cuentas} cuentasError={cuentasError} close={() => setSelected(null)} /></ModalOperacion>}
   </>
 }
 
 function Detalle({ empresaId, id, cuentas, cuentasError, close }: { empresaId: string; id: string; cuentas: Cuenta[]; cuentasError: string; close: () => void }) {
-  const panel = useRef<HTMLElement>(null)
-  useEffect(() => { panel.current?.focus() }, [])
   const [row, setRow] = useState<Asiento | null>(null)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -112,11 +114,11 @@ function Detalle({ empresaId, id, cuentas, cuentasError, close }: { empresaId: s
     return () => controller.abort()
   }, [empresaId, id, attempt])
   const sum = row ? totales(row.detalles) : null
-  return <section ref={panel} tabIndex={-1} className="empresa-list asiento-detail" aria-label="Detalle del asiento">
+  return <section className="empresa-list asiento-detail" aria-label="Detalle del asiento">
     <div className="list-heading"><h2>{row ? `Asiento #${row.numero}` : 'Detalle del asiento'}</h2><button onClick={close}>Cerrar detalle</button></div>
     {error ? <div role="alert" className="message error">{error} <button onClick={() => { setError(''); setAttempt(attempt + 1) }}>Reintentar</button></div> : !row || !sum ? <p role="status">Cargando detalle…</p> : <>
       <p className="asiento-detail-concepto">{row.concepto}</p>
-      <p>Moneda original: {row.moneda} · Tasa GTQ por unidad: {row.tipoCambio} · Fecha: {row.fechaTipoCambio ?? row.fecha} · Fuente: {row.fuenteTipoCambio}.</p>
+      <p>Moneda original: {row.moneda} · Tasa GTQ por unidad: {sinCerosDecimales(row.tipoCambio)} · Fecha: {row.fechaTipoCambio ?? row.fecha} · Fuente: {row.fuenteTipoCambio}.</p>
       {row.moneda === 'USD' && <details><summary>Importes originales en USD</summary><div className="table-wrap"><table><thead><tr><th>Línea</th><th>Debe USD</th><th>Haber USD</th></tr></thead><tbody>{row.detalles.map(d => <tr key={d.id}><td>{d.linea}</td><td>{importe(centavos(d.debeOriginal))}</td><td>{importe(centavos(d.haberOriginal))}</td></tr>)}</tbody></table></div></details>}
       <dl className="asiento-metadata"><div><dt>Fecha</dt><dd>{fecha(row.fecha)}</dd></div><div><dt>Estado</dt><dd>{estado(row)}</dd></div><div><dt>Tipo de documento</dt><dd>{row.tipoDocumento || '—'}</dd></div><div><dt>Referencia</dt><dd>{row.documentoReferencia || '—'}</dd></div></dl>
       {row.anulado && <div className="anulacion-info"><strong>Asiento anulado</strong><p>{row.motivoAnulacion || 'Sin motivo registrado'}</p><span>Por {row.anuladoPor || 'Sin usuario registrado'} · {fechaHora(row.fechaAnulacionUtc)}</span></div>}

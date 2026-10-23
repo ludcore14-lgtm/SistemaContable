@@ -1,10 +1,11 @@
+import {nuevoId} from '../../utils/identificadores'
 import { useRef, useState } from 'react'
 import CostoFields from './CostoFields'
 import { costoInicial, costoJson } from './costo'
 import { request } from '../../api/client'
 import type { Opciones, Existencia } from './MovimientosPage'
 
-const texto = (n: number) => n.toLocaleString('es-GT', { minimumFractionDigits: 4, maximumFractionDigits: 4 })
+const texto = (n: number) => n.toLocaleString('es-GT', { minimumFractionDigits: 0, maximumFractionDigits: 4 })
 const unidades = (n: number) => Math.round(n * 10000)
 export default function AjusteForm({ base, opciones, existencias, deshabilitado, registrado }: { base: string; opciones: Opciones; existencias: Existencia[]; deshabilitado: boolean; registrado: () => void }) {
   const [costo, setCosto] = useState(costoInicial)
@@ -12,7 +13,7 @@ export default function AjusteForm({ base, opciones, existencias, deshabilitado,
   const [articuloId, setArticulo] = useState(''); const [origen, setOrigen] = useState(''); const [destino, setDestino] = useState('')
   const [cantidad, setCantidad] = useState(''); const [motivo, setMotivo] = useState(''); const [referencia, setReferencia] = useState('')
   const [busy, setBusy] = useState(false); const guardando = useRef(false)
-  const solicitud = useRef(crypto.randomUUID())
+  const solicitud = useRef(nuevoId())
   const [error, setError] = useState(''); const [success, setSuccess] = useState('')
   const articulo = opciones.articulos.find(x => x.id === articuloId)
   const saldo = (bodega: string) => existencias.find(x => x.articuloId === articuloId && x.bodegaId === bodega)?.cantidad ?? 0
@@ -35,7 +36,7 @@ export default function AjusteForm({ base, opciones, existencias, deshabilitado,
     try {
       const result = await request<{ numero: number }>(`${base}${traslado ? '/correccion-bodegas' : ''}`, { method: 'POST', body: JSON.stringify({ solicitudId: solicitud.current, articuloId, motivo: motivo.trim(), referencia: referencia.trim(), ...(traslado ? { bodegaOrigenId: origen, bodegaDestinoId: destino, cantidad: valor } : { bodegaId: origen, cantidadNueva: valor, costo: articulo.valoracionActiva && valor > anterior ? costoJson(costo) : null }) }) })
       setSuccess(`Ajuste #${result.numero} registrado. Consulta los saldos y el historial actualizados.`)
-      solicitud.current = crypto.randomUUID(); setCantidad(''); setCosto(costoInicial); setMotivo(''); setReferencia(''); registrado()
+      solicitud.current = nuevoId(); setCantidad(''); setCosto(costoInicial); setMotivo(''); setReferencia(''); registrado()
     } catch (err) { setError(err instanceof Error ? err.message : 'No se pudo registrar el ajuste.') }
     finally { guardando.current = false; setBusy(false) }
   }}>

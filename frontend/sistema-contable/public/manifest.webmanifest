@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "KENSEI ERP",
+  "short_name": "KENSEI",
+  "description": "Consulta tu empresa, agenda y pacientes con tus permisos habituales.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#03172d",
+  "theme_color": "#03172d",
+  "icons": [
+    {
+      "src": "/icons/kensei.png",
+      "sizes": "1254x1254",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

@@ -10,6 +10,7 @@ public sealed class LoginResponse
 
     public string NombreUsuario { get; set; } = string.Empty;
 
+    public bool EsPropietario { get; set; }
     public bool EsSuperUsuario { get; set; }
 
     public required string Token { get; set; }

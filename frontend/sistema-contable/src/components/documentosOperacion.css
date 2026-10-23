@@ -1,0 +1,72 @@
+/* Shared document workspace for sales and purchases; print remains independent. */
+@media screen {
+ .application-content .documento-operacion {max-width:1600px;padding:20px 24px;font-size:13px;color:#20364d;}
+ .documento-operacion .topbar {margin-bottom:16px;gap:12px;align-items:center;}
+ .documento-operacion h1 {font-size:25px;margin:4px 0 8px;letter-spacing:0;}
+ .documento-operacion h2 {font-size:17px;margin:8px 0 12px;}
+ .documento-operacion h3 {font-size:14px;margin:6px 0;}
+ .documento-operacion p {line-height:1.45;margin:8px 0;}
+ .documento-operacion .eyebrow {font-size:10px;letter-spacing:1px;}
+ .documento-operacion :is(.empresa-list,.empresa-form) {border:1px solid #bac9d9;border-top:3px solid #d3a32e;border-radius:4px;box-shadow:none;padding:16px;margin-bottom:14px;}
+ .documento-operacion fieldset {border:1px solid #d6dfe8;border-radius:3px;padding:12px;min-width:0;}
+ .documento-operacion legend {padding:0 8px;font-weight:650;}
+ .documento-operacion label {font-size:12px;gap:4px;min-width:0;}
+ .documento-operacion :is(input:not([type=checkbox]),select,textarea) {font-size:13px;border-radius:3px;padding:6px 8px;min-height:32px;min-width:0;max-width:100%;}
+ .documento-operacion input[readonly] {background:#edf2f6;color:#344b61;}
+ .documento-operacion textarea {min-height:62px;}
+ .documento-operacion button {font-size:12px;padding:7px 12px;border-radius:3px;min-height:32px;}
+ .documento-operacion .form-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px 14px;align-items:end;}
+ .documento-operacion .venta-linea {position:relative;margin:0;padding:10px 12px;border:1px solid #d2dce7;border-radius:0;background:#f8fafc;}
+ .documento-operacion .venta-linea:nth-of-type(even) {background:#fff;}
+ .documento-operacion .venta-linea .form-grid {grid-template-columns:minmax(220px,2fr) repeat(4,minmax(95px,1fr));gap:8px;}
+ .documento-operacion .venta-linea .form-grid label:last-child:nth-child(6) {grid-column:1 / -1;}
+ .documento-operacion .venta-linea h3 {font-size:11px;color:#66798c;}
+ .documento-operacion .articulo-operacion {padding:10px;border:1px solid #d2dce7;background:#f8fafc;grid-template-columns:minmax(200px,2fr) minmax(170px,1.5fr) repeat(2,minmax(100px,1fr)) auto;}
+ .documento-operacion table {width:100%;border-collapse:collapse;font-size:12px;}
+ .documento-operacion :is(th,td) {padding:8px 10px;border-bottom:1px solid #dae3eb;vertical-align:middle;}
+ .documento-operacion th {background:#eaf0f5;color:#37516b;font-size:11px;letter-spacing:.3px;}
+ .documento-operacion tfoot {background:#f0f4f8;font-weight:650;}
+ .documento-operacion tfoot td {text-align:right;}
+ .documento-operacion .table-wrap {overflow-x:auto;border:1px solid #d2dce7;border-radius:3px;}
+ .documento-operacion .documento-acciones {display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #d6dfe8;}
+ .documento-operacion .consulta-cliente {margin:8px 0 12px;}
+ .documento-operacion :is(.message,.venta-revision) {border-radius:3px;padding:10px 12px;}
+ @media(max-width:1100px) {
+  .documento-operacion .venta-linea .form-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
+  .documento-operacion .articulo-operacion {grid-template-columns:repeat(2,minmax(0,1fr));}
+ }
+ @media(max-width:640px) {
+  .application-content .documento-operacion {padding:14px 12px;}
+  .documento-operacion .venta-linea .form-grid,.documento-operacion .articulo-operacion {grid-template-columns:1fr;}
+  .documento-operacion :is(.empresa-list,.empresa-form) {padding:12px;}
+ }
+}
+
+@media screen {
+ .application-header {min-height:50px;padding:10px 22px;gap:16px;background:#eef3f7;border-bottom:1px solid #bccbd9;}
+ .application-header button {border:1px solid #becddd;border-radius:3px;padding:6px 10px;}
+ .application-content .session-company {padding:10px 22px;font-size:12px;background:#fff;border-bottom:1px solid #d3dde7;}
+ .application-content .session-company p {margin:3px 0;}
+ .sidebar {padding:18px 12px;}
+ .sidebar-brand {margin-bottom:24px;}
+ .sidebar nav button {border-radius:3px;font-size:12px;padding:9px 10px;}
+ .sidebar-account {font-size:12px;}
+ .documento-operacion .workspace {gap:16px;}
+ .documento-operacion .empresa-form {gap:12px;flex-basis:320px;}
+ .documento-operacion .security-grid {gap:16px;}
+ .documento-operacion :is(.account-toolbar,.user-filters) {gap:10px;margin-top:12px;}
+ .documento-operacion .company-select {max-width:380px;margin-bottom:14px;}
+ .documento-operacion .list-heading {align-items:center;gap:10px;}
+ .documento-operacion .inventario-tabs button {border-radius:3px;padding:7px 12px;}
+ .documento-operacion :is(.inventario-workspace,.security-grid) {gap:16px;}
+ .documento-operacion .count {border-radius:3px;font-size:12px;height:25px;min-width:25px;}
+ .documento-operacion td strong {font-size:12px;}
+ .documento-operacion .actions {gap:4px;}
+ .documento-operacion .documento-comercial td {padding:8px 10px;}
+ @media(max-width:760px) {
+  .application-header {padding:10px 12px;}
+  .application-content .session-company {padding:10px 12px;}
+  .sidebar {padding:12px;}
+  .documento-operacion .empresa-form {flex-basis:auto;}
+ }
+}

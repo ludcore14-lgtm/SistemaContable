@@ -1,4 +1,4 @@
-using SistemaContable.Api.Services.Compras;
+﻿using SistemaContable.Api.Services.Compras;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -343,6 +343,29 @@ try
  foreach(var e in existGuardadas)await db.ExistenciasInventario.Where(x=>x.EmpresaId==e.EmpresaId&&x.ArticuloId==e.ArticuloId&&x.BodegaId==e.BodegaId).ExecuteUpdateAsync(x=>x.SetProperty(y=>y.Cantidad,e.Cantidad));await db.ValoracionesInventario.Where(x=>x.Id==valorGuardado.Id).ExecuteUpdateAsync(x=>x.SetProperty(y=>y.CantidadValorada,valorGuardado.CantidadValorada).SetProperty(y=>y.ValorTotal,valorGuardado.ValorTotal));
  client.DefaultRequestHeaders.Authorization=new("Bearer",oper);await Status(await client.PostAsJsonAsync(notasUrl,Descuento("108")),HttpStatusCode.Forbidden,"Descuento sin permiso de creación rechazado");client.DefaultRequestHeaders.Authorization=new("Bearer",admin);
  Pass(!(await db.DetallesAsiento.GroupBy(x=>x.AsientoContableId).Select(g=>new{Debe=g.Sum(x=>x.Debe),Haber=g.Sum(x=>x.Haber)}).AnyAsync(x=>x.Debe!=x.Haber)),"Todos los asientos cuadrados con modalidades sin cantidad");
+ // Complete purchase cycle through the HTTP endpoints, on this disposable database.
+ var cicloAntCuenta=new CuentaContable{EmpresaId=empresa.Id,Codigo="1.1.6.1",Nombre="Anticipos proveedores GTQ",Tipo=TipoCuenta.Activo};db.CuentasContables.Add(cicloAntCuenta);await db.SaveChangesAsync();
+ var cicloAcUrl=$"/api/empresas/{empresa.Id}/anticipos-proveedor";var cicloStock=await Saldo(central.Id);var cicloBanco=await db.DetallesAsiento.Where(x=>x.CuentaContableId==banco.Id).SumAsync(x=>x.Debe-x.Haber);
+ var cicloAc=new SistemaContable.Api.DTOs.Compras.AnticipoProveedorRequest{SolicitudId=Guid.NewGuid(),ProveedorId=proveedor.Id,CuentaAnticipoId=cicloAntCuenta.Id,CuentaSalidaId=banco.Id,Fecha=hoy,Importe=40,Referencia="CICLO-ANTICIPO-40"};
+ var cicloPrev=await client.PostAsJsonAsync(cicloAcUrl+"/vista-previa",cicloAc);cicloPrev.EnsureSuccessStatusCode();cicloAc.HuellaEsperada=(await cicloPrev.Content.ReadFromJsonAsync<JsonObject>())!["huella"]!.GetValue<string>();await Status(await client.PostAsJsonAsync(cicloAcUrl,cicloAc),HttpStatusCode.OK,"Ciclo completo: anticipo proveedor Q40");
+ var cicloAnt=await db.AnticiposProveedor.AsNoTracking().SingleAsync(x=>x.SolicitudId==cicloAc.SolicitudId);Pass(await Saldo(central.Id)==cicloStock,"Anticipo no mueve mercancía");
+ var cicloCompra=Directa("CICLO-COMPRA-112");cicloCompra.Entradas=[new(){ArticuloId=articulo.Id,BodegaId=central.Id,Cantidad=2,Costo=50}];await Revisar(cicloCompra);await Status(await client.PostAsJsonAsync(url,cicloCompra),HttpStatusCode.OK,"Ciclo completo: compra con entrada de dos unidades");var cicloFactura=await db.FacturasCompra.AsNoTracking().SingleAsync(x=>x.SolicitudId==cicloCompra.SolicitudId);Pass(cicloFactura.Neto==100&&cicloFactura.Iva==12&&cicloFactura.Total==112&&await Saldo(central.Id)==cicloStock+2,"Compra Q112 separa IVA Q12 y suma exactamente dos unidades");
+ var cicloAplicar=new SistemaContable.Api.DTOs.Compras.AplicacionAnticipoRequest{SolicitudId=Guid.NewGuid(),AnticipoId=cicloAnt.Id,FacturaId=cicloFactura.Id,Fecha=hoy,Importe=40};var cicloAppPrev=await client.PostAsJsonAsync(cicloAcUrl+"/aplicaciones/vista-previa",cicloAplicar);cicloAppPrev.EnsureSuccessStatusCode();cicloAplicar.HuellaEsperada=(await cicloAppPrev.Content.ReadFromJsonAsync<JsonObject>())!["huella"]!.GetValue<string>();await Status(await client.PostAsJsonAsync(cicloAcUrl+"/aplicaciones",cicloAplicar),HttpStatusCode.OK,"Ciclo completo: aplica anticipo Q40");Pass((await SaldosCompra.Consultar(db,empresa.Id).SingleAsync(x=>x.Id==cicloFactura.Id)).Pendiente==72,"Aplicar anticipo deja deuda Q72");
+ var cicloPago=Abono(cicloFactura.Id,72,1,"CICLO-PAGO-72");await RevisarPago(cicloPago);await Status(await client.PostAsJsonAsync(pagosUrl,cicloPago),HttpStatusCode.OK,"Ciclo completo: paga saldo Q72");Pass((await SaldosCompra.Consultar(db,empresa.Id).SingleAsync(x=>x.Id==cicloFactura.Id)).Pendiente==0,"Anticipo y pago liquidan exactamente la compra");Pass(await db.DetallesAsiento.Where(x=>x.CuentaContableId==banco.Id).SumAsync(x=>x.Debe-x.Haber)==cicloBanco-112,"Banco registra Q112 de salida, sin duplicar anticipo");
+ var cicloLinea=await db.LineasFacturaCompra.AsNoTracking().SingleAsync(x=>x.FacturaId==cicloFactura.Id);var cicloNota=NuevaNota("9001");cicloNota.FacturaId=cicloFactura.Id;cicloNota.Lineas=[new(){LineaId=cicloLinea.Id,BodegaId=central.Id,Cantidad=1}];await RevisarNota(cicloNota);await Status(await client.PostAsJsonAsync(notasUrl,cicloNota),HttpStatusCode.OK,"Ciclo completo: devuelve una unidad al proveedor");var cicloNc=await db.NotasCreditoCompra.AsNoTracking().SingleAsync(x=>x.SolicitudId==cicloNota.SolicitudId);Pass(cicloNc.Neto==50&&cicloNc.Iva==6&&cicloNc.Total==56&&await Saldo(central.Id)==cicloStock+1,"Devolución Q56 resta una unidad y revierte IVA Q6");Pass((await SaldosCompra.Consultar(db,empresa.Id).SingleAsync(x=>x.Id==cicloFactura.Id)).Pendiente==-56,"Compra pagada con devolución genera Q56 a favor con proveedor");
+ Pass(await db.DetallesAsiento.Where(x=>x.CuentaContableId==banco.Id).SumAsync(x=>x.Debe-x.Haber)==cicloBanco-112,"Nota de proveedor no simula devolución de efectivo");Pass(!(await db.DetallesAsiento.GroupBy(x=>x.AsientoContableId).Select(g=>new{Debe=g.Sum(x=>x.Debe),Haber=g.Sum(x=>x.Haber)}).AnyAsync(x=>x.Debe!=x.Haber)),"Ciclo completo conserva todos los asientos cuadrados");
+ var chequeCompra=Directa("CHEQUE-COMPRA");await Revisar(chequeCompra);(await client.PostAsJsonAsync(url,chequeCompra)).EnsureSuccessStatusCode();
+ var chequeFactura=await db.FacturasCompra.AsNoTracking().SingleAsync(x=>x.SolicitudId==chequeCompra.SolicitudId);
+ foreach(var metodo in new[]{"Cheque","Deposito","Transferencia"}){
+ var pagoBanco=Abono(chequeFactura.Id,1,1,"PRUEBA-"+metodo);pagoBanco.Metodo=metodo;
+ await RevisarPago(pagoBanco);await Status(await client.PostAsJsonAsync(pagosUrl,pagoBanco),HttpStatusCode.OK,"Pago bancario: "+metodo);
+ await Status(await client.PostAsJsonAsync(pagosUrl,pagoBanco),HttpStatusCode.OK,"Reintento sin duplicar: "+metodo);
+ Pass(await db.PagosProveedor.CountAsync(x=>x.SolicitudId==pagoBanco.SolicitudId)==1,"Una salida por solicitud "+metodo);
+ }
+ Pass((await SaldosCompra.Consultar(db,empresa.Id).SingleAsync(x=>x.Id==chequeFactura.Id)).Pendiente==chequeFactura.Total-3,"Tres medios bancarios reducen exactamente Q3 de deuda");
+ var chequeVacio=Abono(chequeFactura.Id,1,1,"");chequeVacio.Metodo="Cheque";await Status(await client.PostAsJsonAsync(pagosUrl+"/vista-previa",chequeVacio),HttpStatusCode.BadRequest,"Cheque sin número rechazado");
+ var historialCheques=(await client.GetFromJsonAsync<JsonObject>(pagosUrl))!["items"]!.AsArray();Pass(historialCheques.Any(x=>x!["metodo"]!.GetValue<string>()=="Cheque"&&x["referencia"]!.GetValue<string>()=="PRUEBA-CHEQUE"),"Historial conserva número de cheque para comprobante");
  Console.WriteLine($"COMPLETADO: {passed} comprobaciones de facturas de compra.");
 }
 finally{await app.StopAsync();await db.Database.EnsureDeletedAsync();}
+

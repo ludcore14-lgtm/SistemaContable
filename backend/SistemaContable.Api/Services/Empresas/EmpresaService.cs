@@ -5,7 +5,7 @@ using SistemaContable.Api.Models.Entities;
 
 namespace SistemaContable.Api.Services.Empresas;
 
-public sealed class EmpresaService(ApplicationDbContext dbContext) : IEmpresaService
+public sealed class EmpresaService(ApplicationDbContext dbContext,IConfiguration? configuration=null) : IEmpresaService
 {
     public async Task<IReadOnlyCollection<EmpresaResponse>> GetAllAsync(
         bool incluirInactivas,
@@ -41,12 +41,15 @@ public sealed class EmpresaService(ApplicationDbContext dbContext) : IEmpresaSer
         var empresa = new Empresa
         {
             Nombre = request.Nombre.Trim(),
-            Nit = nit
+            Nit = nit,
+            RegimenIva = request.RegimenIva ?? "SinConfigurar"
         };
 
         dbContext.Empresas.Add(empresa);
         await dbContext.SaveChangesAsync(cancellationToken);
 
+        await new SistemaContable.Api.Services.Seguridad.PermisoCatalogoService(dbContext).SincronizarAsync(cancellationToken);
+        if(configuration!=null)await SistemaContable.Api.Services.Rh.RhReportesIniciales.Crear(dbContext,configuration,cancellationToken);
         return ToResponse(empresa);
     }
 
@@ -69,6 +72,7 @@ public sealed class EmpresaService(ApplicationDbContext dbContext) : IEmpresaSer
 
         empresa.Nombre = request.Nombre.Trim();
         empresa.Nit = nit;
+        if(request.RegimenIva!=null)empresa.RegimenIva=request.RegimenIva;
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return ToResponse(empresa);
@@ -123,5 +127,6 @@ public sealed class EmpresaService(ApplicationDbContext dbContext) : IEmpresaSer
         empresa.Nit,
         empresa.Activa,
         empresa.CreatedAtUtc,
-        empresa.UpdatedAtUtc);
+        empresa.UpdatedAtUtc,
+        empresa.RegimenIva);
 }

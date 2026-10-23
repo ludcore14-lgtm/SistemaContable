@@ -1,3 +1,4 @@
+import '../../components/documentosOperacion.css'
 import { useEffect, useState } from 'react'
 import { empresasApi } from '../../api/empresas'
 import type { Empresa } from '../../api/empresas'
@@ -18,7 +19,7 @@ export default function CuentasPage() {
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
   }, [attempt])
-  return <main className="app-shell">
+  return <main className="app-shell documento-operacion">
     <header className="topbar"><div><p className="eyebrow">Contabilidad / Catálogos</p><h1>Plan de cuentas</h1><p className="subtitle">Organiza las cuentas y subcuentas de cada empresa.</p></div></header>
     {error ? <div role="alert" className="message error">{error} <button onClick={() => { setError(''); setLoading(true); setAttempt(attempt + 1) }}>Reintentar</button></div>
       : loading ? <p role="status">Cargando empresas…</p>

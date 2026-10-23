@@ -7,7 +7,7 @@ namespace SistemaContable.Api.Services.Inventario;
 public sealed class KardexInventarioService(ApplicationDbContext db)
 {
     public async Task<object> ConsultarAsync(Guid empresaId, Guid articuloId, Guid? bodegaId,
-        DateOnly desde, DateOnly hasta, int pagina, CancellationToken ct)
+        DateOnly desde, DateOnly hasta, int pagina, CancellationToken ct, bool completo = false)
     {
         if (articuloId == Guid.Empty || bodegaId == Guid.Empty)
             throw new ArgumentException("Selecciona un artículo y una bodega válida.");
@@ -47,7 +47,7 @@ public sealed class KardexInventarioService(ApplicationDbContext db)
             if (m.CreatedAtUtc < inicio) { saldoInicial = saldo; continue; }
             if (m.CreatedAtUtc >= fin) continue;
             entradas += entrada; salidas += salida;
-            if (total >= (pagina - 1) * 50 && items.Count < 50)
+            if (completo || (total >= (pagina - 1) * 50 && items.Count < 50))
                 items.Add(new { m.Id, m.Numero, fecha = m.CreatedAtUtc, m.Tipo, m.EsAjuste,
                     origen = m.BodegaOrigenId.HasValue ? bodegas.GetValueOrDefault(m.BodegaOrigenId.Value) : null,
                     destino = m.BodegaDestinoId.HasValue ? bodegas.GetValueOrDefault(m.BodegaDestinoId.Value) : null,

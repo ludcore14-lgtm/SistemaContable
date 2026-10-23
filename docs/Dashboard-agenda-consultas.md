@@ -1,0 +1,11 @@
+# Inicio, calendario y consultas
+
+FastReport queda pendiente por decisión del usuario. El inicio muestra accesos según permisos, ventas registradas hoy/mes, compras del mes, cantidades de facturas pendientes y gráfica cronológica de los últimos 12 meses. Los importes se presentan en GTQ; las ventas incluyen documentos con cuenta contable y excluyen anulados. El calendario se comparte por empresa, sirve para cualquier negocio y presenta pagos/cobros en su fecha de vencimiento. Los pagos toman el saldo vigente de proveedores; los cobros usan el mismo criterio de las cuentas por cobrar de ventas. Los vencimientos anteriores aparecen debajo del calendario.
+
+Principal > Calendario y recordatorios permite crear, editar, completar y cancelar eventos. Recordatorios y citas se muestran al consultar la pantalla; no se envían notificaciones externas. Se puede filtrar por tipo y seleccionar día o mes.
+
+Consultas > Pacientes, consultas y recetario es un módulo separado para distintas especialidades. Pacientes incluyen contacto, responsable/propietario/tutor, identificación, fecha de nacimiento y especie opcional. Las citas se programan por profesional, fecha y horario, sin solapamientos. Atender registra motivo, hallazgos, indicaciones, recetario y graduación opcional; completa la cita y conserva la consulta en el historial. No genera ni recomienda tratamientos. El recetario se imprime en papel vertical; hallazgos y motivo se muestran en el expediente pero no se imprimen en la receta.
+
+Permisos configurables: agenda.ver, agenda.editar, consultas.ver, consultas.editar. Ver agenda no permite consultar recetarios. Los eventos de consulta en el calendario general no exponen identidad del paciente ni contenido clínico. Los importes del dashboard requieren los permisos propios de ventas/compras/cobros/pagos; revocación verificada contra la base en cada solicitud.
+
+Validación: 28 comprobaciones en base desechable, incluida historia de migraciones, persistencia, edición concurrente, horarios, aislamiento por empresa, estado de citas, historial, permisos y revocación. Compilación y lint de frontend. Revisión visual con datos ficticios: guardado de recordatorio y consulta de recetario. Migración real limitada a tres tablas nuevas, con respaldo COPY_ONLY verificado y comprobación de totales de contabilidad, inventario y activos antes/después.

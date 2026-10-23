@@ -10,6 +10,9 @@ namespace SistemaContable.Api.Services.Seguridad;
 
 public sealed class JwtTokenService : IJwtTokenService
 {
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, string> Sesiones = new();
+    public static void NuevaSesion(Guid usuario) => Sesiones[usuario] = Guid.NewGuid().ToString("N");
+    public static bool SesionValida(Guid usuario, string? sesion) => sesion != null && Sesiones.TryGetValue(usuario, out var actual) && actual == sesion;
     private readonly JwtSettings _settings;
 
     public JwtTokenService(IOptions<JwtSettings> options)
@@ -27,6 +30,7 @@ public sealed class JwtTokenService : IJwtTokenService
         {
             new(JwtRegisteredClaimNames.Sub, usuario.Id.ToString()),
             new("nombreUsuario", usuario.NombreUsuario),
+            new("sid", Sesiones.GetOrAdd(usuario.Id, _ => Guid.NewGuid().ToString("N"))),
             new(ClaimTypes.Name, usuario.Nombre),
             new(
                 "esSuperUsuario",

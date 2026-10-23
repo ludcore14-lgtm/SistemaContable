@@ -9,5 +9,9 @@ public sealed class UpdateEmpresaRequest
     public string Nombre { get; init; } = string.Empty;
 
     [StringLength(25, ErrorMessage = "El NIT no puede exceder 25 caracteres.")]
+    [RegularExpression("^(General|Pequeno|SinConfigurar)$")]
+    public string? RegimenIva { get; init; }
+
+    [StringLength(25)]
     public string? Nit { get; init; }
 }
