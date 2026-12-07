@@ -19,12 +19,6 @@
 .punto-venta-form .pos-producto-card.sin-existencia{cursor:not-allowed;opacity:.58;filter:grayscale(.72);transform:none;box-shadow:none}
 .pos-producto-imagen{position:relative}
 .pos-sin-existencia-badge{position:absolute;inset:auto 5px 5px;padding:5px 7px;border-radius:6px;background:#9c1f29;color:#fff!important;font-size:.7rem;text-align:center}
-.punto-venta-form .pos-filtro-tipos{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.7rem}
-.punto-venta-form .pos-filtro-tipos button{display:inline-flex;align-items:center;gap:.45rem;min-height:36px;padding:.4rem .7rem;border:1px solid #b9d9ef;border-radius:999px;background:#fff;color:#173656;font-weight:650;cursor:pointer}
-.punto-venta-form .pos-filtro-tipos button:hover,.punto-venta-form .pos-filtro-tipos button:focus-visible{border-color:#0788be;outline:2px solid #08a9d433;outline-offset:1px}
-.punto-venta-form .pos-filtro-tipos button.activo{border-color:#087eb8;background:#087eb8;color:#fff}
-.punto-venta-form .pos-filtro-tipos button span{display:inline-grid;min-width:1.35rem;height:1.35rem;place-items:center;padding-inline:.25rem;border-radius:999px;background:#e9f3f9;color:#173656;font-size:.76rem}
-.punto-venta-form .pos-filtro-tipos button.activo span{background:#fff;color:#075f91}
 .punto-venta-form select:disabled{opacity:.86;cursor:not-allowed}
 @media(max-width:700px){.punto-venta-form .pos-cliente{align-items:stretch}.punto-venta-form .pos-cliente> :first-child{min-width:100%}.punto-venta-form .pos-productos-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.punto-venta-form .pos-carrito-linea{grid-template-columns:1fr}.pos-linea-precio{justify-content:space-between}}
 
@@ -35,8 +29,6 @@ html[data-kensei-tema="azul"] .application-content .punto-venta-form .consulta-c
 html[data-kensei-tema="azul"] .application-content .punto-venta-form .consulta-cliente :is(h3,p,label,strong,small,span){color:#eefaff!important}
 html[data-kensei-tema="azul"] .application-content .punto-venta-form .pos-catalogo{background:#f4faff!important;color:#163b59!important;border-color:#b9d9ef!important}
 html[data-kensei-tema="azul"] .application-content .punto-venta-form .pos-catalogo :is(label,p,strong,small){color:#163b59!important}
-html[data-kensei-tema="azul"] .application-content .punto-venta-form .pos-filtro-tipos button{background:#fff!important;color:#173656!important;border-color:#b9d9ef!important}
-html[data-kensei-tema="azul"] .application-content .punto-venta-form .pos-filtro-tipos button.activo{background:#087eb8!important;color:#fff!important;border-color:#087eb8!important}
 html[data-kensei-tema="azul"] .application-content .punto-venta-form .pos-producto-card{background:#fff!important;color:#173656!important}
 html[data-kensei-tema="azul"] .application-content .punto-venta-form .pos-producto-card :is(strong,small,b,span){color:#173656!important}
 html[data-kensei-tema="azul"] .application-content .punto-venta-form .pos-cliente-rapido{background:#f4faff!important;color:#163b59!important}

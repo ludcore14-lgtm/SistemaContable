@@ -71,6 +71,7 @@ function CatalogosEmpresa({ empresa, onBusy, tipoInicial }: { empresa: Empresa; 
   const [notice, setNotice] = useState('')
   const [search, setSearch] = useState('')
   const [estado, setEstado] = useState('todos')
+  const [filtroTipoArticulo, setFiltroTipoArticulo] = useState('')
   const [saving, setSaving] = useState(false)
   const submitting = useRef(false)
   const formTitle = useRef<HTMLHeadingElement>(null)
@@ -99,7 +100,7 @@ function CatalogosEmpresa({ empresa, onBusy, tipoInicial }: { empresa: Empresa; 
     busy(true); setError(''); setNotice('')
     try {
       const row = await inventarioApi.guardar(empresa.id, tipo, editing, {...form,precioVentaGTQ:(form.tipoProducto === "Venta"||form.tipoProducto === "Servicio") ? form.precioVentaGTQ : "",precioVentaUSD:precioUSD})
-      actualizarFila(row); setFormularioAbierto(false); reset(); setSearch(''); setEstado('todos'); setNotice(`${row.codigo} — ${row.nombre}: guardado correctamente.`)
+      actualizarFila(row); setFormularioAbierto(false); reset(); setSearch(''); setEstado('todos'); setFiltroTipoArticulo(''); setNotice(`${row.codigo} — ${row.nombre}: guardado correctamente.`)
     } catch (e) { setError(`${(e as Error).message} Los datos permanecen en el formulario.`) }
     finally { busy(false) }
   }
@@ -112,7 +113,9 @@ function CatalogosEmpresa({ empresa, onBusy, tipoInicial }: { empresa: Empresa; 
     } catch (e) { setError((e as Error).message) }
     finally { busy(false) }
   }
-  const rows = data[tipo].filter(row => (estado === 'todos' || row.activo === (estado === 'activos')) && `${row.codigo} ${row.nombre}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()))
+  const nombreTipoArticulo = (row: CatalogoInventario) => tipos.find(t => t.id === row.tipoArticuloId)?.nombre ?? nombreTipoProducto(row.tipoProducto)
+  const tiposDisponibles = [...new Set(data.productos.map(nombreTipoArticulo))].sort((a, b) => a.localeCompare(b, 'es'))
+  const rows = data[tipo].filter(row => (estado === 'todos' || row.activo === (estado === 'activos')) && (tipo !== 'productos' || !filtroTipoArticulo || nombreTipoArticulo(row) === filtroTipoArticulo) && `${row.codigo} ${row.nombre}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()))
   return <>
     {empresa.activa&&puede('inventario.catalogo.crear')&&<CargaCatalogos empresa={empresa.id} guardado={()=>{setLoading(true);setLoadError('');setAttempt(i=>i+1);setNotice('Carga masiva completada.')}}/>}
     {error && <p role="alert" className="message error">{error}</p>}{notice && <p role="status" className="message success">{notice}</p>}
@@ -121,7 +124,7 @@ function CatalogosEmpresa({ empresa, onBusy, tipoInicial }: { empresa: Empresa; 
       <div className="inventario-workspace">
         <section className="empresa-list" aria-label={titulos[tipo]}>
           <div className="list-heading"><h2>{titulos[tipo]}</h2><button disabled={saving} onClick={() => { setLoading(true); setLoadError(''); setAttempt(i => i + 1) }}>Actualizar</button></div>
-          <div className="account-toolbar"><label>Buscar<input value={search} onChange={e => setSearch(e.target.value)} placeholder="Código o nombre" /></label><label>Estado<select value={estado} onChange={e => setEstado(e.target.value)}><option value="todos">Todos</option><option value="activos">Activos</option><option value="inactivos">Inactivos</option></select></label></div>
+          <div className="account-toolbar"><label>Buscar<input value={search} onChange={e => setSearch(e.target.value)} placeholder="Código o nombre" /></label>{tipo === 'productos' && <label>Tipo de artículo<select value={filtroTipoArticulo} onChange={e => setFiltroTipoArticulo(e.target.value)}><option value="">Todos los tipos · {data.productos.length}</option>{tiposDisponibles.map(nombre => <option key={nombre} value={nombre}>{nombre} · {data.productos.filter(row => nombreTipoArticulo(row) === nombre).length}</option>)}</select></label>}<label>Estado<select value={estado} onChange={e => setEstado(e.target.value)}><option value="todos">Todos</option><option value="activos">Activos</option><option value="inactivos">Inactivos</option></select></label></div>
           <p className="form-help inventario-count" role="status">{rows.length} de {data[tipo].length} registros</p>
           {!rows.length ? <p className="empty-state">{data[tipo].length ? 'No hay coincidencias con los filtros.' : `Todavía no hay registros en ${titulos[tipo].toLowerCase()}.`}</p> : <div className="table-wrap" tabIndex={0} role="region" aria-label={`Listado de ${titulos[tipo]}`}><table>
             <caption className="sr-only">{titulos[tipo]} de {empresa.nombre}</caption><thead><tr><th>Código / Nombre</th>{tipo === 'productos' && <><th>Unidad base</th><th>Bodega predeterminada</th><th>Tipo de artículo</th></>}<th>Estado</th><th>Acciones</th></tr></thead><tbody>{rows.map(row => <tr key={row.id}><td><strong>{row.codigo}</strong>{row.nombre}</td>{tipo === 'productos' && <><td>{data.unidades.find(u => u.id === row.unidadMedidaId)?.nombre ?? 'Unidad no disponible'}</td><td>{row.tipoProducto==='Servicio'?'No aplica':data.bodegas.find(b => b.id === row.bodegaPredeterminadaId)?.nombre ?? 'Pendiente de completar'}</td><td>{tipos.find(t=>t.id===row.tipoArticuloId)?.nombre??nombreTipoProducto(row.tipoProducto)}</td></>}<td>{row.activo ? 'Activo' : 'Inactivo'}</td><td><div className="account-actions"><button disabled={saving || !empresa.activa} aria-label={`Editar ${row.codigo}`} onClick={() => { setFormularioAbierto(true); setEditing(row.id); setForm({ precioVentaGTQ: row.precioVentaGTQ ?? '', precioVentaUSD: row.precioVentaUSD ?? '', imagenDataUrl:row.imagenDataUrl??'', codigo: row.codigo, nombre: row.nombre, unidadMedidaId: row.unidadMedidaId ?? '', bodegaPredeterminadaId: row.bodegaPredeterminadaId ?? '', tipoProducto: row.tipoProducto ?? '', tipoArticuloId:row.tipoArticuloId??'', permiteDecimales: row.permiteDecimales ?? false }); setError(''); setNotice(''); formTitle.current?.focus() }}>Editar</button><button disabled={saving || !empresa.activa} aria-label={`${row.activo ? 'Desactivar' : 'Activar'} ${row.codigo}`} onClick={() => void cambiarEstado(row)}>{row.activo ? 'Desactivar' : 'Activar'}</button></div></td></tr>)}</tbody>
