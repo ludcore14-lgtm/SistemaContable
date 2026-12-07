@@ -1,0 +1,66 @@
+﻿using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.IdentityModel.Tokens;
+using SistemaContable.Api.Configuration;
+using SistemaContable.Api.Controllers;
+using SistemaContable.Api.Data;
+using SistemaContable.Api.Extensions;
+using SistemaContable.Api.Models.Entities;
+using SistemaContable.Api.Services.Seguridad;
+
+var nombre="Kensei_Instituciones_Test_"+Guid.NewGuid().ToString("N");
+var conn=new Microsoft.Data.SqlClient.SqlConnectionStringBuilder{DataSource=Environment.GetEnvironmentVariable("SISTEMA_TEST_SQL_SERVER")??@"(localdb)\MSSQLLocalDB",InitialCatalog=nombre,IntegratedSecurity=true,TrustServerCertificate=true}.ConnectionString;
+var options=new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlServer(conn).Options;
+var a=Guid.NewGuid();var b=Guid.NewGuid();var inactiva=Guid.NewGuid();
+var builder=WebApplication.CreateBuilder(args);builder.Logging.ClearProviders();builder.WebHost.UseUrls(args.Contains("--preview")?"http://127.0.0.1:15040":"http://127.0.0.1:0");
+var key=Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(64));
+builder.Configuration.AddInMemoryCollection(new Dictionary<string,string?>{["Instituciones:Remotas:0:Codigo"]="REMOTA-DEMO",["Instituciones:Remotas:0:CodigoAcceso"]="OPTICA-CENTRAL",["Instituciones:Remotas:0:Nombre"]="Institución remota ficticia",["Instituciones:Remotas:0:ApiUrl"]="https://servidor-ficticio.example",["Instituciones:Remotas:0:EmpresaId"]=a.ToString(),["Instituciones:Remotas:0:Activa"]="true",["Instituciones:Remotas:1:Codigo"]="REMOTA-INSEGURA",["Instituciones:Remotas:1:Nombre"]="No debe resolverse",["Instituciones:Remotas:1:ApiUrl"]="http://inseguro.example",["Instituciones:Remotas:1:EmpresaId"]=a.ToString(),["Instituciones:Remotas:1:Activa"]="true"});
+builder.Services.AddCors(o=>o.AddDefaultPolicy(p=>p.WithOrigins("http://127.0.0.1:5184").AllowAnyHeader().AllowAnyMethod()));
+builder.Services.AddDbContext<ApplicationDbContext>(o=>o.UseSqlServer(conn));builder.Services.AddApplicationServices();
+builder.Services.AddSingleton<Microsoft.Extensions.Options.IOptions<JwtSettings>>(Microsoft.Extensions.Options.Options.Create(new JwtSettings{Key=key,Issuer="tests",Audience="tests",ExpirationMinutes=10}));
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o=>o.TokenValidationParameters=new TokenValidationParameters{ValidateIssuer=true,ValidIssuer="tests",ValidateAudience=true,ValidAudience="tests",ValidateIssuerSigningKey=true,IssuerSigningKey=new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)),ValidateLifetime=true});
+builder.Services.AddAuthorization(o=>o.AddPolicy("SuperUsuario",p=>p.RequireClaim("esSuperUsuario","true")));
+builder.Services.AddScoped<AccesoAplicacionFilter>();builder.Services.AddControllers(o=>o.Filters.AddService<AccesoAplicacionFilter>()).AddApplicationPart(typeof(AuthController).Assembly);
+await using var app=builder.Build();app.UseCors();app.UseAuthentication();app.UseAuthorization();app.MapControllers();
+await using var db=new ApplicationDbContext(options);
+var checks=0;void Check(bool ok,string texto){if(!ok)throw new Exception(texto);Console.WriteLine($"PASS {++checks}: {texto}");}
+try{
+ var migrator=db.GetService<IMigrator>();await migrator.MigrateAsync("20261023072308_AccesosAutoservicioSinCupo");
+ var fecha=DateTimeOffset.UtcNow;
+ await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO Empresas(Id,Nombre,RegimenIva,Activa,CreatedAtUtc) VALUES ({a},N'Óptica Central','SinConfigurar',1,{fecha})");
+ await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO Empresas(Id,Nombre,RegimenIva,Activa,CreatedAtUtc) VALUES ({b},N'Óptica Central','SinConfigurar',1,{fecha.AddSeconds(1)})");
+ await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO Empresas(Id,Nombre,RegimenIva,Activa,CreatedAtUtc) VALUES ({inactiva},N'Empresa inactiva','SinConfigurar',0,{fecha.AddSeconds(2)})");
+ await migrator.MigrateAsync();
+ var ea=await db.Empresas.SingleAsync(x=>x.Id==a);var eb=await db.Empresas.SingleAsync(x=>x.Id==b);var ei=await db.Empresas.SingleAsync(x=>x.Id==inactiva);
+ Check(ea.CodigoInstitucion=="OPTICA-CENTRAL"&&eb.CodigoInstitucion.StartsWith("OPTICA-CENTRAL-")&&ea.CodigoInstitucion!=eb.CodigoInstitucion,"Migración genera códigos únicos conservando empresas con nombres iguales");
+ Check(CodigoInstitucion.Normalizar("  Óptica   Central ")=="OPTICA-CENTRAL","Identificador admite nombres legibles y normaliza acentos y espacios");
+ var pass=args.Contains("--preview")?"AccesoFicticioA9!":"FicticioA9!"+Guid.NewGuid().ToString("N");var hash=new PasswordService().HashPassword(pass);
+ var ua=new Usuario{EmpresaId=a,Nombre="Usuario ficticio A",NombreUsuario="usuario",PasswordHash=hash};var ub=new Usuario{EmpresaId=b,Nombre="Usuario ficticio B",NombreUsuario="usuario",PasswordHash=new PasswordService().HashPassword(pass+"Otro")};
+ var owner=new Usuario{Nombre="Propietario ficticio",NombreUsuario="kensei",PasswordHash=hash,EsPropietario=true,EsSuperUsuario=true};
+ db.AddRange(ua,ub,owner,new UsuarioEmpresa{EmpresaId=a,UsuarioId=ua.Id},new UsuarioEmpresa{EmpresaId=b,UsuarioId=ub.Id});await db.SaveChangesAsync();
+ db.Empresas.Add(new Empresa{Nombre="Clínica Demo",CodigoInstitucion="CLINICA-DEMO"});await db.SaveChangesAsync();
+ await app.StartAsync();using var client=new HttpClient{BaseAddress=new Uri(app.Urls.Single())};
+ var lista=await client.GetFromJsonAsync<JsonElement>("/api/auth/empresas");Check(lista.GetArrayLength()==0,"No publica un directorio de empresas antes del login");
+ var r=await client.GetAsync("/api/auth/institucion/optica-central");var res=await r.Content.ReadFromJsonAsync<JsonElement>();Check(r.IsSuccessStatusCode&&res.GetProperty("id").GetGuid()==a&&res.GetProperty("codigo").GetString()==ea.CodigoInstitucion,"Resuelve únicamente la institución solicitada");
+ Check(r.Headers.CacheControl?.NoStore==true&&!res.TryGetProperty("nit",out _)&&!res.TryGetProperty("passwordHash",out _),"Respuesta sin caché ni secretos ni datos fiscales");
+ Check((await client.GetAsync("/api/auth/institucion/NO-EXISTE")).StatusCode==HttpStatusCode.NotFound,"Identificador desconocido no devuelve alternativas de empresas");
+ Check((await client.GetAsync("/api/auth/institucion/"+ei.CodigoInstitucion)).StatusCode==HttpStatusCode.NotFound,"No permite seleccionar institución inactiva");
+ var remota=await client.GetFromJsonAsync<JsonElement>("/api/auth/institucion/REMOTA-DEMO");Check(remota.GetProperty("apiUrl").GetString()=="https://servidor-ficticio.example"&&remota.GetProperty("codigoAcceso").GetString()=="OPTICA-CENTRAL","Directorio acepta solo destinos configurados por el operador");
+ Check((await client.GetAsync("/api/auth/institucion/REMOTA-INSEGURA")).StatusCode==HttpStatusCode.NotFound,"No publica destinos remotos HTTP inseguros");
+ var login=await client.PostAsJsonAsync("/api/auth/login",new{nombreUsuario="usuario",password=pass,codigoInstitucion="Óptica Central"});var sesion=await login.Content.ReadFromJsonAsync<JsonElement>();Check(login.IsSuccessStatusCode&&sesion.GetProperty("empresaId").GetGuid()==a,"Login con código identifica la empresa sin selector público");
+ Check((await client.PostAsJsonAsync("/api/auth/login",new{nombreUsuario="usuario",password=pass,codigoInstitucion=ea.CodigoInstitucion,empresaId=b})).StatusCode==HttpStatusCode.Unauthorized,"Rechaza identificador y empresa manipulados o discordantes");
+ Check(!(await client.PostAsJsonAsync("/api/auth/login",new{nombreUsuario="usuario",password=pass,codigoInstitucion=eb.CodigoInstitucion})).IsSuccessStatusCode,"Mismo nombre de usuario no permite entrar en empresa hermana sin su contraseña");
+ var loginB=await client.PostAsJsonAsync("/api/auth/login",new{nombreUsuario="usuario",password=pass+"Otro",codigoInstitucion=eb.CodigoInstitucion});var sesionB=await loginB.Content.ReadFromJsonAsync<JsonElement>();Check(loginB.IsSuccessStatusCode&&sesionB.GetProperty("empresaId").GetGuid()==b,"Empresa hermana permite iniciar sesión con su propia cuenta");
+ client.DefaultRequestHeaders.Authorization=new("Bearer",sesion.GetProperty("token").GetString());Check((await client.GetAsync($"/api/empresas/{b}")).StatusCode==HttpStatusCode.Forbidden,"El enlace o historial no concede acceso a otra empresa");
+ var previo=ea.CodigoInstitucion;ea.Nombre="Nombre cambiado";await db.SaveChangesAsync();Check(ea.CodigoInstitucion==previo,"Cambiar nombre comercial conserva el identificador y los enlaces");
+ client.DefaultRequestHeaders.Authorization=null;var ol=await client.PostAsJsonAsync("/api/auth/login",new{nombreUsuario="kensei",password=pass,empresaId=a,codigoInstitucion=ea.CodigoInstitucion});var os=await ol.Content.ReadFromJsonAsync<JsonElement>();client.DefaultRequestHeaders.Authorization=new("Bearer",os.GetProperty("token").GetString());
+ Check((await client.GetFromJsonAsync<JsonElement>($"/api/empresas/{a}")).GetProperty("codigoInstitucion").GetString()==ea.CodigoInstitucion,"Propietario puede consultar el identificador para compartir el enlace");
+ Console.WriteLine($"COMPLETADO: {checks} comprobaciones de instituciones.");
+ if(args.Contains("--preview")){Console.WriteLine("Vista temporal con datos ficticios disponible");await app.WaitForShutdownAsync();}
+}finally{await app.StopAsync();await db.Database.EnsureDeletedAsync();}

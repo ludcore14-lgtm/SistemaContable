@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +24,12 @@ public sealed class AccesoAplicacionFilter(ApplicationDbContext db) : IAsyncAuth
             !Guid.TryParse(principal.FindFirstValue("empresaId"), out var empresaSesion) || empresaSolicitada != empresaSesion))
         { context.Result = new ForbidResult(); return; }
         if (controller == "SoporteOperador") { if (!user.EsPropietario) context.Result = new ForbidResult(); return; }
+        if (user.TipoAcceso != SistemaContable.Api.Models.Entities.TipoAccesoUsuario.Operador) {
+            var asignados = await (from m in db.UsuarioEmpresas join ur in db.UsuarioEmpresaRoles on m.Id equals ur.UsuarioEmpresaId join r in db.Roles on ur.RolId equals r.Id join rp in db.RolPermisos on r.Id equals rp.RolId join p in db.Permisos on rp.PermisoId equals p.Id where m.UsuarioId == userId && m.EmpresaId == user.EmpresaId && m.Activo && r.EmpresaId == m.EmpresaId && r.Activo && p.Activo select p.Codigo).ToListAsync(ct);
+            if (user.EsSuperUsuario || user.TipoAcceso == SistemaContable.Api.Models.Entities.TipoAccesoUsuario.Estudiante || asignados.Any(p => !AccesoAutoservicio.Permite(user.TipoAcceso, p))) {
+                context.Result = new ForbidResult(); return;
+            }
+        }
         if (user.EsSuperUsuario) return;
         if (controller is "UsuariosAdmin" or "RolesAdmin" or "PermisosAdmin") { context.Result = new ForbidResult(); return; }
         var method = context.HttpContext.Request.Method;
@@ -73,7 +79,7 @@ public sealed class AccesoAplicacionFilter(ApplicationDbContext db) : IAsyncAuth
             "NotasCreditoVenta" => method=="GET"?CatalogoPermisos.CobrosVentaVer:method=="POST"?CatalogoPermisos.CobrosVentaRevertir:null,
             "AnticiposCliente" => method=="GET"?CatalogoPermisos.CobrosVentaVer:action=="Devolver"?CatalogoPermisos.CobrosVentaRevertir:CatalogoPermisos.CobrosVentaCrear,
             "CobrosVenta" => method=="GET"?CatalogoPermisos.CobrosVentaVer:method=="POST"?action=="Configurar"?CatalogoPermisos.CuentasEditar:action=="AnularCobro"?CatalogoPermisos.CobrosVentaRevertir:CatalogoPermisos.CobrosVentaCrear:null,
-            "FacturacionVenta" => method=="GET" ? CatalogoPermisos.OrdenesVer : method=="POST" ? action=="Anular" ? CatalogoPermisos.OrdenesAnular : CatalogoPermisos.OrdenesEditar : null,
+            "FacturacionVenta" => method=="GET" && (action=="OpcionesPos" || action=="CuentaCobro") || method=="POST" && action=="Directa" && user.TipoAcceso==SistemaContable.Api.Models.Entities.TipoAccesoUsuario.Cajero ? CatalogoPermisos.PuntoVentaUsar : method=="GET" ? CatalogoPermisos.OrdenesVer : method=="POST" ? action=="Anular" ? CatalogoPermisos.OrdenesAnular : CatalogoPermisos.OrdenesEditar : null,
             "EntregasVenta" => method=="GET" ? CatalogoPermisos.OrdenesVer : method=="POST" ? CatalogoPermisos.InventarioMovimientosCrear : null,
             "DocumentosVenta" => context.RouteData.Values["tipo"]?.ToString() switch {
                 "Cotizacion" => method=="GET" ? CatalogoPermisos.CotizacionesVer : method=="PUT" ? CatalogoPermisos.CotizacionesEditar : method=="POST" ? action switch {
@@ -85,7 +91,7 @@ public sealed class AccesoAplicacionFilter(ApplicationDbContext db) : IAsyncAuth
                     "Crear" or "AsignarBodega" => CatalogoPermisos.OrdenesEditar,
                     "RevisarConfirmacion" or "Confirmar" => CatalogoPermisos.OrdenesConfirmar,
                     "Anular" => CatalogoPermisos.OrdenesAnular, _ => null } : null, _ => null },
-            "Clientes" => method switch { "GET" => CatalogoPermisos.ClientesVer, "POST" => CatalogoPermisos.ClientesCrear, "PUT" => CatalogoPermisos.ClientesEditar, _ => null },
+            "Clientes" => method=="POST" && action=="CrearPos" ? CatalogoPermisos.PuntoVentaUsar : method switch { "GET" => CatalogoPermisos.ClientesVer, "POST" => CatalogoPermisos.ClientesCrear, "PUT" => CatalogoPermisos.ClientesEditar, _ => null },
             "Proveedores" => method switch { "GET" => CatalogoPermisos.ProveedoresVer, "POST" => CatalogoPermisos.ProveedoresCrear, "PUT" => CatalogoPermisos.ProveedoresEditar, _ => null },
             "CuentasContables" => method switch { "GET" => CatalogoPermisos.CuentasVer, "POST" => CatalogoPermisos.CuentasCrear, "PUT" => CatalogoPermisos.CuentasEditar, "DELETE" => CatalogoPermisos.CuentasEliminar, _ => null },
             "PeriodosContables" => method == "GET" ? CatalogoPermisos.PeriodosVer : CatalogoPermisos.PeriodosAdministrar,
@@ -109,7 +115,7 @@ public sealed class AccesoAplicacionFilter(ApplicationDbContext db) : IAsyncAuth
         if(allowed && ((controller=="DocumentosVenta" && action=="Convertir") || (controller=="EntregasVenta" && method=="POST"))) {
             allowed=await (from ur in db.UsuarioEmpresaRoles join r in db.Roles on ur.RolId equals r.Id join rp in db.RolPermisos on r.Id equals rp.RolId join p in db.Permisos on rp.PermisoId equals p.Id where ur.UsuarioEmpresaId==member.Id&&r.EmpresaId==empresaId&&r.Activo&&p.Activo&&p.Codigo==(controller=="EntregasVenta"?CatalogoPermisos.OrdenesVer:CatalogoPermisos.OrdenesEditar) select p.Id).AnyAsync(ct);
         }
-        if(allowed&&controller=="FacturacionVenta"&&(action=="Directa"||action=="DesdeOrden")) {
+        if(allowed&&controller=="FacturacionVenta"&&(action=="Directa"||action=="DesdeOrden")&&user.TipoAcceso!=SistemaContable.Api.Models.Entities.TipoAccesoUsuario.Cajero) {
             var permisoFisico=await(from ur in db.UsuarioEmpresaRoles join r in db.Roles on ur.RolId equals r.Id join rp in db.RolPermisos on r.Id equals rp.RolId join p in db.Permisos on rp.PermisoId equals p.Id where ur.UsuarioEmpresaId==member.Id&&r.EmpresaId==empresaId&&r.Activo&&p.Activo&&p.Codigo==CatalogoPermisos.InventarioMovimientosCrear select p.Id).AnyAsync(ct);
             if(!permisoFisico){allowed=false;var request=context.HttpContext.Request;request.EnableBuffering();try{using var reader=new StreamReader(request.Body,System.Text.Encoding.UTF8,leaveOpen:true);var texto=await reader.ReadToEndAsync(ct);var json=new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
                 if(action=="Directa"){var datos=System.Text.Json.JsonSerializer.Deserialize<SistemaContable.Api.Controllers.VentaDirectaRequest>(texto,json);var ids=datos?.Lineas?.Select(l=>l.ArticuloId).Distinct().ToArray()??[];allowed=datos?.OrdenId==null&&ids.Length>0&&await db.Articulos.CountAsync(a=>a.EmpresaId==empresaId&&a.TipoProducto=="Servicio"&&ids.Contains(a.Id),ct)==ids.Length;}

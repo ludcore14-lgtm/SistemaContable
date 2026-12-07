@@ -1,3 +1,4 @@
+﻿import { baseApi } from './client'
 import { debeRenovar } from './renovacion'
 export type Sesion = { usuarioId: string; nombre: string; nombreUsuario: string; esSuperUsuario: boolean; esPropietario?: boolean; token: string; empresas: { id: string; nombre: string }[]; empresaId?: string; permisos: string[] }
 let modulosLicencia: string[] | null = null
@@ -23,7 +24,7 @@ async function renovar() {
     const expira = JSON.parse(atob(sesion.token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000
     if (!debeRenovar(expira, actividad, Date.now())) return
     renovando = true
-    const base = (import.meta.env.VITE_API_URL ?? 'https://localhost:7280').replace(/\/$/, '')
+    const base = baseApi()
     const respuesta = await fetch(base + '/api/auth/seleccionar-empresa', { method: 'POST', headers: { 'ngrok-skip-browser-warning': '1', 'Content-Type': 'application/json', Authorization: `Bearer ${sesion.token}` }, body: JSON.stringify({ empresaId: sesion.empresaId }) })
     if (actual !== sesion) return
     if (respuesta.status === 401 || respuesta.status === 403) { guardarSesion(null); return }

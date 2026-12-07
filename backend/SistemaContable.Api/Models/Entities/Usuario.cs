@@ -1,4 +1,4 @@
-namespace SistemaContable.Api.Models.Entities;
+﻿namespace SistemaContable.Api.Models.Entities;
 
 public sealed class Usuario : AuditableEntity
 {
@@ -20,6 +20,8 @@ public sealed class Usuario : AuditableEntity
     public required string PasswordHash { get; set; }
 
     public bool Activo { get; set; } = true;
+
+    public TipoAccesoUsuario TipoAcceso { get; set; } = TipoAccesoUsuario.Operador;
 
     public bool EsPropietario { get; set; } = false;
     public bool EsSuperUsuario { get; set; } = false;

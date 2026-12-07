@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs>
+<linearGradient id="silver" x1="0" y1="0" x2=".75" y2="1"><stop stop-color="#f9fbff"/><stop offset=".18" stop-color="#9da5aa"/><stop offset=".3" stop-color="#fff"/><stop offset=".5" stop-color="#5d6369"/><stop offset=".7" stop-color="#eff1f3"/><stop offset="1" stop-color="#777f85"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#735126"/><stop offset=".22" stop-color="#fff2c2"/><stop offset=".48" stop-color="#ae8647"/><stop offset=".72" stop-color="#f6e5af"/><stop offset="1" stop-color="#806333"/></linearGradient>
+<linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff3c32"/><stop offset=".45" stop-color="#c80000"/><stop offset=".7" stop-color="#f71913"/><stop offset="1" stop-color="#760000"/></linearGradient>
+<radialGradient id="disc"><stop stop-color="#161a1e"/><stop offset="1" stop-color="#05090b"/></radialGradient>
+</defs><circle cx="200" cy="125" r="91" fill="url(#disc)" stroke="url(#silver)" stroke-width="5"/><circle cx="200" cy="125" r="86" fill="none" stroke="#ffffff44" stroke-width="1"/>
+<text x="166" y="184" text-anchor="middle" font-family="Georgia,Times New Roman,serif" font-size="166" font-weight="bold" fill="url(#silver)" stroke="#bac0c5" stroke-width=".6">I</text><path d="M196 76 L247 76 L194 124 L248 178 L202 178 L156 127 Z" fill="url(#red)" stroke="#740000" stroke-width="1.2"/><path d="M196 76 L247 76 L189 126 L156 127 Z" fill="#ff3030" opacity=".55"/>
+<text x="200" y="257" text-anchor="middle" font-family="Georgia,Times New Roman,serif" font-size="31" letter-spacing="5" fill="url(#silver)">KENSEI<tspan fill="#e00000" letter-spacing="3"> ERP</tspan></text>
+<text x="200" y="283" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" letter-spacing="2.4" fill="#b6bac2">CONTROL · DISCIPLINA · RESULTADOS</text></svg>

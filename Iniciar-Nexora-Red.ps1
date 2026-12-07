@@ -1,4 +1,4 @@
-﻿param([string]$Direccion='192.168.0.21',[int]$Puerto=8080)
+param([string]$Direccion='192.168.0.24',[int]$Puerto=8080)
 $ErrorActionPreference='Stop'
 $rutaNexora=Split-Path -Parent $MyInvocation.MyCommand.Path
 $ipNexora=$null
@@ -6,7 +6,7 @@ if(![System.Net.IPAddress]::TryParse($Direccion,[ref]$ipNexora) -or $ipNexora.Ad
 if(!(Get-NetIPAddress -AddressFamily IPv4|Where-Object{$_.IPAddress -eq $Direccion})){throw 'Esa dirección no pertenece a este equipo.'}
 if($Puerto -lt 1024 -or $Puerto -gt 65535){throw 'Puerto inválido.'}
 try{Invoke-RestMethod http://127.0.0.1:5036/api/auth/empresas | Out-Null}catch{throw 'Inicia primero Iniciar-API.ps1 en este equipo.'}
-$env:NEXORA_RED_HOST=$Direccion
+$env:KENSEI_RED_HOST=$Direccion
 $env:NEXORA_RED_PORT=[string]$Puerto
 Write-Host "NEXORA ERP disponible en http://${Direccion}:${Puerto}. Mantén este proceso abierto."
 . (Join-Path $PSScriptRoot 'tools\Versiones-Kensei.ps1')

@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using SistemaContable.Api.Data;
 using SistemaContable.Api.DTOs.Empresas;
 using SistemaContable.Api.Models.Entities;
@@ -41,6 +41,7 @@ public sealed class EmpresaService(ApplicationDbContext dbContext,IConfiguration
         var empresa = new Empresa
         {
             Nombre = request.Nombre.Trim(),
+            CodigoInstitucion = await PrepararCodigo(request.CodigoInstitucion, null, cancellationToken),
             Nit = nit,
             RegimenIva = request.RegimenIva ?? "SinConfigurar"
         };
@@ -70,6 +71,8 @@ public sealed class EmpresaService(ApplicationDbContext dbContext,IConfiguration
         var nit = NormalizeNit(request.Nit);
         await EnsureNitIsAvailableAsync(nit, id, cancellationToken);
 
+        if (!string.IsNullOrWhiteSpace(request.CodigoInstitucion))
+            empresa.CodigoInstitucion = await PrepararCodigo(request.CodigoInstitucion, id, cancellationToken);
         empresa.Nombre = request.Nombre.Trim();
         empresa.Nit = nit;
         if(request.RegimenIva!=null)empresa.RegimenIva=request.RegimenIva;
@@ -118,6 +121,13 @@ public sealed class EmpresaService(ApplicationDbContext dbContext,IConfiguration
         }
     }
 
+    private async Task<string> PrepararCodigo(string? valor, Guid? id, CancellationToken ct) {
+        if (string.IsNullOrWhiteSpace(valor)) return "";
+        var codigo = SistemaContable.Api.Services.Seguridad.CodigoInstitucion.Normalizar(valor);
+        if (!SistemaContable.Api.Services.Seguridad.CodigoInstitucion.Valido(codigo)) throw new ArgumentException("Revisa el identificador de institución.");
+        if (await dbContext.Empresas.AnyAsync(x => x.Id != id && x.CodigoInstitucion == codigo, ct)) throw new InvalidOperationException("Ese identificador ya está asignado a otra institución.");
+        return codigo;
+    }
     private static string? NormalizeNit(string? nit) =>
         string.IsNullOrWhiteSpace(nit) ? null : nit.Trim().ToUpperInvariant();
 
@@ -128,5 +138,5 @@ public sealed class EmpresaService(ApplicationDbContext dbContext,IConfiguration
         empresa.Activa,
         empresa.CreatedAtUtc,
         empresa.UpdatedAtUtc,
-        empresa.RegimenIva);
+        empresa.RegimenIva, empresa.CodigoInstitucion);
 }

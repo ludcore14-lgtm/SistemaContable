@@ -1,4 +1,4 @@
-namespace SistemaContable.Api.DTOs.Empresas;
+﻿namespace SistemaContable.Api.DTOs.Empresas;
 
 public sealed record EmpresaResponse(
     Guid Id,
@@ -7,4 +7,5 @@ public sealed record EmpresaResponse(
     bool Activa,
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset? UpdatedAtUtc,
-    string RegimenIva);
+    string RegimenIva,
+    string CodigoInstitucion);

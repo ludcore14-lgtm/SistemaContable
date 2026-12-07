@@ -10,3 +10,15 @@
 .inventario-page .table-wrap:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
 @media(max-width: 1000px) { .inventario-workspace { grid-template-columns: minmax(0, 1fr); } }
 @media(max-width: 600px) { .inventario-page table { min-width: 550px; } }
+
+.producto-imagen-edicion{display:flex;align-items:center;gap:.8rem;margin-top:.5rem}.producto-imagen-edicion img{width:88px;height:88px;object-fit:cover;border-radius:10px;border:1px solid #d2deea;background:#f7fbff}
+.inventario-page .inventario-form{width:min(980px,calc(100vw - 36px));max-width:none;padding:12px!important}
+.inventario-page .inventario-form>h2{margin:0 0 8px;font-size:18px}
+.inventario-page .inventario-form fieldset{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:9px 12px;padding:8px;border:0}
+.inventario-page .inventario-form fieldset>label{min-width:0;gap:3px}
+.inventario-page .inventario-form fieldset>label small{line-height:1.25}
+.inventario-page .inventario-form fieldset>label:has(input[type=file]),.inventario-page .inventario-form fieldset>label:has(select),.inventario-page .inventario-form fieldset>.message,.inventario-page .inventario-form fieldset>.form-help,.inventario-page .inventario-form fieldset>[role=status],.inventario-page .inventario-form fieldset>.primary-button{grid-column:1/-1}
+.inventario-page .inventario-form input:not([type=checkbox]),.inventario-page .inventario-form select{min-height:30px;padding:5px 8px}
+.inventario-page .inventario-form fieldset>button{justify-self:start}
+@media(max-width:760px){.inventario-page .inventario-form fieldset{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.inventario-page .inventario-form fieldset>label:has(select){grid-column:1/-1}}
+@media(max-width:500px){.inventario-page .inventario-form fieldset{grid-template-columns:1fr}.inventario-page .inventario-form fieldset>label{grid-column:1/-1}}

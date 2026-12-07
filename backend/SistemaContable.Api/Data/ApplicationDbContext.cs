@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using SistemaContable.Api.Models.Entities;
 
 namespace SistemaContable.Api.Data;
@@ -204,6 +204,8 @@ public sealed partial class ApplicationDbContext(DbContextOptions<ApplicationDbC
         modelBuilder.Entity<Empresa>(entity =>
         {
             entity.ToTable("Empresas");
+            entity.Property(x => x.CodigoInstitucion).HasMaxLength(64).IsRequired();
+            entity.HasIndex(x => x.CodigoInstitucion).IsUnique();
             entity.HasKey(empresa => empresa.Id);
 
             entity.Property(empresa => empresa.Nombre)
@@ -427,6 +429,11 @@ modelBuilder.Entity<UsuarioEmpresa>(entity =>
     entity.HasOne<Empresa>()
         .WithMany()
         .HasForeignKey(usuarioEmpresa => usuarioEmpresa.EmpresaId)
+        .OnDelete(DeleteBehavior.Restrict);
+
+    entity.HasOne<Bodega>()
+        .WithMany()
+        .HasForeignKey(usuarioEmpresa => usuarioEmpresa.BodegaPosId)
         .OnDelete(DeleteBehavior.Restrict);
 });
 

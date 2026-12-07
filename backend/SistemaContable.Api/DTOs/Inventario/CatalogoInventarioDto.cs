@@ -19,6 +19,7 @@ public class CatalogoInventarioRequest
     public string? PrecioVentaGTQ { get; set; }
     public string? PrecioVentaUSD { get; set; }
     public bool? PermiteDecimales { get; set; }
+    public string? ImagenDataUrl { get; set; }
 }
 
 public sealed record CatalogoInventarioResponse(Guid Id, Guid EmpresaId, string Tipo,
@@ -28,4 +29,4 @@ public sealed record CatalogoInventarioResponse(Guid Id, Guid EmpresaId, string 
     string? TipoProducto,
     bool? PermiteDecimales,
     DateTimeOffset CreatedAtUtc,
-    DateTimeOffset? UpdatedAtUtc, string? PrecioVentaGTQ = null, string? PrecioVentaUSD = null,Guid? TipoArticuloId=null);
+    DateTimeOffset? UpdatedAtUtc, string? PrecioVentaGTQ = null, string? PrecioVentaUSD = null,Guid? TipoArticuloId=null, string? ImagenDataUrl=null);

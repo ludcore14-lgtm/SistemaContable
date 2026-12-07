@@ -81,6 +81,18 @@ public sealed class PermisoCatalogoService : IPermisoCatalogoService
             var rol=new Rol{EmpresaId=empresa,Nombre=nombre,Descripcion="Portal de solicitudes personales"+(nombre.EndsWith("área")?" y primera autorización del área.":"."),Activo=true};_dbContext.Roles.Add(rol);
             foreach(var codigo in nombre.EndsWith("área")?new[]{"rh.portal","rh.jefe"}:new[]{"rh.portal"})_dbContext.RolPermisos.Add(new RolPermiso{RolId=rol.Id,PermisoId=permisosExistentes[codigo].Id});
         }
+        foreach (var empresa in await _dbContext.Empresas.Where(x => x.Activa).Select(x => x.Id).ToListAsync(cancellationToken))
+        {
+            var rol = await _dbContext.Roles.SingleOrDefaultAsync(x => x.EmpresaId == empresa && x.Nombre == "Cajero POS", cancellationToken);
+            if (rol == null)
+            {
+                rol = new Rol { EmpresaId = empresa, Nombre = "Cajero POS", Descripcion = "Acceso limitado a ventas de contado desde el punto de venta.", Activo = true };
+                _dbContext.Roles.Add(rol);
+            }
+            var permisoPos = permisosExistentes[CatalogoPermisos.PuntoVentaUsar];
+            if (!await _dbContext.RolPermisos.AnyAsync(x => x.RolId == rol.Id && x.PermisoId == permisoPos.Id, cancellationToken))
+                _dbContext.RolPermisos.Add(new RolPermiso { RolId = rol.Id, PermisoId = permisoPos.Id });
+        }
         await _dbContext.SaveChangesAsync(cancellationToken);
     }
 }

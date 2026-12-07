@@ -1,4 +1,8 @@
 .ficha-medica { min-width: 0; }
+.ficha-medica { text-align: right; }
+.ficha-medica > :not(button) { text-align: left; }
+.ficha-medica > small { display: block; }
+.ficha-medica > button { margin: 8px 0 0 10px; }
 .ficha-medica p, .ficha-medica small { overflow-wrap: anywhere; }
 .ficha-medica form { margin-top: 16px; }
 .ficha-medica .ficha-medica-campos {

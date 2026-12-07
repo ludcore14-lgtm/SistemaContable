@@ -1,0 +1,1040 @@
+.kensei-tema-selector{display:grid;gap:5px;width:100%;color:inherit;font-size:.75rem;font-weight:600}
+.kensei-tema-selector>span{opacity:.84}
+.kensei-tema-selector select{width:100%;min-height:34px;padding:6px 9px;border:1px solid #466681;border-radius:7px;background:#071a30;color:#eef7ff;font:inherit}
+.kensei-tema-selector select:focus-visible{outline:2px solid #36c9eb;outline-offset:2px}
+.kensei-tema-selector option{background:#fff;color:#172033}
+.sidebar .kensei-tema-selector{margin:8px 0;color:#d8e7f5}
+.sidebar .kensei-tema-selector select{background:#0b263d;color:#eef7ff}
+.login-shell.nexora-login>.kensei-tema-fondo{position:absolute;inset:0;z-index:0;pointer-events:none}
+.login-shell.nexora-login>.empresa-form{position:relative;z-index:1}
+.login-shell.nexora-login .kensei-tema-selector{margin-top:4px;text-align:left}
+.login-shell.nexora-login .kensei-tema-selector select{min-height:36px;background:#071a32d9;border-color:#456482;color:#eef7ff}
+
+html[data-kensei-tema="rojo"] .nexora-video-fondo{filter:hue-rotate(132deg) saturate(1.08)}
+html[data-kensei-tema="rojo"] .login-shell.nexora-login>.kensei-tema-fondo{background:linear-gradient(125deg,#21060a2b,#13070c26);mix-blend-mode:multiply}
+html[data-kensei-tema="rojo"] .login-shell.nexora-login .empresa-form{border-color:#bd4650;background:linear-gradient(130deg,#130b0df2,#241013ed 65%,#46141ccf);box-shadow:0 0 34px #b5122c42,inset 0 0 35px #b5122c20}
+html[data-kensei-tema="rojo"] .login-shell.nexora-login .primary-button{border-color:#e15762;background:linear-gradient(110deg,#8e101d,#c32332 58%,#e0484d);box-shadow:0 0 20px #c21d3040}
+html[data-kensei-tema="rojo"] .login-shell.nexora-login input:focus,html[data-kensei-tema="rojo"] .login-shell.nexora-login select:focus{outline-color:#ef6671}
+html[data-kensei-tema="rojo"] .login-shell.nexora-login .kensei-tema-selector select{border-color:#84404a;background:#170b0e;color:#fff0f0}
+html[data-kensei-tema="rojo"] .login-shell.nexora-login .nexora-desarrollador{border-color:#67343b}
+
+html[data-kensei-tema="dorado"] .nexora-video-fondo{filter:hue-rotate(174deg) saturate(.68) brightness(.94)}
+html[data-kensei-tema="dorado"] .login-shell.nexora-login>.kensei-tema-fondo{background:linear-gradient(135deg,#76602b22,#d7d9dc18 55%,#25282d20);mix-blend-mode:soft-light}
+html[data-kensei-tema="dorado"] .login-shell.nexora-login .empresa-form{border-color:#c6a75d;background:linear-gradient(130deg,#17191df2,#292a2ded 65%,#444144d9);box-shadow:0 0 34px #c9a84a35,inset 0 0 35px #d1b25d16}
+html[data-kensei-tema="dorado"] .login-shell.nexora-login .primary-button{border-color:#d2b56b;background:linear-gradient(110deg,#74602f,#b6984e 54%,#d7d9dc);color:#17191d;box-shadow:0 0 18px #d1b25d32}
+html[data-kensei-tema="dorado"] .login-shell.nexora-login input:focus,html[data-kensei-tema="dorado"] .login-shell.nexora-login select:focus{outline-color:#d2b56b}
+html[data-kensei-tema="dorado"] .login-shell.nexora-login .kensei-tema-selector select{border-color:#9c8b61;background:#1c1d20;color:#f5f3ec}
+html[data-kensei-tema="dorado"] .login-shell.nexora-login .nexora-desarrollador{border-color:#77736a}
+
+html[data-kensei-tema="rojo"] .application-layout{background:#f5eeee}
+html[data-kensei-tema="rojo"] .application-content{background:radial-gradient(ellipse at top right,#f3d9dc88,transparent 50%),#f5eeee}
+html[data-kensei-tema="rojo"] .sidebar{background:linear-gradient(165deg,#100b0d,#211013 66%,#35151a);border-right-color:#71313a}
+html[data-kensei-tema="rojo"] .sidebar .nav-group-toggle{color:#d8b9bd}
+html[data-kensei-tema="rojo"] .sidebar .nav-item[aria-current]{background:linear-gradient(100deg,#81131f,#bd2733);box-shadow:inset 3px 0 #ff7278,0 4px 14px #0003}
+html[data-kensei-tema="rojo"] .sidebar .nav-item:hover{background:#401820}
+html[data-kensei-tema="rojo"] .sidebar .nav-group-toggle:hover{color:#ff858b}
+html[data-kensei-tema="rojo"] .sidebar .sidebar-account{border-color:#593139}
+html[data-kensei-tema="rojo"] .sidebar .sidebar-account button{background:#421820;color:#fff0f0;border-color:#7b3942}
+html[data-kensei-tema="rojo"] .application-header{background:linear-gradient(100deg,#fff,#f8eeee);border-color:#e3c7ca}
+html[data-kensei-tema="rojo"] .application-content .session-company{background:#fffafa;border-color:#e5c9cc}
+html[data-kensei-tema="rojo"] .application-content :is(h1,h2,h3),html[data-kensei-tema="rojo"] .application-header strong{color:#481820}
+html[data-kensei-tema="rojo"] .application-content .eyebrow{color:#a22634}
+html[data-kensei-tema="rojo"] .application-content :is(.empresa-list,.empresa-form,.inicio-panel),html[data-kensei-tema="rojo"] .modal-operacion :is(.empresa-list,.empresa-form){border-color:#e3c7ca;border-top-color:#a51f2c}
+html[data-kensei-tema="rojo"] .application-content :is(th),html[data-kensei-tema="rojo"] .modal-operacion th{background:linear-gradient(100deg,#f4e3e5,#f8eff0);color:#6d2029;border-bottom-color:#e1c4c8}
+html[data-kensei-tema="rojo"] .application-content tbody tr:hover,html[data-kensei-tema="rojo"] .modal-operacion tbody tr:hover{background:#fff1f2}
+html[data-kensei-tema="rojo"] .application-content .primary-button,html[data-kensei-tema="rojo"] .modal-operacion .primary-button{background:linear-gradient(110deg,#8e101d,#bd2633 65%,#d4464e)!important;border-color:#a51f2c!important;color:#fff!important}
+html[data-kensei-tema="rojo"] .application-content button:not(.primary-button),html[data-kensei-tema="rojo"] .modal-operacion button:not(.primary-button){border-color:#e0c4c7;color:#6c2029}
+html[data-kensei-tema="rojo"] .application-content button:not(:disabled):hover,html[data-kensei-tema="rojo"] .modal-operacion button:not(:disabled):hover{background:linear-gradient(110deg,#f3dfe2,#eccdd1);border-color:#c05b64}
+html[data-kensei-tema="rojo"] .application-content :is(input,select,textarea),html[data-kensei-tema="rojo"] .modal-operacion :is(input,select,textarea){border-color:#ddc2c6;accent-color:#a51f2c}
+html[data-kensei-tema="rojo"] .application-content :is(input,select,textarea):focus-visible,html[data-kensei-tema="rojo"] .modal-operacion :is(input,select,textarea):focus-visible{outline-color:#c13a46}
+html[data-kensei-tema="rojo"] .modulo-transicion::before{background:linear-gradient(90deg,#8e101d,#e0484d,transparent)}
+html[data-kensei-tema="rojo"] .modal-operacion{border-color:#c05b64}
+html[data-kensei-tema="rojo"] .modal-operacion .modal-operacion-header{background:linear-gradient(105deg,#351219,#761923);border-bottom-color:#bf3542}
+
+html[data-kensei-tema="dorado"] .application-layout{background:#f1f1f0}
+html[data-kensei-tema="dorado"] .application-content{background:radial-gradient(ellipse at top right,#e4e0d788,transparent 50%),#f1f1f0}
+html[data-kensei-tema="dorado"] .sidebar{background:linear-gradient(165deg,#17191d,#28292d 66%,#36373b);border-right-color:#80775f}
+html[data-kensei-tema="dorado"] .sidebar .nav-group-toggle{color:#d1c9b4}
+html[data-kensei-tema="dorado"] .sidebar .nav-item[aria-current]{background:linear-gradient(105deg,#80662b,#b2964e 58%,#aeb1b4);box-shadow:inset 3px 0 #e4d08e,0 4px 14px #0003;color:#17191d}
+html[data-kensei-tema="dorado"] .sidebar .nav-item:hover{background:#44423b}
+html[data-kensei-tema="dorado"] .sidebar .nav-group-toggle:hover{color:#e1c875}
+html[data-kensei-tema="dorado"] .sidebar .sidebar-account{border-color:#66645e}
+html[data-kensei-tema="dorado"] .sidebar .sidebar-account button{background:#42403a;color:#f1f0eb;border-color:#777365}
+html[data-kensei-tema="dorado"] .application-header{background:linear-gradient(100deg,#fff,#f0f0ee);border-color:#d4d1c7}
+html[data-kensei-tema="dorado"] .application-content .session-company{background:#fbfbfa;border-color:#d8d5cc}
+html[data-kensei-tema="dorado"] .application-content :is(h1,h2,h3),html[data-kensei-tema="dorado"] .application-header strong{color:#343332}
+html[data-kensei-tema="dorado"] .application-content .eyebrow{color:#88703b}
+html[data-kensei-tema="dorado"] .application-content :is(.empresa-list,.empresa-form,.inicio-panel),html[data-kensei-tema="dorado"] .modal-operacion :is(.empresa-list,.empresa-form){border-color:#d6d2c8;border-top-color:#ad914c}
+html[data-kensei-tema="dorado"] .application-content :is(th),html[data-kensei-tema="dorado"] .modal-operacion th{background:linear-gradient(100deg,#efeee9,#e7e7e5);color:#5e553e;border-bottom-color:#d0cbbd}
+html[data-kensei-tema="dorado"] .application-content tbody tr:hover,html[data-kensei-tema="dorado"] .modal-operacion tbody tr:hover{background:#f8f5eb}
+html[data-kensei-tema="dorado"] .application-content .primary-button,html[data-kensei-tema="dorado"] .modal-operacion .primary-button{background:linear-gradient(110deg,#80662b,#b2964e 58%,#c6c8ca)!important;border-color:#a99050!important;color:#17191d!important}
+html[data-kensei-tema="dorado"] .application-content button:not(.primary-button),html[data-kensei-tema="dorado"] .modal-operacion button:not(.primary-button){border-color:#d2cec3;color:#62573a}
+html[data-kensei-tema="dorado"] .application-content button:not(:disabled):hover,html[data-kensei-tema="dorado"] .modal-operacion button:not(:disabled):hover{background:linear-gradient(110deg,#eee8d8,#e2e2df);border-color:#b5a46f}
+html[data-kensei-tema="dorado"] .application-content :is(input,select,textarea),html[data-kensei-tema="dorado"] .modal-operacion :is(input,select,textarea){border-color:#d1cdc2;accent-color:#aa8b3f}
+html[data-kensei-tema="dorado"] .application-content :is(input,select,textarea):focus-visible,html[data-kensei-tema="dorado"] .modal-operacion :is(input,select,textarea):focus-visible{outline-color:#ae914d}
+html[data-kensei-tema="dorado"] .modulo-transicion::before{background:linear-gradient(90deg,#80662b,#d2b56b,#c6c8ca,transparent)}
+html[data-kensei-tema="dorado"] .modal-operacion{border-color:#b8a56e}
+html[data-kensei-tema="dorado"] .modal-operacion .modal-operacion-header{background:linear-gradient(105deg,#292927,#55534b);border-bottom-color:#b99b53}
+
+@media(max-width:760px){.login-shell.nexora-login .kensei-tema-selector{margin-top:3px}}
+
+
+
+
+
+/* Tema Guatemala para todos los módulos: azul noche, azul profundo y turquesa. */
+@media screen {
+  html[data-kensei-tema="guatemala"] .application-content :is(.empresa-list,.empresa-form,.consulta-cliente,.venta-linea,.articulo-operacion,fieldset,.table-wrap),
+  html[data-kensei-tema="guatemala"] .modal-operacion :is(.empresa-list,.empresa-form,.consulta-cliente,.venta-linea,.articulo-operacion,fieldset,.table-wrap) {
+    color: #e7f3fb !important;
+    background: linear-gradient(145deg,#12334d,#0b2237) !important;
+    border-color: #386b89 !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content :is(.empresa-list,.empresa-form,.consulta-cliente,.venta-linea,.articulo-operacion,fieldset,.table-wrap) :is(h2,h3,p,label,small,strong,span),
+  html[data-kensei-tema="guatemala"] .modal-operacion :is(.empresa-list,.empresa-form,.consulta-cliente,.venta-linea,.articulo-operacion,fieldset,.table-wrap) :is(h2,h3,p,label,small,strong,span) {
+    color: #c8deed !important;
+  }
+  html[data-kensei-tema="guatemala"] .modal-operacion {
+    color: #e7f3fb !important;
+    background: #081a2a !important;
+    border-color: #4c87a7 !important;
+  }
+  html[data-kensei-tema="guatemala"] .modal-operacion-header {
+    color: #f0f8ff !important;
+    background: linear-gradient(100deg,#0b2942,#124768) !important;
+    border-color: #3880a2 !important;
+  }
+
+  html[data-kensei-tema="guatemala"] body {
+    background: #071a2b url('./assets/kensei-fondo-guatemala.png') center / cover fixed no-repeat !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-layout {
+    width: calc(100% - 40px) !important;
+    min-height: calc(100vh - 64px) !important;
+    margin: 32px auto !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    border: 1px solid #8eb7cf88 !important;
+    border-radius: 20px !important;
+    box-shadow: 0 24px 80px #00101fcc, 0 0 0 1px #d6e7f022 !important;
+    background: #081d31df !important;
+    grid-template-columns: minmax(216px, 18%) minmax(0, 1fr) !important;
+  }
+  html[data-kensei-tema="guatemala"] .sidebar {
+    position: relative !important;
+    top: auto !important;
+    height: auto !important;
+    min-height: calc(100vh - 66px) !important;
+    padding: 22px 13px !important;
+    background: linear-gradient(180deg, #061a2df5, #0b2942f2 70%, #0b3550f2) !important;
+    border-right: 1px solid #699ab655 !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-layout.menu-closed {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content {
+    min-height: calc(100vh - 66px) !important;
+    background: linear-gradient(150deg, #0b2540ed, #0a2038f2 60%, #091d32f5) !important;
+  }
+  html[data-kensei-tema="guatemala"] .sidebar-brand {
+    gap: 8px !important;
+    margin: 0 0 28px !important;
+    padding: 0 2px 16px !important;
+    border-bottom: 1px solid #86afc633 !important;
+  }
+  html[data-kensei-tema="guatemala"] .sidebar-brand .marca-nexora.compacta .marca-simbolo {
+    display: block !important;
+    flex: 0 0 42px !important;
+    width: 42px !important;
+    height: 43px !important;
+    margin: 0 !important;
+    background: url('./assets/kensei-emblema-guatemala-v13.svg') center / contain no-repeat !important;
+  }
+  html[data-kensei-tema="guatemala"] .sidebar-brand .marca-nexora.compacta .marca-simbolo > img {
+    visibility: hidden !important;
+  }
+  html[data-kensei-tema="guatemala"] .sidebar-brand .marca-nexora.compacta > div:last-child {
+    min-width: 0 !important;
+  }
+  html[data-kensei-tema="guatemala"] .sidebar-brand .marca-nexora.compacta strong {
+    display: block !important;
+    color: #d6e9f5 !important;
+    font-size: 13px !important;
+    letter-spacing: .09em !important;
+    white-space: nowrap !important;
+  }
+  html[data-kensei-tema="guatemala"] .sidebar-brand .marca-nexora.compacta strong em {
+    color: #d7b66b !important;
+  }
+  html[data-kensei-tema="guatemala"] .sidebar-brand .marca-nexora.compacta small {
+    color: #bdd2e1 !important;
+    font-size: 8px !important;
+    letter-spacing: .02em !important;
+    line-height: 1.35 !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-layout {
+    color-scheme: dark !important;
+    color: #e5f1fa !important;
+    background: #071a2b !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content {
+    color: #e5f1fa !important;
+    background: radial-gradient(ellipse at 82% 0, #0d527044, transparent 38%), linear-gradient(150deg, #081c30, #0b2942 58%, #071a2b) !important;
+  }
+  /* Deja que el tablero aproveche el ancho real del área de trabajo. */
+  html[data-kensei-tema="guatemala"] .application-content > .app-shell,
+  html[data-kensei-tema="guatemala"] .application-content .inicio-dashboard {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin-inline: 0 !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content > .app-shell {
+    padding: clamp(20px, 2.2vw, 38px) !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content :is(h1,h2,h3,h4,h5,strong) {
+    color: #eff7ff !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content :is(p,span,small,label,legend,dt,dd,th,td,li,summary,figcaption,.form-help,.muted):not([class*="badge"]):not([class*="status"]):not([class*="tag"]) {
+    color: #bed1e1 !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content .eyebrow {
+    color: #56c9df !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content a:not(.primary-button) {
+    color: #54cbe1 !important;
+  }
+
+  /* Cabeceras, menús y paneles con superficie oscura como en la referencia. */
+  html[data-kensei-tema="guatemala"] .application-header {
+    color: #e8f4ff !important;
+    background: linear-gradient(100deg, #0b2034, #102f49) !important;
+    border-color: #28516c !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-header :is(p,span,strong) {
+    color: #d3e5f2 !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content .session-company {
+    color: #e4f2fb !important;
+    background: #10304a !important;
+    border-color: #2c5773 !important;
+  }
+  html[data-kensei-tema="guatemala"] .sidebar {
+    background: linear-gradient(165deg, #061628, #0a2941 70%, #0b354f) !important;
+    border-color: #24516c !important;
+  }
+  html[data-kensei-tema="guatemala"] .sidebar {
+    position: relative !important;
+    isolation: isolate;
+  }
+  html[data-kensei-tema="guatemala"] .sidebar::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: auto 8px 178px;
+    height: 58px;
+    opacity: .52;
+    background: url('./assets/kensei-textil-v8.svg') center / cover no-repeat;
+    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    pointer-events: none;
+  }
+  html[data-kensei-tema="guatemala"] .sidebar :is(.nav-group-toggle,.nav-item,.sidebar-account,.sidebar-account small) {
+    color: #c5d9e8 !important;
+  }
+  html[data-kensei-tema="guatemala"] .sidebar .nav-item[aria-current] {
+    color: #f3fbff !important;
+    background: linear-gradient(100deg, #075978, #087f9b) !important;
+    box-shadow: inset 3px 0 #42d5e6, 0 5px 16px #00121d66 !important;
+  }
+  html[data-kensei-tema="guatemala"] .sidebar .nav-group-toggle:hover,
+  html[data-kensei-tema="guatemala"] .sidebar .nav-item:hover {
+    color: #fff !important;
+    background: #164260 !important;
+  }
+  html[data-kensei-tema="guatemala"] .sidebar .sidebar-account {
+    border-color: #28536e !important;
+  }
+
+  /* Reemplaza tarjetas claras que dejaban el texto casi invisible. */
+  html[data-kensei-tema="guatemala"] .application-content :is(
+    .empresa-list,.empresa-form,.inicio-panel,.inicio-indicadores article,
+    .inicio-accesos button,.edu-panel,.edu-saldos article,.edu-regla,
+    .edu-seleccion-lote,.edu-reporte:not(.documento-comercial),
+    .movil-registro,.rh-form,.perfil-acceso,.campana-panel,.consulta-cliente,
+    .cliente-elegido,.chat-conversaciones,.chat-hilo,.chat-hilo>header,
+    .chat-mensajes,.chat-mensajes article,.chat-ventana,.anulacion-info,
+    .selected-asiento,.modulo-card,.dashboard-card
+  ) {
+    color: #e2eef8 !important;
+    background: linear-gradient(145deg, #102b43, #0d253b) !important;
+    border-color: #2b526d !important;
+    box-shadow: 0 8px 24px #020e1b44 !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content :is(
+    [class*="panel"],[class*="card"],[class*="tarjeta"],
+    [class*="resumen"],[class*="detalle"],[class*="seleccion"]
+  ):not(.documento-comercial) {
+    color: #e2eef8 !important;
+    background-color: #102b43 !important;
+    border-color: #2b526d !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content .inicio-accesos button {
+    color: #edf7ff !important;
+    border-top: 2px solid #25bfd4 !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content .inicio-accesos button>span {
+    color: #6ce4ef !important;
+    background: #124d68 !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content :is(
+    .inicio-indicadores article small,.edu-estudiantes span,.edu-muted,
+    .inicio-accesos small,.edu-tabla td small,.movil-registro dt
+  ) {
+    color: #aac2d5 !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content .edu-estudiantes button {
+    color: #e6f3fc !important;
+    background: #12334d !important;
+    border-color: #2e5a75 !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content .edu-estudiantes button[aria-pressed="true"] {
+    color: #fff !important;
+    background: #075c78 !important;
+    border-color: #39c9dc !important;
+  }
+
+  /* Campos y tablas conservan contraste en todos los módulos. */
+  html[data-kensei-tema="guatemala"] .application-content :is(input,select,textarea),
+  html[data-kensei-tema="guatemala"] .modal-operacion :is(input,select,textarea) {
+    color: #e7f3fb !important;
+    color-scheme: dark;
+    background: #081e32 !important;
+    border-color: #38627d !important;
+    accent-color: #35c6da !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content :is(input,textarea)::placeholder {
+    color: #91abc0 !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content :is(input,select,textarea):focus-visible {
+    outline-color: #4dd3e4 !important;
+    box-shadow: 0 0 0 3px #1ba8c333 !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content :is(th,tfoot) {
+    color: #e5f2fa !important;
+    background: #143a55 !important;
+    border-color: #315a74 !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content :is(td,tbody tr) {
+    border-color: #284962 !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content tbody tr:hover {
+    background: #12354f !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content :is(
+    button:not(.primary-button),.chat-conversaciones>button
+  ), html[data-kensei-tema="guatemala"] .modal-operacion button:not(.primary-button) {
+    color: #d9edf8 !important;
+    background: linear-gradient(110deg, #123550, #16415d) !important;
+    border-color: #35627d !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content button:not(:disabled):hover,
+  html[data-kensei-tema="guatemala"] .modal-operacion button:not(:disabled):hover {
+    color: #fff !important;
+    background: linear-gradient(110deg, #075c78, #087f98) !important;
+    border-color: #4bc9dc !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content .primary-button,
+  html[data-kensei-tema="guatemala"] .modal-operacion .primary-button {
+    color: #fff !important;
+    background: linear-gradient(110deg, #07577a, #087e9b 62%, #13a4b5) !important;
+    border-color: #35b9cf !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content .inicio-dia,
+  html[data-kensei-tema="guatemala"] .application-content .inicio-calendario>strong {
+    color: #c6d9e8 !important;
+    background: #0d2a42 !important;
+    border-color: #294f69 !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content .inicio-dia.seleccionado {
+    color: #fff !important;
+    background: #105373 !important;
+    border-color: #43c9da !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content .inicio-dia.hoy strong {
+    color: #58d5e5 !important;
+  }
+  /* Citas y vencimientos como tarjetas elevadas con texto de alto contraste. */
+  html[data-kensei-tema="guatemala"] .application-content .inicio-calendario {
+    grid-template-rows: 28px;
+    grid-auto-rows: minmax(118px, auto);
+    gap: 7px;
+  }
+  html[data-kensei-tema="guatemala"] .application-content .inicio-calendario .inicio-dia {
+    min-width: 0;
+    min-height: 118px;
+    padding: 8px !important;
+    gap: 5px;
+    border: 1px solid #35627e !important;
+    border-radius: 9px;
+    background: linear-gradient(150deg, #123550, #0b2941 78%) !important;
+    box-shadow: inset 0 1px #b9eaff16, 0 4px 10px #00101d55;
+    transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+  }
+  html[data-kensei-tema="guatemala"] .application-content .inicio-calendario .inicio-dia:hover {
+    transform: translateY(-2px);
+    border-color: #42c9dc !important;
+    box-shadow: inset 0 1px #d7f9ff2b, 0 8px 18px #00101d88;
+  }
+  html[data-kensei-tema="guatemala"] .application-content .inicio-calendario .inicio-dia > strong {
+    color: #edf8ff !important;
+    font-size: 13px;
+  }
+  html[data-kensei-tema="guatemala"] .application-content .inicio-calendario .inicio-dia span[class*="agenda-"] {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 5px 6px !important;
+    border: 1px solid #ffffff24;
+    border-left: 3px solid #56c9df;
+    border-radius: 6px;
+    color: #f4fbff !important;
+    font-size: clamp(9px, .72vw, 11px) !important;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    overflow: hidden;
+    max-height: 2.7em;
+    text-overflow: ellipsis;
+    box-shadow: inset 0 1px #ffffff20, 0 3px 7px #0005;
+  }
+  html[data-kensei-tema="guatemala"] .application-content .inicio-calendario .agenda-pago {
+    border-left-color: #ffc56c !important;
+    background: linear-gradient(120deg, #68421e, #8b602d) !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content .inicio-calendario .agenda-cobro {
+    border-left-color: #4ee0b4 !important;
+    background: linear-gradient(120deg, #105047, #167262) !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content .inicio-calendario :is(.agenda-cita,.agenda-consulta) {
+    border-left-color: #61d7ff !important;
+    background: linear-gradient(120deg, #174d7b, #116889) !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content .inicio-calendario .agenda-recordatorio {
+    border-left-color: #d3b7ff !important;
+    background: linear-gradient(120deg, #433b78, #5b4b91) !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content .inicio-calendario .inicio-dia > small {
+    color: #71e2ef !important;
+    font-weight: 800;
+    text-shadow: 0 1px 6px #00111b;
+  }
+  html[data-kensei-tema="guatemala"] .application-content .inicio-evento {
+    border-color: #2e5973;
+  }
+  html[data-kensei-tema="guatemala"] .application-content .inicio-evento > span[class*="agenda-"] {
+    padding: 6px 10px;
+    border: 1px solid #ffffff24;
+    border-left: 3px solid #56c9df;
+    border-radius: 8px;
+    color: #f4fbff !important;
+    font-weight: 750;
+    box-shadow: inset 0 1px #ffffff20, 0 4px 10px #0004;
+  }
+  html[data-kensei-tema="guatemala"] .application-content .inicio-evento > span.agenda-pago { background: linear-gradient(120deg,#68421e,#8b602d) !important; border-left-color: #ffc56c; }
+  html[data-kensei-tema="guatemala"] .application-content .inicio-evento > span.agenda-cobro { background: linear-gradient(120deg,#105047,#167262) !important; border-left-color: #4ee0b4; }
+  html[data-kensei-tema="guatemala"] .application-content .inicio-evento > span:is(.agenda-cita,.agenda-consulta) { background: linear-gradient(120deg,#174d7b,#116889) !important; border-left-color: #61d7ff; }
+  html[data-kensei-tema="guatemala"] .application-content .inicio-evento > span.agenda-recordatorio { background: linear-gradient(120deg,#433b78,#5b4b91) !important; border-left-color: #d3b7ff; }
+  html[data-kensei-tema="guatemala"] .modal-operacion {
+    color: #e4f1fa !important;
+    background: #0c2338 !important;
+    border-color: #2f627d !important;
+  }
+  html[data-kensei-tema="guatemala"] .modal-operacion .modal-operacion-header {
+    background: linear-gradient(105deg, #0d3552, #0a5871) !important;
+    border-color: #2fb9cc !important;
+  }
+  html[data-kensei-tema="guatemala"] .modal-operacion .modal-operacion-header h2 {
+    color: #f1faff !important;
+  }
+  html[data-kensei-tema="guatemala"] .campana-panel,
+  html[data-kensei-tema="guatemala"] .estado-pwa>p,
+  html[data-kensei-tema="guatemala"] .pwa-ayuda {
+    color: #e3f1f9 !important;
+    background: #102d46 !important;
+    border-color: #34708c !important;
+  }
+  html[data-kensei-tema="guatemala"] .estado-pwa>p :is(strong,small),
+  html[data-kensei-tema="guatemala"] .pwa-ayuda :is(strong,small) {
+    color: #e3f1f9 !important;
+  }
+  html[data-kensei-tema="guatemala"] [style*="background: white"],
+  html[data-kensei-tema="guatemala"] [style*="background: #fff"],
+  html[data-kensei-tema="guatemala"] [style*="background:#fff"],
+  html[data-kensei-tema="guatemala"] [style*="background-color: white"] {
+    color: #e4f1fa !important;
+    background-color: #102b43 !important;
+    border-color: #2b526d !important;
+  }
+  /* Las líneas de facturación usan una tarjeta clara independiente del tema. */
+  html[data-kensei-tema="guatemala"] .application-content :is(.documento-operacion,.documento-comercial) :is(.venta-linea,.documento-linea,[class*="linea"]),
+  html[data-kensei-tema="guatemala"] .modal-operacion :is(.documento-operacion,.documento-comercial) :is(.venta-linea,.documento-linea,[class*="linea"]) {
+    color: #e7f3fb !important;
+    background: linear-gradient(145deg,#12334d,#0b2237) !important;
+    border-color: #386b89 !important;
+    box-shadow: inset 0 1px #d9f3ff12,0 5px 14px #00101c55 !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content :is(.documento-operacion,.documento-comercial) :is(.venta-linea,.documento-linea,[class*="linea"]) :is(label,small,h3,strong,span),
+  html[data-kensei-tema="guatemala"] .modal-operacion :is(.documento-operacion,.documento-comercial) :is(.venta-linea,.documento-linea,[class*="linea"]) :is(label,small,h3,strong,span) {
+    color: #c8deed !important;
+  }
+  html[data-kensei-tema="guatemala"] select { color-scheme: dark !important; }
+  html[data-kensei-tema="guatemala"] select option,
+  html[data-kensei-tema="guatemala"] select optgroup {
+    color: #e7f3fb !important;
+    background-color: #0b2237 !important;
+  }
+  html[data-kensei-tema="guatemala"] select option:checked {
+    color: #fff !important;
+    background-color: #075978 !important;
+  }
+  @media(max-width:760px) {
+    html[data-kensei-tema="guatemala"] body {
+      background-attachment: scroll !important;
+    }
+    html[data-kensei-tema="guatemala"] .application-layout {
+      width: 100% !important;
+      min-height: 100dvh !important;
+      margin: 0 !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+    }
+    html[data-kensei-tema="guatemala"] .sidebar {
+      position: fixed !important;
+      inset: 0 auto 0 0 !important;
+      z-index: 150 !important;
+      width: min(290px, 85vw) !important;
+      height: 100dvh !important;
+      min-height: 100dvh !important;
+      padding: 18px !important;
+      border-right: 0 !important;
+      border-bottom: 1px solid #699ab655 !important;
+    }
+    html[data-kensei-tema="guatemala"] .application-content {
+      min-height: 0 !important;
+    }
+    html[data-kensei-tema="guatemala"] .application-content > .app-shell {
+      padding: 20px 14px !important;
+    }
+    html[data-kensei-tema="guatemala"] .application-content .inicio-calendario {
+      grid-template-rows: 24px;
+      grid-auto-rows: minmax(76px, auto);
+      gap: 3px;
+    }
+    html[data-kensei-tema="guatemala"] .application-content .inicio-calendario .inicio-dia {
+      min-height: 76px;
+      padding: 4px !important;
+      border-radius: 6px;
+    }
+    html[data-kensei-tema="guatemala"] .application-content .inicio-calendario .inicio-dia span[class*="agenda-"] {
+      padding: 3px !important;
+      font-size: 8px !important;
+      line-height: 1.2;
+    }
+    html[data-kensei-tema="guatemala"] .sidebar::after {
+      display: none;
+    }
+  }
+}
+
+/* Ajustes finales de contraste para las superficies blancas que usan módulos heredados. */
+@media screen {
+  html[data-kensei-tema="guatemala"] .application-content :is(.venta-linea,.documento-linea,[class*="linea"]),
+  html[data-kensei-tema="guatemala"] .modal-operacion :is(.venta-linea,.documento-linea,[class*="linea"]) {
+    color: #e7f3fb !important;
+    background: linear-gradient(145deg,#12334d,#0b2237) !important;
+    border-color: #386b89 !important;
+  }
+  html[data-kensei-tema="guatemala"] .application-content :is(.venta-linea,.documento-linea,[class*="linea"]) :is(label,small,h3,strong,span),
+  html[data-kensei-tema="guatemala"] .modal-operacion :is(.venta-linea,.documento-linea,[class*="linea"]) :is(label,small,h3,strong,span) {
+    color: #d1e3ef !important;
+  }
+  html[data-kensei-tema="guatemala"] :is(.application-content,.modal-operacion) [style*="#fff"],
+  html[data-kensei-tema="guatemala"] :is(.application-content,.modal-operacion) [style*="white"],
+  html[data-kensei-tema="guatemala"] :is(.application-content,.modal-operacion) [style*="255, 255, 255"] {
+    color: #e7f3fb !important;
+    background-color: #102b43 !important;
+    border-color: #38627d !important;
+  }
+  html[data-kensei-tema="guatemala"] select option,
+  html[data-kensei-tema="guatemala"] select optgroup { color: #e7f3fb !important; background: #0b2237 !important; }
+
+  /* El rojo conserva el negro como superficie y usa rojo puro como acento. */
+  html[data-kensei-tema="rojo"] body,
+  html[data-kensei-tema="rojo"] .application-layout,
+  html[data-kensei-tema="rojo"] .application-content { color: #f3eeee !important; background: #080809 !important; }
+  html[data-kensei-tema="rojo"] .application-header,
+  html[data-kensei-tema="rojo"] .application-content .session-company {
+    color: #f5eeee !important;
+    background: linear-gradient(100deg,#09090a,#151012) !important;
+    border-color: #7e1118 !important;
+  }
+  html[data-kensei-tema="rojo"] .sidebar { background: linear-gradient(165deg,#070708,#100b0d 70%,#17090b) !important; border-right-color: #e00012 !important; }
+  html[data-kensei-tema="rojo"] .sidebar .nav-item[aria-current] {
+    color: #fff !important;
+    background: linear-gradient(100deg,#710008,#e00012 72%,#a9000c) !important;
+    box-shadow: inset 3px 0 #ff3643,0 4px 16px #e0001233 !important;
+  }
+  html[data-kensei-tema="rojo"] .sidebar-brand .marca-nexora.compacta .marca-simbolo {
+    background: url('./assets/kensei-emblema-rojo-v1.svg') center/contain no-repeat !important;
+  }
+  html[data-kensei-tema="rojo"] .sidebar-brand .marca-nexora.compacta .marca-simbolo > img { visibility: hidden !important; }
+  html[data-kensei-tema="rojo"] .sidebar-brand .marca-nexora.compacta strong { color: #f5eeee !important; }
+  html[data-kensei-tema="rojo"] .sidebar-brand .marca-nexora.compacta strong em,
+  html[data-kensei-tema="rojo"] .application-content .eyebrow { color: #ff1728 !important; }
+  html[data-kensei-tema="rojo"] .application-content :is(h1,h2,h3,h4,h5,strong) { color: #f5eeee !important; }
+  html[data-kensei-tema="rojo"] .application-content :is(p,span,small,label,legend,dt,dd,th,td,li,summary,figcaption):not([class*="badge"]):not([class*="status"]):not([class*="tag"]) { color: #c9c4c5 !important; }
+  html[data-kensei-tema="rojo"] .application-content :is(.empresa-list,.empresa-form,.inicio-panel,.inicio-indicadores article,.inicio-accesos button,.edu-panel,.edu-saldos article,.edu-regla,.edu-seleccion-lote,.movil-registro,.rh-form,.perfil-acceso,.campana-panel,.consulta-cliente,.cliente-elegido,.chat-conversaciones,.chat-hilo,.chat-mensajes,.modulo-card,.dashboard-card,[class*="panel"],[class*="card"],[class*="tarjeta"],[class*="resumen"],[class*="detalle"],[class*="seleccion"]):not(.documento-comercial),
+  html[data-kensei-tema="rojo"] .modal-operacion :is(.empresa-list,.empresa-form,[class*="panel"],[class*="card"],[class*="tarjeta"]) {
+    color: #f0ebec !important;
+    background: linear-gradient(145deg,#151314,#0b0b0c) !important;
+    border-color: #50252a !important;
+    box-shadow: 0 6px 18px #0008 !important;
+  }
+  html[data-kensei-tema="rojo"] .application-content :is(.venta-linea,.documento-linea,[class*="linea"]),
+  html[data-kensei-tema="rojo"] .modal-operacion :is(.venta-linea,.documento-linea,[class*="linea"]) {
+    color: #f2ebec !important;
+    background: linear-gradient(145deg,#171112,#0b0b0c) !important;
+    border-color: #6f242b !important;
+  }
+  html[data-kensei-tema="rojo"] :is(.application-content,.modal-operacion) [style*="#fff"],
+  html[data-kensei-tema="rojo"] :is(.application-content,.modal-operacion) [style*="white"],
+  html[data-kensei-tema="rojo"] :is(.application-content,.modal-operacion) [style*="255, 255, 255"] {
+    color: #eee8e9 !important;
+    background-color: #111011 !important;
+    border-color: #552329 !important;
+  }
+  html[data-kensei-tema="rojo"] .application-content :is(input,select,textarea),
+  html[data-kensei-tema="rojo"] .modal-operacion :is(input,select,textarea) {
+    color: #f5eeee !important;
+    color-scheme: dark !important;
+    background: #101011 !important;
+    border-color: #66232a !important;
+    accent-color: #ed0012 !important;
+  }
+  html[data-kensei-tema="rojo"] select option,
+  html[data-kensei-tema="rojo"] select optgroup { color: #f5eeee !important; background: #101011 !important; }
+  html[data-kensei-tema="rojo"] .application-content :is(th,thead) { color: #f2e9ea !important; background: #1b1113 !important; border-color: #57242a !important; }
+  html[data-kensei-tema="rojo"] .application-content tbody tr { color: #e6dfe0 !important; background: #111011 !important; border-color: #392024 !important; }
+  html[data-kensei-tema="rojo"] .application-content tbody tr:nth-child(even) { background: #171315 !important; }
+  html[data-kensei-tema="rojo"] .application-content tbody tr:hover { background: #271114 !important; }
+  html[data-kensei-tema="rojo"] .application-content .primary-button,
+  html[data-kensei-tema="rojo"] .modal-operacion .primary-button { color: #fff !important; background: linear-gradient(110deg,#b0000d,#f00016 55%,#c40010) !important; border-color: #ff2638 !important; }
+  html[data-kensei-tema="rojo"] .modal-operacion { color:#f2eded!important; background:#090909!important; border-color:#a80010!important; box-shadow:0 20px 70px #000c,0 0 0 1px #ee001522!important; }
+  html[data-kensei-tema="rojo"] .modal-operacion-header { color:#fff!important; background:linear-gradient(100deg,#240508,#95000c 62%,#d00012)!important; border-color:#ff1b2d!important; }
+  html[data-kensei-tema="rojo"] .application-content .inicio-indicadores article {
+    color:#fff!important;
+    background:linear-gradient(145deg,#26070a,#111011 52%,#1b080a)!important;
+    border:1px solid #9e111d!important;
+    border-top:3px solid #f00018!important;
+    box-shadow:inset 0 1px #ff9aa01c,0 5px 0 #3b080d,0 10px 18px #0009!important;
+  }
+  html[data-kensei-tema="rojo"] .application-content .inicio-indicadores article small { color:#d5b8ba!important; }
+  html[data-kensei-tema="rojo"] .application-content .inicio-indicadores article strong { color:#ff3342!important; text-shadow:0 0 12px #d0001744; }
+  html[data-kensei-tema="rojo"] .application-content .inicio-accesos button {
+    color:#f5eeee!important;
+    background:linear-gradient(145deg,#1b1012,#0c0c0d)!important;
+    border:1px solid #62232a!important;
+    border-top:3px solid #e00016!important;
+    box-shadow:inset 0 1px #ffb4b41c,0 5px 0 #33090c,0 9px 16px #0008!important;
+  }
+  html[data-kensei-tema="rojo"] .application-content .inicio-accesos button>span { color:#ff4450!important;background:linear-gradient(145deg,#451016,#1c0b0e)!important;border:1px solid #a21a26!important; }
+  html[data-kensei-tema="rojo"] .application-content .circular-dibujo svg,
+  html[data-kensei-tema="rojo"] .application-content .circular-leyenda button span { filter:hue-rotate(150deg) saturate(1.65) brightness(.88); }
+  html[data-kensei-tema="rojo"] .application-content .inicio-barras span.barra-ventas { background:linear-gradient(180deg,#ff5964,#a90010)!important; }
+  html[data-kensei-tema="rojo"] .application-content .inicio-barras span.barra-compras { background:linear-gradient(180deg,#d5d5d8,#6d6d73)!important; }
+  html[data-kensei-tema="rojo"] .application-content :is(.texto-ventas,.texto-compras) { color:#ff4653!important; }
+  html[data-kensei-tema="rojo"] .application-content .inicio-calendario .inicio-dia {
+    color:#f3e9ea!important;background:linear-gradient(155deg,#171113,#09090a)!important;
+    border:1px solid #582027!important;border-radius:8px!important;
+    box-shadow:inset 0 1px #fff1f112,0 4px 0 #27070b,0 8px 14px #0009!important;
+    transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;
+  }
+  html[data-kensei-tema="rojo"] .application-content .inicio-calendario .inicio-dia:hover { transform:translateY(-2px);border-color:#ed0018!important;box-shadow:inset 0 1px #fff2f222,0 6px 0 #42080e,0 12px 18px #000b!important; }
+  html[data-kensei-tema="rojo"] .application-content .inicio-calendario .inicio-dia>strong { color:#fff!important; }
+  html[data-kensei-tema="rojo"] .application-content .inicio-dia span[class*="agenda-"],html[data-kensei-tema="rojo"] .application-content .inicio-evento>span[class*="agenda-"] {
+    display:block;color:#fff!important;padding:5px 7px!important;border-radius:6px!important;
+    font-weight:750!important;border:1px solid #ff777633!important;border-left:3px solid #ff2638!important;
+    box-shadow:inset 0 1px #fff5f533,inset 0 -2px 3px #25050988,0 3px 0 #26070b,0 6px 10px #0009!important;
+    text-shadow:0 1px 2px #300!important;
+  }
+  html[data-kensei-tema="rojo"] .application-content :is(.inicio-dia,.inicio-evento) .agenda-pago { background:linear-gradient(145deg,#ff404d 0%,#d60018 28%,#7c000d 58%,#e0182d 82%,#61000a 100%)!important;border-color:#ff6671!important;border-left-color:#ffd3d7!important; }
+  html[data-kensei-tema="rojo"] .application-content :is(.inicio-dia,.inicio-evento) .agenda-cobro { background:linear-gradient(145deg,#f52838 0%,#a90012 28%,#4b090e 58%,#b80c1b 82%,#390609 100%)!important;border-color:#df3340!important;border-left-color:#ff929a!important; }
+  html[data-kensei-tema="rojo"] .application-content :is(.inicio-dia,.inicio-evento) :is(.agenda-cita,.agenda-consulta) { background:linear-gradient(145deg,#e7e8eb 0%,#a5a7ac 25%,#54565b 55%,#b0b2b7 80%,#34363a 100%)!important;border-color:#d4d5d8!important;border-left-color:#ff202f!important;color:#fff!important; }
+  html[data-kensei-tema="rojo"] .application-content :is(.inicio-dia,.inicio-evento) .agenda-recordatorio { background:linear-gradient(145deg,#a72a36 0%,#67131c 30%,#251013 58%,#76202a 82%,#190b0d 100%)!important;border-color:#9f3943!important;border-left-color:#e63a49!important; }
+  html[data-kensei-tema="rojo"] .application-content .inicio-dia.seleccionado { background:linear-gradient(155deg,#4c090f,#17090b)!important;border:2px solid #ff202f!important;box-shadow:inset 0 1px #ffafb022,0 0 0 2px #ed001833,0 5px 0 #3b080d,0 11px 18px #000b!important; }
+  html[data-kensei-tema="rojo"] .application-content .inicio-dia.hoy>strong { color:#ff3444!important; }
+}
+
+/* Tema Dorado: superficies oscuras y controles legibles en toda la aplicación. */
+@media screen {
+  html[data-kensei-tema="dorado"] body { background: #08090b !important; }
+  html[data-kensei-tema="dorado"] .application-layout { background: #090a0c !important; }
+  html[data-kensei-tema="dorado"] .application-content {
+    color: #eeeae0 !important;
+    background: #050505 !important;
+  }
+  html[data-kensei-tema="dorado"] .application-header {
+    color: #f0eadb !important;
+    background: linear-gradient(100deg,#101113,#1b1a16) !important;
+    border-color: #6e5b31 !important;
+  }
+  html[data-kensei-tema="dorado"] .application-header :is(p,span,strong) { color: #e3d8bb !important; }
+  html[data-kensei-tema="dorado"] .application-content .session-company {
+    color: #eee8d9 !important;
+    background: linear-gradient(100deg,#171715,#201e18) !important;
+    border-color: #6d592f !important;
+  }
+  html[data-kensei-tema="dorado"] .sidebar {
+    background: linear-gradient(165deg,#0b0c0e,#171715 68%,#201c13) !important;
+    border-color: #68552d !important;
+  }
+  html[data-kensei-tema="dorado"] .sidebar :is(.nav-group-toggle,.nav-item,.sidebar-account,.sidebar-account small) { color: #d8d0bf !important; }
+  html[data-kensei-tema="dorado"] .sidebar .nav-group-toggle:hover,
+  html[data-kensei-tema="dorado"] .sidebar .nav-item:hover { color: #fff7e2 !important; background: #2b261b !important; }
+  html[data-kensei-tema="dorado"] .sidebar .nav-item[aria-current] {
+    color: #19160f !important;
+    background: linear-gradient(105deg,#a17b34,#d0ae62 56%,#e0d4b1) !important;
+    box-shadow: inset 3px 0 #fff0bd, 0 5px 18px #95772d44 !important;
+  }
+  html[data-kensei-tema="dorado"] .sidebar .sidebar-account { border-color: #66552f !important; }
+  html[data-kensei-tema="dorado"] .sidebar .sidebar-account button {
+    color: #f3eddf !important;
+    background: linear-gradient(110deg,#29251c,#383020) !important;
+    border-color: #75613a !important;
+  }
+  html[data-kensei-tema="dorado"] .sidebar .kensei-tema-selector { color: #d8d0bf !important; }
+  html[data-kensei-tema="dorado"] .sidebar .kensei-tema-selector select {
+    color: #f0eadb !important;
+    background: #141516 !important;
+    border-color: #75613a !important;
+  }
+  /* El emblema del menú conserva la K de Kensei con acabado oro. */
+  html[data-kensei-tema="dorado"] .sidebar-brand .marca-nexora.compacta .marca-simbolo {
+    display: block !important;
+    flex: 0 0 44px !important;
+    width: 44px !important;
+    height: 44px !important;
+    margin: 0 !important;
+    background: url('./assets/kensei-emblema-dorado-v12.svg') center / contain no-repeat !important;
+  }
+  html[data-kensei-tema="dorado"] .sidebar-brand .marca-nexora.compacta .marca-simbolo > img {
+    visibility: hidden !important;
+  }
+  html[data-kensei-tema="dorado"] .sidebar-brand .marca-nexora.compacta strong { color: #f0eadb !important; }
+  html[data-kensei-tema="dorado"] .sidebar-brand .marca-nexora.compacta strong em { color: #d6b668 !important; }
+  html[data-kensei-tema="dorado"] .sidebar-brand .marca-nexora.compacta small { color: #c6bdab !important; }
+
+  html[data-kensei-tema="dorado"] .application-content :is(h1,h2,h3,h4,h5,strong) { color: #f4f0e7 !important; }
+  html[data-kensei-tema="dorado"] .application-content :is(p,span,small,label,legend,dt,dd,th,td,li,summary,figcaption,.form-help,.muted):not([class*="badge"]):not([class*="status"]):not([class*="tag"]) { color: #d3cbbb !important; }
+  html[data-kensei-tema="dorado"] .application-content .eyebrow { color: #d4b369 !important; }
+  html[data-kensei-tema="dorado"] .application-content a:not(.primary-button) { color: #e2c477 !important; }
+
+  html[data-kensei-tema="dorado"] .application-content :is(
+    .empresa-list,.empresa-form,.inicio-panel,.inicio-indicadores article,.inicio-accesos button,
+    .consulta-cliente,.consulta-cliente .cliente-elegido,.rh-form,.edu-panel,.edu-saldos article,
+    .edu-regla,.edu-seleccion-lote,.edu-reporte:not(.documento-comercial),.movil-registro,
+    .perfil-acceso,.campana-panel,.cliente-elegido,.chat-conversaciones,.chat-hilo,
+    .chat-hilo>header,.chat-mensajes,.chat-mensajes article,.chat-ventana,.anulacion-info,
+    .selected-asiento,.modulo-card,.dashboard-card
+  ) {
+    color: #eee9dc !important;
+    background: linear-gradient(145deg,#1a1a18,#111214 78%) !important;
+    border-color: #6a5833 !important;
+    box-shadow: 0 8px 24px #0008,inset 0 1px #f3df9a0d !important;
+  }
+  html[data-kensei-tema="dorado"] .application-content .documento-operacion :is(fieldset,.venta-linea,.articulo-operacion,.table-wrap) {
+    color: #eee9dc !important;
+    background: linear-gradient(145deg,#191919,#101010) !important;
+    border-color: #6d592f !important;
+    box-shadow: inset 0 1px 0 #fff2d010 !important;
+  }
+  html[data-kensei-tema="dorado"] .application-content .documento-operacion .venta-linea:nth-of-type(even) {
+    background: linear-gradient(145deg,#201d17,#121212) !important;
+  }
+  html[data-kensei-tema="dorado"] .application-content .documento-operacion .venta-linea h3,
+  html[data-kensei-tema="dorado"] .application-content .documento-operacion label { color: #e6d8b8 !important; }
+  html[data-kensei-tema="dorado"] .application-content .documento-operacion input[readonly] {
+    color: #f0e9d9 !important;
+    background: #24221d !important;
+  }
+  html[data-kensei-tema="dorado"] select { color-scheme: dark !important; }
+  html[data-kensei-tema="dorado"] select option,
+  html[data-kensei-tema="dorado"] select optgroup {
+    color: #f5f0e6 !important;
+    background-color: #191919 !important;
+  }
+  html[data-kensei-tema="dorado"] select option:checked {
+    color: #fff8e8 !important;
+    background-color: #6b5121 !important;
+  }
+  html[data-kensei-tema="dorado"] .application-content :is(
+    [class*="panel"],[class*="card"],[class*="tarjeta"],[class*="resumen"],
+    [class*="detalle"],[class*="seleccion"],[class*="consulta-cliente"]
+  ):not(.documento-comercial) {
+    color: #eee9dc !important;
+    background-color: #181816 !important;
+    border-color: #625331 !important;
+  }
+  html[data-kensei-tema="dorado"] .application-content :is(.inicio-accesos button,.inicio-indicadores article) { border-top: 2px solid #b9954c !important; }
+  html[data-kensei-tema="dorado"] .application-content .inicio-accesos button>span {
+    color: #f0d18a !important;
+    background: #3a301c !important;
+    border: 1px solid #806c3d;
+  }
+  html[data-kensei-tema="dorado"] .application-content :is(.inicio-indicadores article small,.inicio-accesos small,.edu-muted,.edu-tabla td small,.movil-registro dt) { color: #c9bea8 !important; }
+
+  html[data-kensei-tema="dorado"] .application-content :is(input,select,textarea),
+  html[data-kensei-tema="dorado"] .modal-operacion :is(input,select,textarea) {
+    color: #f4f0e7 !important;
+    color-scheme: dark;
+    background: linear-gradient(180deg,#111315,#181817) !important;
+    border-color: #75613a !important;
+    accent-color: #d2ae5e !important;
+    box-shadow: inset 0 1px 4px #0008 !important;
+  }
+  html[data-kensei-tema="dorado"] .application-content :is(input,textarea)::placeholder { color: #b6ad9c !important; }
+  html[data-kensei-tema="dorado"] .application-content :is(input,select,textarea):focus-visible { outline-color: #d7b963 !important; box-shadow: 0 0 0 3px #d0ad5630 !important; }
+  html[data-kensei-tema="dorado"] .application-content :is(th,thead) {
+    color: #f1e4c1 !important;
+    background: linear-gradient(100deg,#29251b,#373020) !important;
+    border-color: #78643a !important;
+  }
+  html[data-kensei-tema="dorado"] .application-content :is(td,tbody tr) { border-color: #403a2e !important; }
+  html[data-kensei-tema="dorado"] .application-content tbody tr { background: #131414 !important; }
+  html[data-kensei-tema="dorado"] .application-content tbody tr:nth-child(even) { background: #191917 !important; }
+  html[data-kensei-tema="dorado"] .application-content tbody tr:hover { background: #29251b !important; }
+  html[data-kensei-tema="dorado"] .application-content :is(button:not(.primary-button),.chat-conversaciones>button),
+  html[data-kensei-tema="dorado"] .modal-operacion button:not(.primary-button) {
+    color: #eee5d2 !important;
+    background: linear-gradient(110deg,#25231d,#343026) !important;
+    border-color: #75613a !important;
+  }
+  html[data-kensei-tema="dorado"] .application-content button:not(:disabled):hover,
+  html[data-kensei-tema="dorado"] .modal-operacion button:not(:disabled):hover {
+    color: #fff9e9 !important;
+    background: linear-gradient(110deg,#4c3d1e,#665327) !important;
+    border-color: #d2b76e !important;
+  }
+  html[data-kensei-tema="dorado"] .application-content .primary-button,
+  html[data-kensei-tema="dorado"] .modal-operacion .primary-button {
+    color: #17140e !important;
+    background: linear-gradient(110deg,#967332,#c0a052 58%,#ded0a5) !important;
+    border-color: #d2b66c !important;
+    box-shadow: 0 4px 14px #ab873c33 !important;
+  }
+  html[data-kensei-tema="dorado"] .application-content :is(.inicio-dia,.inicio-calendario>strong) {
+    color: #e0d6c0 !important;
+    background: #101010 !important;
+    border: 1px solid #765f31 !important;
+    box-shadow: inset 0 1px 0 #fff2d01a, 0 3px 0 #302410, 0 7px 12px #0009 !important;
+    transform: perspective(700px) translateZ(0);
+    transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+  }
+  html[data-kensei-tema="dorado"] .application-content .inicio-dia:hover {
+    transform: perspective(700px) translateY(-2px) rotateX(1deg);
+    border-color: #d2b66c !important;
+    box-shadow: inset 0 1px 0 #fff2d02b, 0 5px 0 #3a2b12, 0 12px 20px #000b !important;
+  }
+  html[data-kensei-tema="dorado"] .application-content .inicio-dia span[class*="agenda-"] {
+    color: #fff4d5 !important;
+    display: block;
+    padding: 4px 6px !important;
+    border: 1px solid #b29049 !important;
+    border-left: 3px solid #e5c675 !important;
+    border-radius: 5px !important;
+    background: linear-gradient(180deg,#6c5429,#3b2e18) !important;
+    box-shadow: inset 0 1px 0 #fff3cf36, 0 2px 0 #21190d, 0 4px 8px #0009 !important;
+    text-shadow: 0 1px 2px #000;
+    font-weight: 700;
+  }
+  html[data-kensei-tema="dorado"] .application-content .inicio-dia > small {
+    color: #f2d58b !important;
+    font-weight: 700;
+  }
+  html[data-kensei-tema="dorado"] .application-content .inicio-evento {
+    color: #f3ead5 !important;
+    padding: 12px !important;
+    margin: 8px 0 !important;
+    border: 1px solid #786238 !important;
+    border-left: 4px solid #d4b05d !important;
+    border-radius: 8px !important;
+    background: linear-gradient(145deg,#1b1a17,#101112) !important;
+    box-shadow: inset 0 1px 0 #fff1ce1f, 0 4px 0 #302410, 0 9px 16px #0009 !important;
+  }
+  html[data-kensei-tema="dorado"] .application-content .inicio-evento > span[class*="agenda-"] {
+    color: #fff3d1 !important;
+    padding: 5px 8px !important;
+    border: 1px solid #a98947 !important;
+    border-radius: 5px !important;
+    background: linear-gradient(180deg,#695127,#352915) !important;
+    box-shadow: inset 0 1px 0 #fff2d035, 0 2px 0 #21190d !important;
+    font-weight: 700;
+  }
+  /* Acabado metálico propio para distinguir cada categoría de agenda. */
+  html[data-kensei-tema="dorado"] .application-content .inicio-dia span.agenda-pago,
+  html[data-kensei-tema="dorado"] .application-content .inicio-evento > span.agenda-pago {
+    color: #fff5d9 !important;
+    border-color: #d2ad58 !important;
+    border-left-color: #ffe49a !important;
+    background: linear-gradient(145deg,#f3d27a 0%,#b88c32 24%,#76541d 54%,#d2ad58 78%,#604516 100%) !important;
+    box-shadow: inset 0 1px 0 #fff8d580, inset 0 -2px 3px #38260d88, 0 2px 0 #38260d, 0 5px 9px #0009 !important;
+  }
+  html[data-kensei-tema="dorado"] .application-content .inicio-dia span.agenda-cobro,
+  html[data-kensei-tema="dorado"] .application-content .inicio-evento > span.agenda-cobro {
+    color: #e4fff2 !important;
+    border-color: #72bb9a !important;
+    border-left-color: #b7f4d4 !important;
+    background: linear-gradient(145deg,#b9ead0 0%,#579b7b 24%,#245b47 54%,#70b798 78%,#194331 100%) !important;
+    box-shadow: inset 0 1px 0 #eafff27a, inset 0 -2px 3px #0d322588, 0 2px 0 #0d3225, 0 5px 9px #0009 !important;
+  }
+  html[data-kensei-tema="dorado"] .application-content .inicio-dia span:is(.agenda-cita,.agenda-consulta),
+  html[data-kensei-tema="dorado"] .application-content .inicio-evento > span:is(.agenda-cita,.agenda-consulta) {
+    color: #e8f4ff !important;
+    border-color: #78a9d8 !important;
+    border-left-color: #b6dcff !important;
+    background: linear-gradient(145deg,#c1def5 0%,#6899c6 24%,#315c86 54%,#7aa8d1 78%,#234663 100%) !important;
+    box-shadow: inset 0 1px 0 #f0f8ff80, inset 0 -2px 3px #172e4688, 0 2px 0 #172e46, 0 5px 9px #0009 !important;
+  }
+  html[data-kensei-tema="dorado"] .application-content .inicio-dia span.agenda-recordatorio,
+  html[data-kensei-tema="dorado"] .application-content .inicio-evento > span.agenda-recordatorio {
+    color: #f5edff !important;
+    border-color: #aa91ca !important;
+    border-left-color: #dbc5ff !important;
+    background: linear-gradient(145deg,#ddc9f1 0%,#9a7ebd 24%,#5a4678 54%,#a48ac5 78%,#433359 100%) !important;
+    box-shadow: inset 0 1px 0 #fff7ff80, inset 0 -2px 3px #2c203f88, 0 2px 0 #2c203f, 0 5px 9px #0009 !important;
+  }
+  html[data-kensei-tema="dorado"] .application-content .inicio-evento > strong { color: #fff8e8 !important; }
+  html[data-kensei-tema="dorado"] .application-content .inicio-dia.seleccionado {
+    color: #fff8e7 !important;
+    background: linear-gradient(160deg,#292113,#17140e) !important;
+    border: 2px solid #d6b45c !important;
+    box-shadow: inset 0 1px 0 #fff2d036, 0 0 0 2px #d6b45c35, 0 5px 0 #4a3714, 0 12px 20px #000b !important;
+  }
+  html[data-kensei-tema="dorado"] .application-content .inicio-dia.hoy>strong { color: #f2ce72 !important; }
+  html[data-kensei-tema="dorado"] .application-content [style*="background: white"],
+  html[data-kensei-tema="dorado"] .application-content [style*="background: #fff"],
+  html[data-kensei-tema="dorado"] .application-content [style*="background:#fff"],
+  html[data-kensei-tema="dorado"] .application-content [style*="background-color: white"] {
+    color: #eee9dc !important;
+    background: linear-gradient(145deg,#1a1a18,#111214) !important;
+    border-color: #6a5833 !important;
+  }
+  html[data-kensei-tema="dorado"] .application-content .modal-operacion {
+    color: #eee9dc !important;
+    background: #121313 !important;
+    border-color: #806a3d !important;
+  }
+  html[data-kensei-tema="dorado"] .application-content .modal-operacion .modal-operacion-header {
+    background: linear-gradient(105deg,#211f19,#383020) !important;
+    border-color: #927743 !important;
+  }
+  html[data-kensei-tema="dorado"] .application-content .modal-operacion .modal-operacion-header h2 { color: #f3ead5 !important; }
+  html[data-kensei-tema="dorado"] .application-content .circular-dibujo svg { filter: sepia(.68) saturate(1.35) hue-rotate(350deg); }
+  html[data-kensei-tema="dorado"] .application-content .inicio-barras span:nth-child(odd) {
+    background: linear-gradient(180deg,#e1c77e,#8e6c2e) !important;
+  }
+  html[data-kensei-tema="dorado"] .application-content .inicio-barras span:nth-child(even) {
+    background: linear-gradient(180deg,#e0dfd8,#77766e) !important;
+  }
+  /* Más oro visible y menos matiz café en la identidad dorada. */
+  html[data-kensei-tema="dorado"] .application-content :is(.application-header,.session-company) { border-color: #c9a94f !important; }
+  html[data-kensei-tema="dorado"] .application-content .eyebrow,
+  html[data-kensei-tema="dorado"] .application-content a:not(.primary-button),
+  html[data-kensei-tema="dorado"] .application-content .sidebar .nav-group-toggle:hover { color: #f0cf69 !important; }
+  html[data-kensei-tema="dorado"] .application-content :is(.empresa-list,.empresa-form,.inicio-panel,.inicio-indicadores article,.inicio-accesos button),
+  html[data-kensei-tema="dorado"] .modal-operacion :is(.empresa-list,.empresa-form) {
+    border-color: #9b803b !important;
+    border-top-color: #e4c45e !important;
+  }
+  html[data-kensei-tema="dorado"] .application-content .primary-button,
+  html[data-kensei-tema="dorado"] .modal-operacion .primary-button {
+    background: linear-gradient(110deg,#b58a28 0%,#f0d36b 48%,#c59a35 76%,#f7e49b 100%) !important;
+    border-color: #f2d978 !important;
+  }
+  html[data-kensei-tema="dorado"] .application-content :is(input,select,textarea),
+  html[data-kensei-tema="dorado"] .modal-operacion :is(input,select,textarea) { border-color: #9b803b !important; }
+}
+
+/* Contraste de superficies del sistema; no se aplica a documentos impresos. */
+@media screen {
+  html[data-kensei-tema] .application-layout { --superficie-kensei:#102b43; --borde-kensei:#31546d; --texto-kensei:#eef5fc; --detalle-kensei:#c4d5e4; --acento-kensei:#4ebcff; --campo-kensei:#081b2e; }
+  html[data-kensei-tema="azul"] .application-layout { --superficie-kensei:#0b2844; --borde-kensei:#326688; --texto-kensei:#eefaff; --detalle-kensei:#c4deeb; --acento-kensei:#28c8f3; --campo-kensei:#05192c; }
+  html[data-kensei-tema="guatemala"] .application-layout { --superficie-kensei:#10233e; --borde-kensei:#304968; --texto-kensei:#edf5ff; --detalle-kensei:#c6d3e4; --acento-kensei:#54a9ef; --campo-kensei:#08192e; }
+  html[data-kensei-tema="dorado"] .application-layout { --superficie-kensei:#111315; --borde-kensei:#665633; --texto-kensei:#f5f1e9; --detalle-kensei:#ded5c3; --acento-kensei:#edc872; --campo-kensei:#090b0d; }
+  html[data-kensei-tema="rojo"] .application-layout { --superficie-kensei:#101214; --borde-kensei:#573035; --texto-kensei:#f5f2f2; --detalle-kensei:#ded2d3; --acento-kensei:#f21d2d; --campo-kensei:#08090b; }
+  html[data-kensei-tema] :is(.application-content,.modal-operacion) :is(.venta-linea,.documento-linea,.articulo-operacion,.consulta-cliente,.edu-panel,.edu-saldos article,.rh-form,.chat-conversaciones,.chat-hilo,.chat-mensajes,.chat-mensajes article,.inicio-panel,.inicio-indicadores article) {
+    background:var(--superficie-kensei) !important; color:var(--texto-kensei) !important; border-color:var(--borde-kensei) !important;
+  }
+  html[data-kensei-tema] :is(.application-content,.modal-operacion) :is(.venta-linea,.documento-linea,.articulo-operacion,.consulta-cliente,.edu-panel,.edu-saldos article,.rh-form) :is(h2,h3,h4,label,legend,strong,small,p) { color:var(--texto-kensei) !important; }
+  html[data-kensei-tema] :is(.application-content,.modal-operacion) :is(select,input:not([type="checkbox"]):not([type="radio"]),textarea) { background-color:var(--campo-kensei) !important; color:var(--texto-kensei) !important; border-color:var(--borde-kensei) !important; color-scheme:dark; }
+  html[data-kensei-tema] :is(.application-content,.modal-operacion) select option { background:#142334 !important; color:#fff !important; }
+  html[data-kensei-tema] :is(.application-content,.modal-operacion) :is(input,textarea)::placeholder { color:var(--detalle-kensei) !important; opacity:.8; }
+  html[data-kensei-tema] .ficha-medica p[role="status"] { background:#1c3444 !important; border-color:#85b4d0 !important; color:#fff !important; }
+  html[data-kensei-tema] .ficha-medica p[role="status"][style*="rgb(255, 241, 241)"] { background:#4a1c25 !important; border-color:#f09a9a !important; }
+  html[data-kensei-tema] .ficha-medica p[role="status"] :is(strong,span) { color:#fff3f3 !important; background:transparent !important; }
+  html[data-kensei-tema] :is(.application-content,.modal-operacion) .form-grid[style*="background: rgb(245, 248, 250)"] { background:var(--superficie-kensei) !important; color:var(--texto-kensei) !important; }
+  html[data-kensei-tema="guatemala"] :is(.application-layout,.application-content,.sidebar,.application-header) { background:#07182d !important; }
+  html[data-kensei-tema="guatemala"] .sidebar .nav-item[aria-current] { background:#193655 !important; box-shadow:inset 4px 0 #4eaeff !important; }
+  html[data-kensei-tema="guatemala"] :is(.inicio-panel,.inicio-indicadores article,.inicio-accesos button) { background:#10233e !important; border-color:#263e5d !important; }
+  html[data-kensei-tema="dorado"] :is(.application-layout,.application-content,.sidebar,.application-header) { background:#080a0b !important; }
+  html[data-kensei-tema="dorado"] .sidebar .nav-item[aria-current] { color:#1a150b !important; background:linear-gradient(100deg,#8f672c,#edc778) !important; box-shadow:inset 4px 0 #f9df9c !important; }
+  html[data-kensei-tema="dorado"] :is(.inicio-panel,.inicio-indicadores article,.inicio-accesos button) { background:#101213 !important; border-color:#3c362b !important; }
+  html[data-kensei-tema="rojo"] :is(.application-layout,.application-content,.sidebar,.application-header) { background:#08090b !important; }
+  html[data-kensei-tema="rojo"] .sidebar .nav-item[aria-current] { color:white !important; background:linear-gradient(90deg,#90000a,#31080c) !important; box-shadow:inset 4px 0 #ff0017 !important; }
+  html[data-kensei-tema="rojo"] :is(.inicio-panel,.inicio-indicadores article,.inicio-accesos button) { background:#101214 !important; border-color:#4a292e !important; }
+  html[data-kensei-tema="rojo"] .inicio-accesos button > span { color:#ff1e30 !important; background:#2a0c10 !important; }
+}
+
+
+/* Contraste de paneles, calendario y listados sobre superficies oscuras. */
+@media screen {
+ html[data-kensei-tema] .application-content .inicio-panel :is(h2,h3,h4) { color:var(--texto-kensei) !important; }
+ html[data-kensei-tema] .application-content .inicio-panel .table-wrap { background:var(--superficie-kensei) !important; border-color:var(--borde-kensei) !important; }
+ html[data-kensei-tema] .application-content .inicio-panel table { color:var(--texto-kensei) !important; }
+ html[data-kensei-tema] .application-content .inicio-panel table thead th { background:var(--campo-kensei) !important; color:var(--texto-kensei) !important; border-color:var(--borde-kensei) !important; }
+ html[data-kensei-tema] .application-content .inicio-panel table tbody :is(tr,td) { background:var(--superficie-kensei) !important; color:var(--texto-kensei) !important; border-color:var(--borde-kensei) !important; }
+ html[data-kensei-tema] .application-content .inicio-panel table tbody tr:hover td { background:var(--campo-kensei) !important; }
+ html[data-kensei-tema] .application-content .inicio-calendario > strong { color:var(--detalle-kensei) !important; }
+ html[data-kensei-tema] .application-content .inicio-calendario .inicio-dia > strong { color:var(--texto-kensei) !important; }
+ html[data-kensei-tema] .application-content .inicio-calendario .inicio-dia > small { color:var(--detalle-kensei) !important; }
+ html[data-kensei-tema="azul"] .application-content .inicio-calendario .inicio-dia { background:#123b5a !important; border-color:#3b7495 !important; color:#f2faff !important; }
+ html[data-kensei-tema="azul"] .application-content .inicio-calendario .inicio-dia.seleccionado { background:#135c7e !important; border:2px solid #46d9f5 !important; }
+ html[data-kensei-tema="azul"] .application-content .inicio-calendario .inicio-dia:hover { background:#18506f !important; }
+ html[data-kensei-tema="azul"] .application-content :is(.inicio-dia,.inicio-evento) .agenda-pago { color:#783800 !important; background:#ffebd8 !important; }
+ html[data-kensei-tema="azul"] .application-content :is(.inicio-dia,.inicio-evento) .agenda-cobro { color:#0a5634 !important; background:#d7f3e3 !important; }
+ html[data-kensei-tema="azul"] .application-content :is(.inicio-dia,.inicio-evento) :is(.agenda-cita,.agenda-consulta) { color:#193f8c !important; background:#dceaff !important; }
+ html[data-kensei-tema="azul"] .application-content :is(.inicio-dia,.inicio-evento) .agenda-recordatorio { color:#5d287d !important; background:#f0e3fa !important; }
+}
+
+/* Los accesos muestran el nombre del módulo con contraste en cada tema. */
+@media screen {
+ html[data-kensei-tema="azul"] .application-content .inicio-accesos button { color:#163b59 !important; background:#fff !important; border-color:#168bc0 !important; }
+ html[data-kensei-tema="azul"] .application-content .inicio-accesos button small { color:#426883 !important; }
+ html[data-kensei-tema="azul"] .application-content .inicio-accesos button:hover { background:#e7f5fb !important; }
+ html[data-kensei-tema="guatemala"] .application-content .inicio-accesos button,
+ html[data-kensei-tema="dorado"] .application-content .inicio-accesos button,
+ html[data-kensei-tema="rojo"] .application-content .inicio-accesos button { color:var(--texto-kensei) !important; }
+ html[data-kensei-tema="guatemala"] .application-content .inicio-accesos button small,
+ html[data-kensei-tema="dorado"] .application-content .inicio-accesos button small,
+ html[data-kensei-tema="rojo"] .application-content .inicio-accesos button small { color:var(--detalle-kensei) !important; }
+}
+/* Compacto global: conserva la jerarquía y reduce espacio vacío en formularios y listados. */
+html[data-kensei-tema] .application-content .app-shell{padding:20px 18px}
+html[data-kensei-tema] .application-content .app-shell .topbar{margin-bottom:12px;gap:10px}
+html[data-kensei-tema] .application-content .app-shell :is(input:not([type=checkbox]),select,textarea){min-height:31px;padding:5px 8px}
+html[data-kensei-tema] .application-content .app-shell :is(.empresa-list,.empresa-form){padding:12px}
+html[data-kensei-tema] .application-content .app-shell fieldset{padding:9px;gap:9px}
+html[data-kensei-tema] .application-content .app-shell :is(th,td){padding:6px 8px}
+@media(max-width:760px){html[data-kensei-tema] .application-content .app-shell{padding:14px 10px}}

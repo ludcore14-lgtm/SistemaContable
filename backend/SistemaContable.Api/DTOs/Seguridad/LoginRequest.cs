@@ -1,4 +1,4 @@
-namespace SistemaContable.Api.DTOs.Seguridad;
+﻿namespace SistemaContable.Api.DTOs.Seguridad;
 
 public sealed class LoginRequest
 {
@@ -6,6 +6,7 @@ public sealed class LoginRequest
 
     public string? NombreUsuario { get; set; }
     public Guid? EmpresaId { get; set; }
+    public string? CodigoInstitucion { get; set; }
 
     public required string Password { get; set; }
 }

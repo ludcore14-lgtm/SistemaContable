@@ -74,7 +74,7 @@ export default function ChatPage({ visible = true }: { visible?: boolean }) {
    try {
     let contenido: Contenido | null
     if (canal === 'soporte') { const s = await request<Soporte>(raiz + '/chat-soporte' + (ultimo ? `?despuesDe=${ultimo}` : ''), { signal: c.signal }); contenido = s.contenido; if (!c.signal.aborted) { setConvSoporte(s.conversacionId); setConfigurado(s.configurado) } }
-    else contenido = await request<Contenido>(urlMensajes(seleccion) + (ultimo ? `?despuesDe=${ultimo}` : ''), { signal: c.signal })
+    else { const url = canal === 'atencion' ? `/api/soporte/${seleccion}/mensajes` : `${raiz}/chat/${seleccion}/mensajes`; contenido = await request<Contenido>(url + (ultimo ? `?despuesDe=${ultimo}` : ''), { signal: c.signal }) }
     if (c.signal.aborted) return
     const nuevos = contenido?.mensajes ?? []
     if (inicializado && nuevos.some(m => m.emisorId !== sesion.usuarioId)) reproducirAviso()
@@ -88,7 +88,7 @@ export default function ChatPage({ visible = true }: { visible?: boolean }) {
    } catch (e) { if (!c.signal.aborted) setError(errorTexto(e)) } finally { if (!c.signal.aborted) setCargando(false) }
   }
   void cargar(); const t = setInterval(() => void cargar(), 5000); return () => { c.abort(); clearInterval(t) }
- }, [canal, seleccion, raiz, revision, visible])
+ }, [canal, seleccion, raiz, revision, visible, sesion.usuarioId])
  useEffect(() => { if (seguir.current && panel.current) panel.current.scrollTop = panel.current.scrollHeight }, [mensajes])
  const titulo = canal === 'soporte' ? 'Soporte de Kensei' : lista.find(c => c.id === seleccion)?.nombre ?? 'Selecciona una conversación'
  async function enviar() {

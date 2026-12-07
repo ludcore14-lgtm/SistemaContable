@@ -35,6 +35,8 @@ try {
  $encodingAnterior=$OutputEncoding
  try {$OutputEncoding=New-Object Text.UTF8Encoding($false);$datos | & (Join-Path $Destino 'Inicializador\Inicializador.exe') *> (Join-Path $Destino 'Logs\actualizacion.log')}finally{$OutputEncoding=$encodingAnterior;$datos=$null}
  if($LASTEXITCODE -ne 0){throw 'La migración no terminó. Mantén el sistema detenido y conserva el respaldo para recuperación.'}
+ $codigoInstitucion=[regex]::Match([IO.File]::ReadAllText((Join-Path $Destino 'Logs\actualizacion.log')),'(?m)^Identificador de institución: ([A-Z0-9-]{2,64})\s*$').Groups[1].Value
+ if($codigoInstitucion){$config|Add-Member -NotePropertyName CodigoInstitucion -NotePropertyValue $codigoInstitucion -Force;$config|ConvertTo-Json -Depth 10|Set-Content -LiteralPath $configPath -Encoding UTF8}
  foreach($nombre in @('Iniciar.ps1','Detener.ps1','Comprobar.ps1','Version.json')){Copy-Item -LiteralPath (Join-Path $PSScriptRoot $nombre) -Destination $Destino -Force}
  Write-Host ('Actualización terminada. Versión anterior y respaldo conservados en '+$anterior)
  if(!$NoIniciar){& (Join-Path $Destino 'Iniciar.ps1') -SinNavegador}

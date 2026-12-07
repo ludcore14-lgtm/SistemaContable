@@ -2,6 +2,7 @@ using System.Data;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Security.Claims;
 using System.Drawing;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -37,7 +38,17 @@ public sealed partial class ReportesController(ApplicationDbContext db,IConfigur
  public async Task<IActionResult> Pdf(Guid empresaId,string formato,CancellationToken ct,Guid? id=null,DateOnly? desde=null,DateOnly? hasta=null,Guid? articuloId=null,Guid? bodegaId=null,Guid? cuentaId=null,string agrupacion="Dia") {
   if(!Catalogo.TryGetValue(formato,out var entrada))return NotFound();
   var acceso=new InicioController(db){ControllerContext=ControllerContext};
-  if(!await acceso.Puede(empresaId,entrada.Permiso,ct)||entrada.Modulo=="Contabilidad"&&!await acceso.Puede(empresaId,"contabilidad.cuentas.ver",ct))return Forbid();
+  var autorizado=await acceso.Puede(empresaId,entrada.Permiso,ct);
+  if(!autorizado&&formato=="FacturaVenta"&&id is Guid facturaId)
+  {
+   var usuarioIdTexto=User.FindFirstValue(ClaimTypes.NameIdentifier)??User.FindFirstValue("sub");
+   if(Guid.TryParse(usuarioIdTexto,out var usuarioId)&&await db.Usuarios.AsNoTracking().AnyAsync(x=>x.Id==usuarioId&&x.Activo&&x.TipoAcceso==TipoAccesoUsuario.Cajero,ct))
+   {
+    var auditoria=await db.PreparacionesFacturaVenta.AsNoTracking().Where(x=>x.Id==facturaId&&x.EmpresaId==empresaId).Select(x=>x.AuditoriaJson).SingleOrDefaultAsync(ct);
+    if(auditoria!=null)try{autorizado=JsonSerializer.Deserialize<List<EventoVenta>>(auditoria,Json)?.Any(x=>x.UsuarioId==usuarioId)==true;}catch(JsonException){autorizado=false;}
+   }
+  }
+  if(!autorizado||entrada.Modulo=="Contabilidad"&&!await acceso.Puede(empresaId,"contabilidad.cuentas.ver",ct))return Forbid();
   try{var datos=await Datos(empresaId,formato,id,desde,hasta,articuloId,bodegaId,cuentaId,agrupacion,ct);
    var raiz=Path.GetFullPath(config["Reportes:Directorio"]??"Reportes");var carpeta=CarpetasReportes.Empresa(raiz,empresaId);var ruta=carpeta==null?null:Path.Combine(carpeta,entrada.Modulo,formato+".frx");if(ruta==null||!System.IO.File.Exists(ruta))ruta=Path.Combine(raiz,"Originales",entrada.Modulo,formato+".frx");
    if(!System.IO.File.Exists(ruta))return Problem(statusCode:503,detail:"No se encuentra el formato editable de este reporte.");

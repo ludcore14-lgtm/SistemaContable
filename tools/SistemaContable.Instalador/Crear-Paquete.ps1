@@ -1,9 +1,10 @@
-param([string]$Repo=([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))),[string]$Web,[string]$Salida,[string]$Version='1.0.0-rc.2')
+param([string]$Repo=([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))),[string]$Web,[string]$Salida,[string]$SqlInstalador,[string]$Version='1.0.0-rc.2')
 $ErrorActionPreference='Stop'
 if($Version -notmatch '^1\.0\.0-rc\.[1-9][0-9]*$'){throw 'Usa una entrega candidata 1.0.0-rc.N.'}
 if(!$Salida){$Salida=Join-Path $PSScriptRoot 'Salida'}
 if(!$Web){$Web=Join-Path $Repo 'frontend\sistema-contable\dist-red'}
 if(!(Test-Path -LiteralPath (Join-Path $Web 'index.html'))){throw 'Compila primero la interfaz para instalación local.'}
+if(!$SqlInstalador -or !(Test-Path -LiteralPath $SqlInstalador -PathType Leaf)){throw 'Indica el instalador de SQL Server Express con -SqlInstalador.'}
 New-Item -ItemType Directory -Force -Path $Salida | Out-Null
 $paquete=[IO.Path]::GetFullPath((Join-Path $Salida ('KENSEI-'+$Version+'-win-x64')))
 if(Test-Path -LiteralPath $paquete){throw 'La entrega ya existe. Genera otra RC; no se reemplaza una entrega existente.'}
@@ -23,6 +24,8 @@ $server=Get-Content -LiteralPath (Join-Path $Repo 'tools\ServidorRed.mjs') -Raw
 if(!$server.Contains('KENSEI_API_PORT')){$server=$server.Replace('const root=','const apiPort=Number(process.env.KENSEI_API_PORT??5036);'+"`n"+'const root=').Replace("host:'127.0.0.1:5036'","host:'127.0.0.1:'+apiPort").Replace('port:5036,','port:apiPort,')}
 [IO.File]::WriteAllText((Join-Path $paquete 'Runtime\ServidorRed.mjs'),$server)
 foreach($f in Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'Archivos') -File){Copy-Item -LiteralPath $f.FullName -Destination $paquete}
+New-Item -ItemType Directory -Path (Join-Path $paquete 'SQLServer') | Out-Null
+Copy-Item -LiteralPath $SqlInstalador -Destination (Join-Path $paquete 'SQLServer\SQL2025-SSEI-Expr.exe')
 foreach($dir in @('API','Inicializador','Recuperacion')){
  $carpeta=Join-Path $paquete $dir
  $privados=@(Get-ChildItem -LiteralPath $carpeta -Recurse -Force | Where-Object {$_.Name -match '(?i)^appsettings.*\.json$|^empresa\.json$|\.dpapi$|^EmisorPrivado|^Respaldos$|^App_Data$'})|Sort-Object {$_.FullName.Length} -Descending

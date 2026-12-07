@@ -39,6 +39,7 @@ public static class CatalogoPermisos
     public const string OrdenesEditar = "ventas.ordenes.editar";
     public const string OrdenesConfirmar = "ventas.ordenes.confirmar";
     public const string OrdenesAnular = "ventas.ordenes.anular";
+    public const string PuntoVentaUsar = "ventas.pos.usar";
     public const string CotizacionesConvertir = "ventas.cotizaciones.convertir";
     public const string ClientesVer = "ventas.clientes.ver";
     public const string ClientesCrear = "ventas.clientes.crear";
@@ -225,6 +226,7 @@ public static class CatalogoPermisos
     new(OrdenesEditar, "Crear y editar ordenes", "Ventas", "Crear y editar documentos comerciales de la empresa."),
     new(OrdenesConfirmar, "Confirmar ordenes", "Ventas", "Confirmar documentos comerciales de la empresa."),
     new(OrdenesAnular, "Anular ordenes", "Ventas", "Anular documentos comerciales de la empresa."),
+    new(PuntoVentaUsar, "Usar punto de venta", "Ventas", "Cobrar ventas directas desde la caja."),
     new(CotizacionesConvertir, "Convertir cotizaciones a órdenes", "Ventas", "Crear una orden vinculada a su cotización."),
     new(ClientesVer, "Ver clientes", "Ventas", "Consultar clientes de la empresa."),
     new(ClientesCrear, "Crear clientes", "Ventas", "Registrar datos y condiciones de crédito."),

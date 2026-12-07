@@ -8,5 +8,7 @@ public sealed class UsuarioEmpresa : AuditableEntity
 
     public Guid? JefeUsuarioId { get; set; }
 
+    public Guid? BodegaPosId { get; set; }
+
     public bool Activo { get; set; } = true;
 }

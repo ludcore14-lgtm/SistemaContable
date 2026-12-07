@@ -5,7 +5,8 @@ import ModalOperacion from './ModalOperacion'
 export default function CompartirWhatsApp({titulo,ruta,reporte}:{titulo:string;ruta?:string;reporte?:()=>HTMLElement|null}){
  const [abierto,setAbierto]=useState(false),[archivo,setArchivo]=useState<File|null>(null),[ocupado,setOcupado]=useState(false),[error,setError]=useState(''),[aviso,setAviso]=useState('')
  const enlace=useRef(''),solicitud=useRef(0)
- function liberar(){if(enlace.current)URL.revokeObjectURL(enlace.current);enlace.current=''}
+ const [enlaceDescarga,setEnlaceDescarga]=useState('')
+ function liberar(){if(enlace.current)URL.revokeObjectURL(enlace.current);enlace.current='';setEnlaceDescarga('')}
  useEffect(()=>()=>{solicitud.current++;if(enlace.current)URL.revokeObjectURL(enlace.current)},[])
  function cerrar(){solicitud.current++;liberar();setArchivo(null);setAbierto(false);setOcupado(false)}
  async function preparar(){
@@ -22,10 +23,10 @@ export default function CompartirWhatsApp({titulo,ruta,reporte}:{titulo:string;r
    }
    const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0))
    if(!bytes.length)throw new Error('No se pudo generar el PDF.')
-   nombre=nombre.replace(/[<>:"/\\|?*\u0000-\u001f]/g,'_').replace(/\.pdf$/i,'').slice(0,140).trim()||'Documento'
+   nombre=Array.from(nombre,c=>c.charCodeAt(0)<32||'<>:"/\\|?*'.includes(c)?'_':c).join('').replace(/\.pdf$/i,'').slice(0,140).trim()||'Documento'
    const pdf=new File([bytes],nombre+'.pdf',{type:'application/pdf'})
    if(turno!==solicitud.current)return
-   enlace.current=URL.createObjectURL(pdf);setArchivo(pdf)
+   enlace.current=URL.createObjectURL(pdf);setEnlaceDescarga(enlace.current);setArchivo(pdf)
   }catch(e){if(turno===solicitud.current)setError((e as Error).message)}finally{if(turno===solicitud.current)setOcupado(false)}
  }
  let permiteCompartir=false
@@ -42,7 +43,7 @@ export default function CompartirWhatsApp({titulo,ruta,reporte}:{titulo:string;r
   {archivo&&<><p>Documento: <strong>{archivo.name}</strong></p>
    {permiteCompartir&&<><p>Abre el selector y elige WhatsApp y el destinatario. Revisa el documento antes de enviarlo.</p><button type="button" onClick={()=>void compartir()}>Compartir PDF</button></>}
    <p>También puedes descargar el PDF, abrir WhatsApp y adjuntarlo con el clip como documento. Abrir WhatsApp no adjunta el archivo automáticamente.</p>
-   <div className="documento-acciones" style={{display:'flex',gap:16,flexWrap:'wrap'}}><a href={enlace.current} download={archivo.name}>1. Descargar PDF</a><a href="https://wa.me/?text=Te%20comparto%20un%20documento%20de%20Kensei." target="_blank" rel="noopener noreferrer">2. Abrir WhatsApp</a></div>
+   <div className="documento-acciones" style={{display:'flex',gap:16,flexWrap:'wrap'}}><a href={enlaceDescarga} download={archivo.name}>1. Descargar PDF</a><a href="https://wa.me/?text=Te%20comparto%20un%20documento%20de%20Kensei." target="_blank" rel="noopener noreferrer">2. Abrir WhatsApp</a></div>
    {aviso&&<p role="status">{aviso}</p>}
   </>}
  </ModalOperacion>}</>

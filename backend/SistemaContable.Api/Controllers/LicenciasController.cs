@@ -16,7 +16,7 @@ public sealed class LicenciasController(ApplicationDbContext db, IConfiguration 
     [HttpGet]
     public async Task<IActionResult> Estado(Guid empresaId, CancellationToken ct)
     {
-        var activos = await db.Usuarios.CountAsync(x => x.EmpresaId == empresaId && x.Activo && !x.EsPropietario, ct);
+        var activos = await db.Usuarios.CountAsync(x => x.EmpresaId == empresaId && x.Activo && !x.EsPropietario && x.TipoAcceso != TipoAccesoUsuario.Empleado && x.TipoAcceso != TipoAccesoUsuario.Estudiante && x.TipoAcceso != TipoAccesoUsuario.Cajero, ct);
         ContratoLicencia? c = null; string? errorLicencia = null;
         try { c = await new LicenciasService(db, config).Leer(empresaId, ct); } catch (ArgumentException) { errorLicencia = "La licencia instalada no pudo validarse. Instala una renovación válida o contacta a soporte."; }
         var pendienteActivacion = await db.LicenciasEmpresa.AnyAsync(x => x.EmpresaId == empresaId && x.Revision == 0, ct);
@@ -50,7 +50,7 @@ public sealed class LicenciasController(ApplicationDbContext db, IConfiguration 
         await db.Database.ExecuteSqlInterpolatedAsync($"DECLARE @r int; EXEC @r=sp_getapplock @Resource={"Kensei.Licencia." + empresaId}, @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=10000; IF @r<0 THROW 51001, 'No se pudo reservar la licencia.', 1;", ct);
         var actual = await db.LicenciasEmpresa.SingleOrDefaultAsync(x => x.EmpresaId == empresaId, ct);
         if (actual != null && c.Revision <= actual.Revision) return Conflict(new { message = "La renovación debe tener una revisión superior a la instalada." });
-        var activos = await db.Usuarios.CountAsync(x => x.EmpresaId == empresaId && x.Activo && !x.EsPropietario, ct);
+        var activos = await db.Usuarios.CountAsync(x => x.EmpresaId == empresaId && x.Activo && !x.EsPropietario && x.TipoAcceso != TipoAccesoUsuario.Empleado && x.TipoAcceso != TipoAccesoUsuario.Estudiante && x.TipoAcceso != TipoAccesoUsuario.Cajero, ct);
         if (activos > c.UsuariosActivos) return Conflict(new { message = $"Hay {activos} usuarios activos; la licencia permite {c.UsuariosActivos}. Desactiva cuentas o solicita ampliar el cupo." });
         if (actual == null) { actual = new LicenciaEmpresa { EmpresaId = empresaId }; db.LicenciasEmpresa.Add(actual); }
         actual.Revision = c.Revision; actual.DocumentoJson = JsonSerializer.Serialize(documento, PoliticaLicencia.Json);

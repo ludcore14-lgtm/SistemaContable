@@ -6,8 +6,11 @@ La versión 1.0.0 final se reservará para la salida a producción.
 
 INSTALACIÓN NUEVA
 Windows de 64 bits y SQL Server Express con instancia SQLEXPRESS.
-El paquete incluye los componentes de ejecución de Kensei y Node; no incluye
-el motor SQL Server. Instálalo desde Microsoft antes de ejecutar Instalar.cmd.
+El paquete incluye el asistente SQL2025-SSEI-Expr. Si SQL Server Express no
+esta disponible, el instalador de Kensei abre ese asistente. Necesita Internet
+para descargar los componentes. Instala la instancia SQLEXPRESS y finaliza el
+asistente antes de continuar. Si el servicio aun no esta listo, ejecuta otra
+vez Instalar.cmd.
 Extrae completamente el ZIP. Ejecuta Instalar.cmd e indica la institución y
 la clave privada de su propietario kensei. No compartas esa clave con clientes.
 No hay contraseña predeterminada ni datos de otras empresas.
@@ -17,8 +20,16 @@ crean posteriormente sin acceso global. Cada institución activa su licencia.
 ABRIR Y DETENER
 Usa Iniciar.cmd y Detener.cmd. La base y sus datos permanecen en SQL Server.
 La configuración protegida pertenece a la cuenta de Windows que instaló.
-Esta entrega escucha solo en este equipo; el acceso en red/nube, HTTPS y las
-políticas de respaldo se preparan según la instalación.
+La instalación configura el acceso web de la red local por HTTP en el puerto 80
+y permite ese puerto solo desde la subred local. El API permanece ligado a este
+equipo. Para usar http://kenseierp, reserva una IP para el servidor y configura
+el DNS local del router para que kenseierp resuelva a esa IP. HTTP no cifra las
+credenciales: usa solo cuentas de prueba hasta configurar HTTPS. El acceso desde
+Internet se prepara por separado según la instalación.
+Si no se configura DNS local en el router, copia a cada computadora cliente
+Configurar-Kensei-en-esta-PC.bat y Configurar-Nombre-Kensei.ps1 en la misma
+carpeta. Ejecuta el BAT e ingresa la IP fija o reservada del servidor. Despues
+abre http://kenseierp/ en el navegador de esa computadora.
 
 ACTUALIZAR UNA RC
 Extrae el nuevo paquete fuera de la instalación actual y usa Actualizar.cmd.

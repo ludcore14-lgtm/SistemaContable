@@ -14,6 +14,14 @@ public sealed class CatalogoInventarioService(ApplicationDbContext db)
         if (!System.Text.RegularExpressions.Regex.IsMatch(valor, @"^\d{1,10}(\.\d{1,2})?$") || !decimal.TryParse(valor, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var precio) || precio > 9999999999.99m) throw new ArgumentException("El precio debe ser positivo o cero, con hasta dos decimales y sin separadores de miles.");
         return precio;
     }
+    private static string Imagen(string? valor)
+    {
+        if (string.IsNullOrWhiteSpace(valor)) return "";
+        const int maxCaracteres = 1_500_000;
+        if (valor.Length > maxCaracteres || !System.Text.RegularExpressions.Regex.IsMatch(valor, @"^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$"))
+            throw new ArgumentException("La imagen debe ser JPG, PNG o WebP y no superar aproximadamente 1 MB.");
+        return valor;
+    }
     public static bool TipoValido(string tipo) => tipo is "unidades" or "bodegas" or "productos";
     public static bool TipoProductoValido(string? tipo) => tipo is "ActivoFijo" or "Venta" or "Produccion" or "Servicio";
 
@@ -74,10 +82,23 @@ public sealed class CatalogoInventarioService(ApplicationDbContext db)
         await EmpresaAsync(empresaId, true, ct);
         TipoArticulo? clasificacion=null;
         if(tipo=="productos"){clasificacion=await new TiposArticuloService(db).Resolver(empresaId,input.TipoArticuloId,input.TipoProducto,ct);input.TipoProducto=clasificacion.Comportamiento;if(!id.HasValue&&string.IsNullOrWhiteSpace(input.Codigo))input.Codigo=await new TiposArticuloService(db).Siguiente(empresaId,clasificacion,ct);}
-        if(string.IsNullOrWhiteSpace(input.Codigo))throw new ArgumentException("El código de unidad o bodega es obligatorio.");
-        var codigo = input.Codigo.Trim().ToUpperInvariant();
         var nombre = input.Nombre.Trim();
         if (string.IsNullOrWhiteSpace(nombre)) throw new ArgumentException("El nombre es obligatorio.");
+        var codigo = input.Codigo.Trim().ToUpperInvariant();
+        if (tipo == "bodegas" && !id.HasValue)
+        {
+            var slug = System.Text.RegularExpressions.Regex.Replace(nombre.Normalize(System.Text.NormalizationForm.FormD), @"[\u0300-\u036f]", "");
+            slug = System.Text.RegularExpressions.Regex.Replace(slug.ToUpperInvariant(), @"[^A-Z0-9]+", "-").Trim('-');
+            var prefijo = "BDG-" + (slug.Length == 0 ? "BODEGA" : slug[..Math.Min(slug.Length, 25)]);
+            codigo = prefijo;
+            var consecutivo = 2;
+            while (await db.Bodegas.AnyAsync(x => x.EmpresaId == empresaId && x.Codigo == codigo, ct))
+            {
+                var sufijo = "-" + consecutivo++;
+                codigo = prefijo[..Math.Min(prefijo.Length, 30 - sufijo.Length)] + sufijo;
+            }
+        }
+        else if (string.IsNullOrWhiteSpace(codigo)) throw new ArgumentException("El código de unidad o bodega es obligatorio.");
         T row;
         if (id.HasValue)
             row = await db.Set<T>().SingleOrDefaultAsync(x => x.Id == id && x.EmpresaId == empresaId, ct)
@@ -159,6 +180,7 @@ public sealed class CatalogoInventarioService(ApplicationDbContext db)
         }
 
         row.Codigo = codigo; row.Nombre = nombre;
+        if (row is Articulo articuloImagen) articuloImagen.ImagenDataUrl = Imagen(input.ImagenDataUrl);
         if (!id.HasValue) db.Set<T>().Add(row);
         await PersistirAsync(ct);
         if(tx!=null) await tx.CommitAsync(ct);
@@ -211,5 +233,5 @@ public sealed class CatalogoInventarioService(ApplicationDbContext db)
         x.CreatedAtUtc,
         x.UpdatedAtUtc,
         (x as Articulo)?.PrecioVentaGTQ?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
-        (x as Articulo)?.PrecioVentaUSD?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),(x as Articulo)?.TipoArticuloId);
+        (x as Articulo)?.PrecioVentaUSD?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),(x as Articulo)?.TipoArticuloId,(x as Articulo)?.ImagenDataUrl);
 }

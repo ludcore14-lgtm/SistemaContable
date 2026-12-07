@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SistemaContable.Api.DTOs.Seguridad;
@@ -14,17 +14,35 @@ public sealed class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
     private readonly ApplicationDbContext _db;
+    private readonly IConfiguration _config;
 
-    public AuthController(IAuthService authService, ApplicationDbContext db)
+    public AuthController(IAuthService authService, ApplicationDbContext db, IConfiguration config)
     {
         _authService = authService;
         _db = db;
+        _config = config;
     }
 
     [AllowAnonymous]
     [HttpGet("empresas")]
-    public async Task<IActionResult> EmpresasLogin(CancellationToken ct) => Ok(await _db.Empresas.AsNoTracking()
-        .Where(x => x.Activa).OrderBy(x => x.Nombre).Select(x => new { x.Id, x.Nombre }).ToListAsync(ct));
+    public IActionResult EmpresasLogin() { Response.Headers.CacheControl = "no-store"; return Ok(Array.Empty<object>()); }
+
+    [AllowAnonymous, HttpGet("institucion/{codigo}")]
+    public async Task<IActionResult> ResolverInstitucion(string codigo, CancellationToken ct) {
+        Response.Headers.CacheControl = "no-store";
+        var normalizado = CodigoInstitucion.Normalizar(codigo);
+        if (!CodigoInstitucion.Valido(normalizado)) return NotFound(new { message = "No se encontró una institución disponible con ese identificador." });
+        var local = await _db.Empresas.AsNoTracking().SingleOrDefaultAsync(x => x.Activa && x.CodigoInstitucion == normalizado, ct);
+        if (local != null) return Ok(new { local.Id, local.Nombre, codigo = local.CodigoInstitucion, codigoAcceso = local.CodigoInstitucion, apiUrl = (string?)null });
+        // Only operator-controlled HTTPS destinations are accepted. Query parameters never select an API URL.
+        var remoto = _config.GetSection("Instituciones:Remotas").GetChildren().SingleOrDefault(x => CodigoInstitucion.Normalizar(x["Codigo"]) == normalizado && x["Activa"] == "true");
+        if (remoto != null && Guid.TryParse(remoto["EmpresaId"], out var id) && Uri.TryCreate(remoto["ApiUrl"], UriKind.Absolute, out var api) && api.Scheme == "https" && string.IsNullOrEmpty(api.UserInfo) && string.IsNullOrEmpty(api.Query) && string.IsNullOrEmpty(api.Fragment)) {
+            var codigoAcceso = CodigoInstitucion.Normalizar(remoto["CodigoAcceso"] ?? normalizado);
+            if (CodigoInstitucion.Valido(codigoAcceso) && !string.IsNullOrWhiteSpace(remoto["Nombre"]))
+                return Ok(new { id, nombre = remoto["Nombre"], codigo = normalizado, codigoAcceso, apiUrl = api.AbsoluteUri.TrimEnd('/') });
+        }
+        return NotFound(new { message = "No se encontró una institución disponible con ese identificador." });
+    }
 
     [AllowAnonymous]
     [HttpPost("login")]
@@ -41,6 +59,13 @@ public sealed class AuthController : ControllerBase
             });
         }
 
+        if (!string.IsNullOrWhiteSpace(request.CodigoInstitucion)) {
+            var codigo = CodigoInstitucion.Normalizar(request.CodigoInstitucion);
+            var empresa = await _db.Empresas.AsNoTracking().SingleOrDefaultAsync(x => x.Activa && x.CodigoInstitucion == codigo, cancellationToken);
+            if (empresa == null || request.EmpresaId.HasValue && request.EmpresaId != empresa.Id)
+                return Unauthorized(new { message = "No se pudo iniciar sesión en esa institución con los datos indicados." });
+            request.EmpresaId = empresa.Id;
+        }
         LoginResponse? response;
         try { response = await _authService.LoginAsync(request, cancellationToken); }
         catch (LoginDenegadoException ex)

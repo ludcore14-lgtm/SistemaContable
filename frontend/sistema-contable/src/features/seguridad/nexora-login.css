@@ -1,4 +1,4 @@
-.login-shell.nexora-login{min-height:100vh;background:#000c21 url('../../assets/nexora-waves.svg') center/cover no-repeat;padding:32px 16px}.login-shell.nexora-login .empresa-form{width:min(490px,100%);padding:30px 40px;background:linear-gradient(135deg,#03142ded,#052044eb);border:1px solid #23b9ff;border-radius:24px;box-shadow:0 0 30px #008cff45,inset 0 0 50px #047bdf16;color:#e2edff}.marca-nexora{text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}.marca-nexora>img{width:150px;height:138px;object-fit:contain;filter:drop-shadow(0 0 12px #00bfff65)}.marca-nexora strong{font-size:36px;font-weight:650;letter-spacing:7px;color:#f1f7ff}.marca-nexora em{color:#00d7ff;font-style:normal;font-size:23px;letter-spacing:1px}.marca-nexora small{display:block;margin-top:7px;letter-spacing:4px;text-transform:uppercase;font-size:10px;color:#c0d7ef}.marca-nexora.compacta{flex-direction:row;text-align:left;gap:10px}.marca-nexora.compacta>img{width:40px;height:40px}.marca-nexora.compacta strong{font-size:14px;letter-spacing:1px}.marca-nexora.compacta em{font-size:12px}.marca-nexora.compacta small{font-size:8px;letter-spacing:.3px;text-transform:none}.login-shell.nexora-login h1{color:#eff7ff;font-size:23px;text-align:center;margin:24px 0 6px}.login-shell.nexora-login form>p{text-align:center;font-size:12px;color:#aec4e0}.login-shell.nexora-login label{color:#c5d9ef}.login-shell.nexora-login input,.login-shell.nexora-login select{background:#071a32;border:1px solid #355578;border-radius:9px;color:#eef7ff;min-height:43px;padding:10px}.login-shell.nexora-login input:focus,.login-shell.nexora-login select:focus{outline:2px solid #0abce5;outline-offset:1px}.login-shell.nexora-login .password-toggle{color:#c5d9ef}.login-shell.nexora-login .primary-button{width:100%;margin-top:12px;border:1px solid #00d6ff;border-radius:10px;background:linear-gradient(110deg,#0070ff,#00bfe6);color:white;min-height:46px}.nexora-desarrollador{border-top:1px solid #375879;margin-top:26px;padding-top:20px;text-align:center;font-size:12px;color:#afc8e4}.nexora-desarrollador strong{font-size:19px;color:#7fc7ef;margin-right:8px}.login-shell.nexora-login .message.error{background:#351a30;color:#ffdae2;border:1px solid #87516a;padding:10px;border-radius:8px}.login-shell.nexora-login .login-dialog{color:#26384c}@media(max-width:480px){.login-shell.nexora-login .empresa-form{padding:25px 22px}.marca-nexora strong{font-size:28px;letter-spacing:4px}.marca-nexora em{font-size:19px}.marca-nexora>img{width:125px;height:115px}}
+﻿.login-shell.nexora-login{min-height:100vh;background:#000c21 url('../../assets/nexora-waves.svg') center/cover no-repeat;padding:32px 16px}.login-shell.nexora-login .empresa-form{width:min(490px,100%);padding:30px 40px;background:linear-gradient(135deg,#03142ded,#052044eb);border:1px solid #23b9ff;border-radius:24px;box-shadow:0 0 30px #008cff45,inset 0 0 50px #047bdf16;color:#e2edff}.marca-nexora{text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}.marca-nexora>img{width:150px;height:138px;object-fit:contain;filter:drop-shadow(0 0 12px #00bfff65)}.marca-nexora strong{font-size:36px;font-weight:650;letter-spacing:7px;color:#f1f7ff}.marca-nexora em{color:#00d7ff;font-style:normal;font-size:23px;letter-spacing:1px}.marca-nexora small{display:block;margin-top:7px;letter-spacing:4px;text-transform:uppercase;font-size:10px;color:#c0d7ef}.marca-nexora.compacta{flex-direction:row;text-align:left;gap:10px}.marca-nexora.compacta>img{width:40px;height:40px}.marca-nexora.compacta strong{font-size:14px;letter-spacing:1px}.marca-nexora.compacta em{font-size:12px}.marca-nexora.compacta small{font-size:8px;letter-spacing:.3px;text-transform:none}.login-shell.nexora-login h1{color:#eff7ff;font-size:23px;text-align:center;margin:24px 0 6px}.login-shell.nexora-login form>p{text-align:center;font-size:12px;color:#aec4e0}.login-shell.nexora-login label{color:#c5d9ef}.login-shell.nexora-login input,.login-shell.nexora-login select{background:#071a32;border:1px solid #355578;border-radius:9px;color:#eef7ff;min-height:43px;padding:10px}.login-shell.nexora-login input:focus,.login-shell.nexora-login select:focus{outline:2px solid #0abce5;outline-offset:1px}.login-shell.nexora-login .password-toggle{color:#c5d9ef}.login-shell.nexora-login .primary-button{width:100%;margin-top:12px;border:1px solid #00d6ff;border-radius:10px;background:linear-gradient(110deg,#0070ff,#00bfe6);color:white;min-height:46px}.nexora-desarrollador{border-top:1px solid #375879;margin-top:26px;padding-top:20px;text-align:center;font-size:12px;color:#afc8e4}.nexora-desarrollador strong{font-size:19px;color:#7fc7ef;margin-right:8px}.login-shell.nexora-login .message.error{background:#351a30;color:#ffdae2;border:1px solid #87516a;padding:10px;border-radius:8px}.login-shell.nexora-login .login-dialog{color:#26384c}@media(max-width:480px){.login-shell.nexora-login .empresa-form{padding:25px 22px}.marca-nexora strong{font-size:28px;letter-spacing:4px}.marca-nexora em{font-size:19px}.marca-nexora>img{width:125px;height:115px}}
 /* Real layers animate independently from the usable login form. */
 .login-shell.nexora-login{position:relative;isolation:isolate;overflow:hidden;background:#010d22}.login-shell.nexora-login::before{content:"";position:absolute;inset:-4%;z-index:-2;background:url('../../assets/nexora-fondo-original.png') center/cover no-repeat;animation:nexora-ondas 16s ease-in-out infinite alternate;will-change:transform}.login-shell.nexora-login::after{content:"";position:absolute;inset:-8%;z-index:-1;pointer-events:none;background:url('../../assets/nexora-waves.svg') center/cover no-repeat;mix-blend-mode:screen;opacity:.38;animation:nexora-ondas-secundarias 11s ease-in-out infinite alternate;will-change:transform}.login-shell.nexora-login .empresa-form{background:linear-gradient(125deg,#021128eb,#052244d9 65%,#0860a7b8);backdrop-filter:blur(14px);box-shadow:0 0 36px #009dff5c,inset 0 0 30px #067dd72b;padding:25px 38px;border-radius:28px;width:min(500px,100%)}.login-shell.nexora-login .marca-nexora>img{width:175px;height:150px}.login-shell.nexora-login .marca-nexora strong{font-weight:500;letter-spacing:6px}.login-shell.nexora-login h1{font-size:20px;margin:15px 0 5px}.login-shell.nexora-login label{font-weight:500}.login-shell.nexora-login .primary-button{min-height:50px;box-shadow:0 0 22px #008aff36}.login-shell.nexora-login .marca-nexora .marca-simbolo{position:relative;width:175px;height:150px;flex-shrink:0}.marca-simbolo>img{width:100%;height:100%;object-fit:contain}.marca-simbolo .destello-nexora{position:absolute;width:32px;height:32px;pointer-events:none;filter:drop-shadow(0 0 8px #00dcff);background:linear-gradient(transparent 46%,#e7ffff 49%,white 51%,transparent 54%),linear-gradient(90deg,transparent 46%,#e7ffff 49%,white 51%,transparent 54%);animation:nexora-destello 5s linear infinite}.marca-simbolo .destello-nexora.segundo{animation-delay:-2.5s;width:22px;height:22px}.marca-nexora.compacta .marca-simbolo{width:40px;height:40px}.marca-nexora.compacta .destello-nexora{display:none}@keyframes nexora-ondas{from{transform:translate3d(-1%,0,0) scale(1.02)}to{transform:translate3d(1.5%,-1%,0) scale(1.07)}}@keyframes nexora-ondas-secundarias{from{transform:translate3d(2%,1%,0) scale(1.03)}to{transform:translate3d(-2%,-2%,0) scale(1.08)}}@keyframes nexora-destello{0%{left:18%;top:86%;opacity:0;transform:scale(.3)}8%{opacity:1}25%{left:18%;top:20%;transform:scale(.8)}35%{left:26%;top:4%;transform:scale(1.1)}65%{left:70%;top:78%;transform:scale(.7)}82%{left:83%;top:72%;transform:scale(1.1)}95%{left:84%;top:8%;opacity:1}100%{left:84%;top:8%;opacity:0;transform:scale(.2)}}@media(prefers-reduced-motion:reduce){.login-shell.nexora-login::before,.login-shell.nexora-login::after,.destello-nexora{animation:none!important}.destello-nexora{display:none}}@media(max-width:480px){.login-shell.nexora-login .empresa-form{padding:24px 20px}.login-shell.nexora-login .marca-nexora .marca-simbolo{width:140px;height:125px}.login-shell.nexora-login .marca-nexora strong{font-size:27px;letter-spacing:4px}}
 .marca-simbolo{position:relative}.marca-simbolo>img{position:absolute;left:-30%;top:-30%;width:160%;height:160%;max-width:none;object-fit:contain}.login-shell.nexora-login .marca-simbolo{overflow:visible}
@@ -37,3 +37,121 @@
 
 .login-shell.nexora-login .marca-nexora .marca-simbolo{margin-top:18px;margin-bottom:42px}
 @media(max-width:600px){.marca-simbolo .kensei-aro-particulas{width:calc(100% + 70px)}}
+
+/* Institution selection is private to this browser, separate from credentials. */
+.login-shell.nexora-login{overflow:auto}
+.login-institucion{display:flex;flex-direction:column;gap:7px;padding:16px;border:1px solid #247cad;border-radius:12px;background:#06314ddd;margin-bottom:18px;color:#eafaff}
+.login-institucion strong{font-size:20px;overflow-wrap:anywhere}.login-institucion span{font-size:12px;letter-spacing:1px;overflow-wrap:anywhere}
+.login-institucion button{align-self:flex-start;border:0;background:none;color:#8cecff;padding:6px 0;text-decoration:underline}
+.login-shell.nexora-login .login-subtitulo{color:#e5f6ff;font-size:20px;margin:10px 0 18px}
+.login-guardadas{margin-bottom:20px}.login-guardadas h3{font-size:14px;color:#c7eaff}
+.login-guardada{display:flex;align-items:center;gap:8px;margin:8px 0;border:1px solid #355578;border-radius:11px;background:#071a32}
+.login-guardada .login-elegir{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px;text-align:left;background:none;border:0;padding:12px;color:#edfaff}
+.login-elegir strong,.login-elegir span{overflow-wrap:anywhere}.login-elegir span{font-size:11px;color:#abd2e8}
+.login-guardada .login-olvidar{background:none;border:0;color:#8cddff;padding:12px;font-size:12px}
+.login-shell.nexora-login .login-recordar{display:flex;align-items:center;gap:10px;font-size:13px;margin:16px 0}
+.login-shell.nexora-login .login-recordar input{width:18px;height:18px;min-height:18px;flex-shrink:0;accent-color:#00c5ed}
+.login-ayuda{color:#b4d6e9;font-size:12px;line-height:1.5;margin:14px 0 0}
+.login-guardadas{max-height:240px;overflow:auto}.login-shell.nexora-login button:focus-visible{outline:2px solid #8cecff;outline-offset:3px}
+
+/* Keep saved institutions and login controls visible on ordinary laptop screens. */
+.login-shell.nexora-login{padding:20px 12px;align-items:center}
+.login-shell.nexora-login .empresa-form{gap:12px;padding:26px 36px;width:min(560px,100%)}
+.login-shell.nexora-login .marca-nexora{flex-direction:row;align-items:center;gap:18px;margin:0 0 10px}
+.login-shell.nexora-login .marca-nexora .marca-simbolo{width:95px;height:85px;flex-shrink:0;margin:0}
+.login-shell.nexora-login .marca-nexora>div:last-child{min-width:0;flex:1}
+.login-shell.nexora-login .marca-nombre{max-width:280px}
+.login-shell.nexora-login .marca-nexora small{font-size:8px;letter-spacing:2px;margin:3px 0}
+.login-shell.nexora-login .kensei-erp{font-size:17px;letter-spacing:3px;margin:4px 0}
+.login-shell.nexora-login .login-subtitulo{margin:6px 0;font-size:20px}
+.login-shell.nexora-login .login-guardadas{margin:0}.login-shell.nexora-login .login-guardadas h3{margin:0 0 8px}
+.login-shell.nexora-login .login-recordar{margin:4px 0}
+.login-shell.nexora-login .primary-button{margin-top:8px;min-height:48px}
+.login-shell.nexora-login .nexora-desarrollador{padding-top:14px;margin-top:12px}
+.login-shell.nexora-login .login-institucion{margin-bottom:0}
+@media(max-width:480px){.login-shell.nexora-login .empresa-form{padding:24px 20px}.login-shell.nexora-login .marca-nexora .marca-simbolo{width:75px;height:70px}.login-shell.nexora-login .marca-nexora{gap:14px}.login-shell.nexora-login .marca-nexora small{font-size:7px;letter-spacing:1px}}
+
+/* Login de empresa: respetar la composición centrada y pulir el contorno de la tarjeta. */
+.login-shell.nexora-login .empresa-form{gap:8px;padding:16px 36px 14px}
+.login-shell.nexora-login .marca-nexora{flex-direction:column;text-align:center;align-items:center;justify-content:center;gap:4px;margin:0 0 4px}
+.login-shell.nexora-login .marca-nexora .marca-simbolo{width:145px;height:122px;margin:0 auto;flex:none}
+.marca-simbolo .kensei-aro-particulas{width:calc(100% + 72px);left:50%}
+.login-shell.nexora-login .empresa-form{border:1px solid #23b9ff;border-radius:26px;box-shadow:0 0 30px #008cff45,inset 0 0 34px #047bdf20}
+.login-shell.nexora-login .marca-nexora>div:last-child{width:100%;flex:initial;text-align:center}
+.login-shell.nexora-login .marca-nexora .marca-nombre{max-width:300px;margin:0 auto}
+.login-shell.nexora-login .marca-nexora .kensei-erp{font-size:19px;letter-spacing:4px;margin:2px auto 1px}
+.login-shell.nexora-login .marca-nexora small{font-size:8px;letter-spacing:3px;margin:2px auto 0}
+.login-shell.nexora-login .login-institucion{margin:0;padding:10px}
+.login-shell.nexora-login input,.login-shell.nexora-login select{min-height:44px}
+.login-shell.nexora-login .primary-button{min-height:46px}
+.login-shell.nexora-login .nexora-desarrollador{padding-top:8px;margin-top:6px}
+.login-shell.nexora-login .login-etapa{display:flex;flex-direction:column;gap:8px;view-transition-name:kensei-login-etapa;animation:kensei-etapa-entrada .42s cubic-bezier(.22,.72,.22,1) both}
+@keyframes kensei-etapa-entrada{from{opacity:0;transform:translateX(18px) scale(.99);filter:blur(2px)}65%{opacity:1;transform:translateX(-2px) scale(1.002);filter:blur(0)}to{opacity:1;transform:none;filter:none}}
+::view-transition-old(kensei-login-etapa){animation:kensei-etapa-salida .2s ease-in both}
+::view-transition-new(kensei-login-etapa){animation:kensei-etapa-entrada .38s cubic-bezier(.22,.72,.22,1) both}
+@keyframes kensei-etapa-salida{to{opacity:0;transform:translateX(-16px) scale(.99);filter:blur(2px)}}
+@media(max-width:600px){.login-shell.nexora-login .empresa-form{padding:18px 24px 16px}.login-shell.nexora-login .marca-nexora .marca-simbolo{width:132px;height:112px;margin:0 auto}.login-shell.nexora-login .marca-nexora .marca-nombre{max-width:280px}}
+@media(prefers-reduced-motion:reduce){.login-shell.nexora-login .login-etapa{animation:none}.login-shell.nexora-login .login-etapa{view-transition-name:none}::view-transition-old(kensei-login-etapa),::view-transition-new(kensei-login-etapa){animation:none}}
+
+/* Keep the logo particles fully inside a roomier card and prevent the mark from touching the wordmark. */
+.login-shell.nexora-login .empresa-form{width:min(620px,100%);padding:30px 52px 26px;border-width:2px}
+.login-shell.nexora-login .marca-nexora{gap:10px;margin:0 0 12px}
+.login-shell.nexora-login .marca-nexora .marca-simbolo{width:190px;height:158px;margin:0 auto 10px}
+.marca-simbolo .kensei-aro-particulas{width:calc(100% + 22px);left:50%;top:50%;translate:-50% -50%}
+.login-shell.nexora-login .marca-nexora .marca-nombre{max-width:320px;margin:0 auto}
+@media(max-width:600px){.login-shell.nexora-login .empresa-form{width:min(100%,520px);padding:24px 26px 22px}.login-shell.nexora-login .marca-nexora .marca-simbolo{width:172px;height:144px;margin:0 auto 8px}.login-shell.nexora-login .marca-nexora .marca-nombre{max-width:290px}}
+@media(prefers-reduced-motion:reduce){.login-shell.nexora-login .empresa-form{width:min(620px,100%)}}
+
+/* Give the particle ring room to surround the K, and bring back moving waves over the video. */
+.login-shell.nexora-login .empresa-form{padding-top:72px}
+.login-shell.nexora-login .marca-nexora .marca-simbolo{margin-bottom:82px}
+.marca-simbolo .kensei-aro-particulas{width:calc(100% + 100px);height:auto;aspect-ratio:1;left:50%;top:50%;translate:-50% -50%}
+.login-shell.nexora-login.con-video::before{display:none}
+.login-shell.nexora-login.con-video::after{display:block;inset:-8%;z-index:0;opacity:.42;background:url('../../assets/nexora-waves.svg') center/cover no-repeat;mix-blend-mode:screen;will-change:transform;animation:kensei-olas-fondo 7s ease-in-out infinite alternate}
+@keyframes kensei-olas-fondo{from{transform:translate3d(-2%,1%,0) scale(1.04)}to{transform:translate3d(2%,-1%,0) scale(1.1)}}
+@media(max-width:600px){.login-shell.nexora-login .empresa-form{padding-top:60px}.login-shell.nexora-login .marca-nexora .marca-simbolo{margin-bottom:72px}.marca-simbolo .kensei-aro-particulas{width:calc(100% + 84px)}}
+@media(prefers-reduced-motion:reduce){.login-shell.nexora-login.con-video::after{animation:none;transform:none}}
+.marca-simbolo .kensei-aro-particulas{animation:kensei-aro-giro 46s linear infinite;transform-origin:center;will-change:transform}
+@keyframes kensei-aro-giro{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.marca-simbolo .kensei-aro-particulas{animation:none;will-change:auto}}
+
+/* La imagen conserva el fondo nítido; el SVG superpuesto anima olas y destellos por separado. */
+.login-shell.nexora-login::before,.login-shell.nexora-login::after{display:none}
+.login-shell.nexora-login>.fondo-animado-kensei{position:absolute;inset:0;z-index:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:screen;opacity:.88}
+.login-shell.nexora-login>.empresa-form{position:relative;z-index:1}
+.fondo-animado-kensei .ola-kensei{vector-effect:non-scaling-stroke}
+.fondo-animado-kensei .ola-kensei-1{stroke-dasharray:180 38;animation:kensei-corriente 3.4s linear infinite,kensei-ola-fluida 5.2s ease-in-out infinite alternate}
+.fondo-animado-kensei .ola-kensei-2{stroke-dasharray:120 32;animation:kensei-corriente 4.2s linear infinite reverse,kensei-ola-fluida 6.4s ease-in-out infinite alternate-reverse}
+.fondo-animado-kensei .ola-kensei-3{stroke-dasharray:95 30;animation:kensei-corriente 3s linear infinite,kensei-ola-fluida 4.6s ease-in-out infinite alternate}
+.fondo-animado-kensei .ola-kensei{transform-box:fill-box;transform-origin:center;will-change:stroke-dashoffset,transform}
+.fondo-animado-kensei circle{transform-box:fill-box;transform-origin:center;animation:kensei-destello-flotante 4.2s ease-in-out infinite alternate;will-change:transform}
+.fondo-animado-kensei circle:nth-child(2n){animation-delay:-1.7s}.fondo-animado-kensei circle:nth-child(3n){animation-delay:-2.8s}
+.fondo-animado-kensei .particula-kensei{opacity:.35;animation:kensei-punto-flotar 4.6s ease-in-out infinite alternate,kensei-punto-brillar 2.3s ease-in-out infinite alternate}
+@keyframes kensei-corriente{to{stroke-dashoffset:-436}}
+@keyframes kensei-ola-fluida{from{transform:translateY(-13px)}to{transform:translateY(13px)}}
+@keyframes kensei-destello-flotante{from{transform:translateY(-17px) scale(.88)}to{transform:translateY(17px) scale(1.15)}}
+@keyframes kensei-punto-flotar{from{transform:translateY(-11px)}to{transform:translateY(11px)}}
+@keyframes kensei-punto-brillar{from{opacity:.18}to{opacity:.95}}
+@media(prefers-reduced-motion:reduce){.login-shell.nexora-login>.fondo-animado-kensei{display:none}.fondo-animado-kensei *{animation:none!important}}
+
+/* El fondo y el aro de marca permanecen animados también en navegadores que
+   reportan movimiento reducido; el usuario pidió explícitamente ese efecto. */
+.login-shell.nexora-login>.fondo-animado-kensei{display:block!important}
+.login-shell.nexora-login .marca-nexora .marca-simbolo>img{position:absolute;inset:0;left:0;top:0;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain}
+.login-shell.nexora-login .marca-simbolo .kensei-aro-particulas{left:50%;top:50%;translate:-50% -50%;transform-origin:center;animation:kensei-aro-giro 46s linear infinite!important;will-change:transform}
+@media(prefers-reduced-motion:reduce){.login-shell.nexora-login .marca-simbolo .kensei-aro-particulas{animation:kensei-aro-giro 46s linear infinite!important}.login-shell.nexora-login .marca-simbolo .destello-nexora{animation:nexora-destello 5s linear infinite!important}}
+
+/* El canvas ya dibuja y desplaza la imagen original completa: no dejar debajo
+   una copia fija que haga parecer quietas las ondas y estrellas. */
+.login-shell.nexora-login{background:#010d22 url('../../assets/nexora-fondo-original.png') center/cover no-repeat!important}
+.login-shell.nexora-login::before{display:block!important;content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:url('../../assets/nexora-fondo-original.png') center/cover no-repeat;opacity:.92;mask-image:linear-gradient(to bottom,transparent 34%,#000 43%,#000 64%,transparent 73%);-webkit-mask-image:linear-gradient(to bottom,transparent 34%,#000 43%,#000 64%,transparent 73%);animation:kensei-olas-parciales 4.8s ease-in-out infinite alternate;will-change:transform}
+.login-shell.nexora-login>.fondo-animado-kensei{z-index:1!important;opacity:.62!important;mix-blend-mode:screen!important}
+.login-shell.nexora-login>.empresa-form{z-index:2!important}
+@keyframes kensei-olas-parciales{from{transform:translate3d(0,-34px,0) scale(1.008)}to{transform:translate3d(0,34px,0) scale(1.008)}}
+@media(prefers-reduced-motion:reduce){.login-shell.nexora-login::before{animation:kensei-olas-parciales 4.8s ease-in-out infinite alternate!important}}
+
+/* Use the supplied high-resolution clip as the only animated login backdrop. */
+.login-shell.nexora-login::before,.login-shell.nexora-login::after{display:none!important}
+.login-shell.nexora-login>.nexora-video-fondo{display:block!important;position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.login-shell.nexora-login>.empresa-form{position:relative;z-index:2!important}
+@media(prefers-reduced-motion:reduce){.login-shell.nexora-login>.nexora-video-fondo{display:block!important}}

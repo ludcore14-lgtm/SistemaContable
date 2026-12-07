@@ -47,7 +47,8 @@ try {
  Write-Host 'Una renovacion anticipada se activa inmediatamente y sustituye las condiciones anteriores.'
  Write-Host 'La fecha inicial debe haber llegado al importar el archivo. El archivo no activa nada por si solo.'
  if((Read-Host 'Escribe EMITIR para generar el archivo; cualquier otro texto cancela') -cne 'EMITIR'){Write-Host 'Operacion cancelada. No se emitio licencia.';return}
- $privada=Join-Path $env:LOCALAPPDATA 'KenseiEmisorLicencias/emisor.dpapi'
+ $directorioClave=Join-Path $env:USERPROFILE 'AppData\Local\KenseiEmisorLicencias'
+ $privada=Join-Path $directorioClave 'emisor.dpapi'
  if(!(Test-Path -LiteralPath $privada)){throw 'Falta la clave privada del propietario. No crees otra para reemplazar la existente.'}
  $dll='C:\Proyectos\SistemaContable\backend\Kensei.EmisorLicencias\bin\Debug\net10.0\Kensei.EmisorLicencias.dll'
  if(!(Test-Path -LiteralPath $dll)){throw 'Falta el programa privado de emision'}
@@ -66,3 +67,4 @@ try {
  Write-Host 'En el equipo del cliente, entra como kensei, selecciona la empresa y usa Validar y activar licencia.'
 }catch{Write-Host $_.Exception.Message -ForegroundColor Red}
 Read-Host 'Pulsa Enter para cerrar'
+

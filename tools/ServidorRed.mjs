@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root=fs.realpathSync(path.resolve(process.env.NEXORA_WEB_ROOT??path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../frontend/sistema-contable/dist-red')));
-const host=process.env.NEXORA_RED_HOST??'127.0.0.1',port=Number(process.env.NEXORA_RED_PORT??8080);
+const host=process.env.KENSEI_RED_HOST??'127.0.0.1',port=Number(process.env.NEXORA_RED_PORT??8080);
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.ico':'image/x-icon','.mp4':'video/mp4','.webmanifest':'application/manifest+json','.json':'application/json','.woff2':'font/woff2'};
 const server=http.createServer((req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','same-origin');
@@ -25,4 +25,4 @@ const server=http.createServer((req,res)=>{
   res.setHeader('Content-Length',size);if(req.method==='HEAD'){res.end();return}const videoStream=fs.createReadStream(file);videoStream.on('error',()=>res.destroy());videoStream.pipe(res);return
  }
  res.setHeader('Content-Type',mime[path.extname(file)]??'application/octet-stream');res.setHeader('Cache-Control',(file.endsWith('index.html')||file.endsWith('sw.js'))?'no-cache':'public, max-age=3600');res.setHeader('Content-Length',fs.statSync(file).size);if(req.method==='HEAD'){res.end();return}const stream=fs.createReadStream(file);stream.on('error',()=>res.destroy());stream.pipe(res);
-});server.listen(port,host,()=>console.log(`NEXORA ERP: http://${host}:${port}`));
+});server.listen(port,host,()=>console.log(`KENSEI ERP: http://${host}:${port}`));

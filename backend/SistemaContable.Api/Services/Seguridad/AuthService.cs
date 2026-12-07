@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using SistemaContable.Api.Data;
 using SistemaContable.Api.DTOs.Seguridad;
 
@@ -196,6 +196,8 @@ public sealed class AuthService : IAuthService
             select permiso.Codigo)
             .Distinct()
             .ToListAsync(cancellationToken);
+
+        permisos = permisos.Where(p => AccesoAutoservicio.Permite(usuario.TipoAcceso, p)).ToList();
 
         var token = _jwtTokenService.GenerateToken(
             usuario,

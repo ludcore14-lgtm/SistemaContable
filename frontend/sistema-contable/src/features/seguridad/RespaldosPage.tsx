@@ -1,5 +1,5 @@
-import {useEffect,useState} from 'react'
-import {request} from '../../api/client'
+﻿import {useEffect,useState} from 'react'
+import {request,baseApi} from '../../api/client'
 import {obtenerSesion} from '../../api/sesion'
 type Copia={id:string;fechaUtc:string;bytes:number}
 export default function RespaldosPage(){
@@ -9,7 +9,7 @@ export default function RespaldosPage(){
  async function accion(fn:()=>Promise<void>){setBusy(true);setError('');setMensaje('');try{await fn()}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
  if(!superUsuario)return <main className="app-shell"><p>Esta pantalla está disponible para el superusuario.</p></main>
  async function descargar(c:Copia){
-  const base=(import.meta.env.VITE_API_URL??'https://localhost:7280').replace(/\/$/,'')
+  const base=baseApi()
   const response=await fetch(base+'/api/respaldos/'+encodeURIComponent(c.id)+'/descargar',{headers:{'ngrok-skip-browser-warning':'1',Authorization:`Bearer ${obtenerSesion()!.token}`},cache:'no-store',redirect:'error'})
   if(!response.ok)throw new Error('No se pudo descargar el respaldo. Actualiza la lista y comprueba tu sesión.')
   const blob=await response.blob();const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=c.id;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);setMensaje('Descarga solicitada. Guarda una copia en otro disco o equipo de confianza.')

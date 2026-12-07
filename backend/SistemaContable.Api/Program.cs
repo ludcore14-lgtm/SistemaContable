@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.DataProtection;
+using System.Security.Cryptography.X509Certificates;
 using SistemaContable.Api.Configuration;
 using SistemaContable.Api.Extensions;
 using SistemaContable.Api.Middleware;
@@ -60,7 +61,25 @@ builder.Services.AddAuthorization(options =>
     });
 });
 var correoProtection=builder.Services.AddDataProtection().SetApplicationName("SistemaContable");
-if(OperatingSystem.IsWindows())correoProtection.PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SistemaContable","CorreoKeys"))).ProtectKeysWithDpapi();
+var directorioClaves=builder.Configuration["DataProtection:KeysDirectory"];
+var certificadoClaves=builder.Configuration["DataProtection:CertificatePath"];
+if(!string.IsNullOrWhiteSpace(certificadoClaves)&&string.IsNullOrWhiteSpace(directorioClaves))throw new InvalidOperationException("Configura DataProtection:KeysDirectory junto con DataProtection:CertificatePath.");
+if(!string.IsNullOrWhiteSpace(directorioClaves))
+{
+    Directory.CreateDirectory(directorioClaves);
+    correoProtection.PersistKeysToFileSystem(new DirectoryInfo(directorioClaves));
+    if(!string.IsNullOrWhiteSpace(certificadoClaves))
+    {
+        if(!File.Exists(certificadoClaves))throw new InvalidOperationException("No se encontró el certificado configurado para proteger las claves de datos.");
+        var certificado=X509CertificateLoader.LoadPkcs12FromFile(certificadoClaves,builder.Configuration["DataProtection:CertificatePassword"],X509KeyStorageFlags.EphemeralKeySet);
+        if(!certificado.HasPrivateKey)throw new InvalidOperationException("El certificado de protección debe incluir su clave privada.");
+        correoProtection.ProtectKeysWithCertificate(certificado);
+    }
+    else if(OperatingSystem.IsWindows())correoProtection.ProtectKeysWithDpapi();
+    else if(builder.Environment.IsProduction())throw new InvalidOperationException("En producción no Windows configura DataProtection:CertificatePath y DataProtection:CertificatePassword para cifrar las claves persistentes.");
+}
+else if(OperatingSystem.IsWindows())correoProtection.PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SistemaContable","CorreoKeys"))).ProtectKeysWithDpapi();
+else if(builder.Environment.IsProduction())throw new InvalidOperationException("En producción configura DataProtection:KeysDirectory persistente y un certificado para cifrar las claves de protección.");
 builder.Services.AddScoped<SistemaContable.Api.Services.Comunicacion.ICorreoTransporte,SistemaContable.Api.Services.Comunicacion.CorreoTransporte>();
 builder.Services.AddHostedService<SistemaContable.Api.Services.Comunicacion.CorreoWorker>();
 builder.Services.AddApplicationServices();

@@ -1,7 +1,7 @@
-import {RhPuestosJerarquia,RhEmpleadosJerarquia} from './RhJerarquia'
+﻿import {RhPuestosJerarquia,RhEmpleadosJerarquia} from './RhJerarquia'
 import {RhConfiguracion,RhSolicitudes,RhAsistenciaPanel} from './RhProcesos'
 import {useEffect,useState} from 'react'
-import {request} from '../../api/client'
+import {request,baseApi} from '../../api/client'
 import {obtenerSesion,puede} from '../../api/sesion'
 import './rh.css'
 import RhNominaPanel from './RhNominaPanel'
@@ -53,6 +53,6 @@ export default function RecursosHumanosPage({vista='empleados'}:{vista?:VistaRh}
 }
 function DocumentoRh({base,empleado,filas,actualizar}:{base:string;empleado:string;filas:Fila[];actualizar:()=>void}){
  const [file,setFile]=useState<File|null>(null),[tipo,setTipo]=useState('Contrato'),[vence,setVence]=useState(''),[mensaje,setMensaje]=useState(''),[busy,setBusy]=useState(false)
- async function descargar(f:Fila){setMensaje('');try{const urlBase=(import.meta.env.VITE_API_URL??'https://localhost:7280').replace(/\/$/,'');const r=await fetch(urlBase+base+'/documentos/'+encodeURIComponent(str(f,'id')),{headers:{'ngrok-skip-browser-warning':'1',Authorization:`Bearer ${obtenerSesion()!.token}`},cache:'no-store',redirect:'error'});if(!r.ok)throw new Error('No se pudo descargar el documento.');const url=URL.createObjectURL(await r.blob());const a=document.createElement('a');a.href=url;a.download=str(f,'nombre');a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}catch(e){setMensaje((e as Error).message)}}
+ async function descargar(f:Fila){setMensaje('');try{const urlBase=baseApi();const r=await fetch(urlBase+base+'/documentos/'+encodeURIComponent(str(f,'id')),{headers:{'ngrok-skip-browser-warning':'1',Authorization:`Bearer ${obtenerSesion()!.token}`},cache:'no-store',redirect:'error'});if(!r.ok)throw new Error('No se pudo descargar el documento.');const url=URL.createObjectURL(await r.blob());const a=document.createElement('a');a.href=url;a.download=str(f,'nombre');a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}catch(e){setMensaje((e as Error).message)}}
  return <><h2>Documentos del expediente</h2>{puede('rh.expediente.editar')&&<form onSubmit={e=>{e.preventDefault();if(!file)return;if(file.size>4000000){setMensaje('El archivo supera 4 MB.');return}setBusy(true);setMensaje('');const reader=new FileReader();reader.onerror=()=>{setBusy(false);setMensaje('No se pudo leer el archivo.')};reader.onload=()=>{void request(base+'/documentos',{method:'POST',body:JSON.stringify({empleadoId:empleado,nombre:file.name,tipo,mime:file.type,base64:String(reader.result).split(',')[1],vencimiento:vence||null})}).then(()=>{setMensaje('Documento guardado.');actualizar()}).catch(e=>setMensaje((e as Error).message)).finally(()=>setBusy(false))};reader.readAsDataURL(file)}}><div className="form-grid"><label>Tipo<input maxLength={100} required value={tipo} onChange={e=>setTipo(e.target.value)}/></label><label>Vencimiento opcional<input type="date" value={vence} onChange={e=>setVence(e.target.value)}/></label><label>Archivo PDF, PNG o JPEG · máximo 4 MB<input required type="file" accept=".pdf,.png,.jpg,.jpeg" onChange={e=>setFile(e.target.files?.[0]??null)}/></label></div><button disabled={busy}>Incorporar documento</button></form>}{mensaje&&<p role="status">{mensaje}</p>}<TablaRh filas={filas} columnas={[{campo:'nombre',titulo:'Archivo'},{campo:'tipo',titulo:'Tipo'},{campo:'vencimiento',titulo:'Vence'}]} acciones={f=><button onClick={()=>void descargar(f)}>Descargar</button>}/></>
 }

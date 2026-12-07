@@ -1,4 +1,4 @@
-using Microsoft.Data.SqlClient;
+﻿using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using SistemaContable.Api.Data;
 using SistemaContable.Api.Models.Entities;
@@ -26,7 +26,7 @@ try
     cs.InitialCatalog = input.Database;
     await using var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlServer(cs.ConnectionString).Options);
     await db.Database.MigrateAsync();
-    if(input.SoloMigrar){Console.WriteLine("Esquema actualizado. Cuentas, usuarios y datos conservados.");return 0;}
+    if(input.SoloMigrar){Console.WriteLine("Esquema actualizado. Cuentas, usuarios y datos conservados.");var codigos=await db.Empresas.AsNoTracking().Where(x=>x.Activa).OrderBy(x=>x.Nombre).Select(x=>x.CodigoInstitucion).ToListAsync();if(codigos.Count==1)Console.WriteLine("Identificador de institución: "+codigos[0]);else Console.WriteLine("Instituciones activas encontradas: "+codigos.Count+". Se conserva la selección manual.");return 0;}
     var empresa = new Empresa { Nombre = input.Empresa.Trim() };
     var usuario = new Usuario { Nombre = "Propietario Kensei", NombreUsuario = input.Usuario, PasswordHash = new PasswordService().HashPassword(input.Password), EsSuperUsuario = true, EsPropietario = true };
     db.Empresas.Add(empresa); db.Usuarios.Add(usuario);
@@ -34,6 +34,7 @@ try
     db.UsuarioEmpresas.Add(new UsuarioEmpresa { EmpresaId = empresa.Id, UsuarioId = usuario.Id });
     await db.SaveChangesAsync();
     Console.WriteLine("Empresa y administrador creados. Base nueva: " + input.Database);
+    Console.WriteLine("Identificador de institución: " + empresa.CodigoInstitucion);
     return 0;
 }
 catch (Exception ex)

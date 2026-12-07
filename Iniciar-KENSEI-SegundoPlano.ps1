@@ -1,4 +1,4 @@
-param([string]$Carpeta='C:\Proyectos\SistemaContable',[string]$Direccion='192.168.0.21',[int]$Puerto=8080,[switch]$Comprobar)
+param([string]$Carpeta='C:\Proyectos\SistemaContable',[string]$Direccion='127.0.0.1',[int]$Puerto=8080,[switch]$Comprobar,[switch]$SoloLocal)
 $ErrorActionPreference='Stop'
 $Carpeta=[IO.Path]::GetFullPath($Carpeta)
 foreach($archivo in @('Iniciar-API.ps1','Iniciar-Nexora-Red.ps1')){if(!(Test-Path -LiteralPath (Join-Path $Carpeta $archivo) -PathType Leaf)){throw "No se encuentra $archivo en $Carpeta"}}
@@ -16,3 +16,15 @@ if(!(Disponible $web)){
  $ok=$false;foreach($i in 1..20){if(Disponible $web){$ok=$true;break};Start-Sleep -Seconds 1};if(!$ok){throw 'La web no inició. Comprueba IP local y archivos arranque-red en outputs.'}
 }
 Write-Host "KENSEI disponible en $web"
+if(!$SoloLocal){
+ $panelConfig=Join-Path $PSScriptRoot 'Herramientas-Kensei\Internos\Configuracion.json'
+ if(!(Test-Path -LiteralPath $panelConfig)){throw 'No se encuentra la configuración del acceso público.'}
+ $conexionRoot=(Get-Content -LiteralPath $panelConfig -Raw|ConvertFrom-Json).Conexion
+ $conexion=Join-Path $conexionRoot 'Iniciar-conexion-Kensei.ps1'
+ if(!(Test-Path -LiteralPath $conexion -PathType Leaf)){throw "No se encuentra el inicio del acceso público: $conexion"}
+ & $conexion
+}
+
+
+
+

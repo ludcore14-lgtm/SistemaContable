@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
@@ -120,7 +120,7 @@ try
     Pass((await client.PostAsJsonAsync("/api/auth/login", new { nombreUsuario = "admin", password })).StatusCode == HttpStatusCode.OK, "SuperUsuario recupera acceso al vencer el plazo");
     Pass((await db.Usuarios.AsNoTracking().SingleAsync(x => x.Id == adminId)).IntentosFallidos == 0, "SuperUsuario reinicia contador tras acceso correcto");
     var empresasPublicas = await client.GetFromJsonAsync<JsonArray>("/api/auth/empresas");
-    Pass(empresasPublicas!.Count == 2 && empresasPublicas.All(x => x!.AsObject().Count == 2), "Selector publico solo expone nombre e identificador de empresas activas");
+    Pass(empresasPublicas!.Count == 0, "Login no publica directorio de empresas");
     var companyLogin = await Json(await client.PostAsJsonAsync("/api/auth/login", new { nombreUsuario = "admin", password, empresaId = empresa.Id }), HttpStatusCode.OK, "Login selecciona empresa en una sola operacion");
     Pass(companyLogin["empresaId"]!.GetValue<Guid>() == empresa.Id && companyLogin["permisos"] != null, "Login devuelve contexto y permisos de la empresa");
     var jwt = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(companyLogin["token"]!.GetValue<string>());

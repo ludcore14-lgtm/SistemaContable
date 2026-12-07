@@ -16,11 +16,23 @@ import './inventario.css'
 
 const titulos = { productos: 'Artículos', unidades: 'Unidades de medida', bodegas: 'Bodegas' }
 const singular = { productos: 'artículo', unidades: 'unidad de medida', bodegas: 'bodega' }
-const vacio = (): CatalogoForm => ({codigo: '',nombre: '',unidadMedidaId: '',bodegaPredeterminadaId: '',tipoProducto: '',permiteDecimales: false,precioVentaGTQ:'',precioVentaUSD:'',})
+const codigoBodega = (nombre: string) => `BDG-${nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 25)}`
+const vacio = (): CatalogoForm => ({codigo: '',nombre: '',unidadMedidaId: '',bodegaPredeterminadaId: '',tipoProducto: '',permiteDecimales: false,precioVentaGTQ:'',precioVentaUSD:'',imagenDataUrl:''})
+async function prepararImagen(file: File): Promise<string> {
+  if (!['image/jpeg','image/png','image/webp'].includes(file.type)) throw new Error('Usa una imagen JPG, PNG o WebP.')
+  const image = await createImageBitmap(file)
+  const scale = Math.min(1, 420 / Math.max(image.width, image.height))
+  const canvas = document.createElement('canvas'); canvas.width = Math.max(1, Math.round(image.width * scale)); canvas.height = Math.max(1, Math.round(image.height * scale))
+  const context = canvas.getContext('2d'); if (!context) throw new Error('No se pudo preparar la imagen.')
+  context.drawImage(image, 0, 0, canvas.width, canvas.height); image.close()
+  const data = canvas.toDataURL('image/webp', .72)
+  if (data.length > 400_000) throw new Error('La imagen es muy pesada. Elige una imagen más ligera.')
+  return data
+}
 type TipoArticulo={id:string;codigo:string;nombre:string;comportamiento:string;prefijo:string;activo:boolean}
 type Catalogos = Record<TipoCatalogo, CatalogoInventario[]>
 
-export default function InventarioPage() {
+export default function InventarioPage({ tipoInicial = 'productos' }: { tipoInicial?: TipoCatalogo }) {
   const [empresas, setEmpresas] = useState<Empresa[]>([])
   const [empresaId, setEmpresaId] = useState('')
   const [loading, setLoading] = useState(true)
@@ -36,18 +48,18 @@ export default function InventarioPage() {
   }, [attempt])
   const empresa = empresas.find(e => e.id === empresaId)
   return <main className="app-shell documento-operacion inventario-page">
-    <header className="topbar"><div><p className="eyebrow">Inventarios / Catálogos</p><h1>Inventarios</h1><p className="subtitle">Organiza tus artículos, unidades de medida y bodegas por empresa.</p></div></header>
+    <header className="topbar"><div><p className="eyebrow">Inventarios / {tipoInicial === 'productos' ? 'Artículos' : titulos[tipoInicial]}</p><h1>{tipoInicial === 'productos' ? 'Artículos' : titulos[tipoInicial]}</h1><p className="subtitle">Organiza tus artículos, unidades de medida y bodegas por empresa.</p></div></header>
     <p className="form-help inventario-alcance">Registra primero unidades y bodegas; luego asigna a cada artículo su bodega predeterminada y tipo. La carga de catálogos no modifica existencias; estas se registran en Movimientos de bodega.</p>
     {loading ? <p role="status">Cargando empresas…</p> : error ? <p className="message error" role="alert">{error} <button onClick={() => { setError(''); setLoading(true); setAttempt(i => i + 1) }}>Reintentar</button></p>
       : !empresas.length ? <p className="empty-state">Registra una empresa antes de configurar inventarios.</p>
       : <><label className="company-select">Empresa<select disabled={busy} value={empresaId} onChange={e => setEmpresaId(e.target.value)}>{empresas.map(e => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select></label>
-        {empresa && <CatalogosEmpresa key={empresa.id} empresa={empresa} onBusy={setBusy} />}</>}
+        {empresa && <CatalogosEmpresa key={`${empresa.id}-${tipoInicial}`} empresa={empresa} onBusy={setBusy} tipoInicial={tipoInicial} />}</>}
   </main>
 }
 
-function CatalogosEmpresa({ empresa, onBusy }: { empresa: Empresa; onBusy: (busy: boolean) => void }) {
+function CatalogosEmpresa({ empresa, onBusy, tipoInicial }: { empresa: Empresa; onBusy: (busy: boolean) => void; tipoInicial: TipoCatalogo }) {
   const [tipos,setTipos]=useState<TipoArticulo[]>([])
-  const [tipo, setTipo] = useState<TipoCatalogo>('productos')
+  const [tipo] = useState<TipoCatalogo>(tipoInicial)
   const [data, setData] = useState<Catalogos>({ productos: [], unidades: [], bodegas: [] })
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -78,7 +90,6 @@ function CatalogosEmpresa({ empresa, onBusy }: { empresa: Empresa; onBusy: (busy
   const validacion = validarCatalogo(form, tipo, data.unidades, data.bodegas)
   const actualizarFila = (row: CatalogoInventario) => setData(old => ({ ...old, [row.tipo]: [...old[row.tipo].filter(x => x.id !== row.id), row].sort((a, b) => a.codigo.localeCompare(b.codigo, 'es', { numeric: true })) }))
   const reset = () => { setForm(vacio()); setEditing(null); setError('') }
-  const cambiarTipo = (value: TipoCatalogo) => { setTipo(value); setFormularioAbierto(false); reset(); setSearch(''); setEstado('todos'); setNotice('') }
   const busy = (value: boolean) => { submitting.current = value; setSaving(value); onBusy(value) }
   async function guardar(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -104,7 +115,6 @@ function CatalogosEmpresa({ empresa, onBusy }: { empresa: Empresa; onBusy: (busy
   const rows = data[tipo].filter(row => (estado === 'todos' || row.activo === (estado === 'activos')) && `${row.codigo} ${row.nombre}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()))
   return <>
     {empresa.activa&&puede('inventario.catalogo.crear')&&<CargaCatalogos empresa={empresa.id} guardado={()=>{setLoading(true);setLoadError('');setAttempt(i=>i+1);setNotice('Carga masiva completada.')}}/>}
-    <div className="inventario-tabs" aria-label="Catálogos de inventarios">{(Object.keys(titulos) as TipoCatalogo[]).map(key => <button key={key} disabled={saving} aria-pressed={tipo === key} onClick={() => cambiarTipo(key)}>{titulos[key]}</button>)}</div>
     {error && <p role="alert" className="message error">{error}</p>}{notice && <p role="status" className="message success">{notice}</p>}
     {loading ? <p role="status">Cargando catálogos…</p> : loadError ? <p className="message error" role="alert">{loadError} <button onClick={() => { setLoadError(''); setLoading(true); setAttempt(i => i + 1) }}>Reintentar</button></p> : <>
       {!empresa.activa && <p className="form-help">Empresa inactiva: solo consulta.</p>}
@@ -114,14 +124,15 @@ function CatalogosEmpresa({ empresa, onBusy }: { empresa: Empresa; onBusy: (busy
           <div className="account-toolbar"><label>Buscar<input value={search} onChange={e => setSearch(e.target.value)} placeholder="Código o nombre" /></label><label>Estado<select value={estado} onChange={e => setEstado(e.target.value)}><option value="todos">Todos</option><option value="activos">Activos</option><option value="inactivos">Inactivos</option></select></label></div>
           <p className="form-help inventario-count" role="status">{rows.length} de {data[tipo].length} registros</p>
           {!rows.length ? <p className="empty-state">{data[tipo].length ? 'No hay coincidencias con los filtros.' : `Todavía no hay registros en ${titulos[tipo].toLowerCase()}.`}</p> : <div className="table-wrap" tabIndex={0} role="region" aria-label={`Listado de ${titulos[tipo]}`}><table>
-            <caption className="sr-only">{titulos[tipo]} de {empresa.nombre}</caption><thead><tr><th>Código / Nombre</th>{tipo === 'productos' && <><th>Unidad base</th><th>Bodega predeterminada</th><th>Tipo de artículo</th></>}<th>Estado</th><th>Acciones</th></tr></thead><tbody>{rows.map(row => <tr key={row.id}><td><strong>{row.codigo}</strong>{row.nombre}</td>{tipo === 'productos' && <><td>{data.unidades.find(u => u.id === row.unidadMedidaId)?.nombre ?? 'Unidad no disponible'}</td><td>{row.tipoProducto==='Servicio'?'No aplica':data.bodegas.find(b => b.id === row.bodegaPredeterminadaId)?.nombre ?? 'Pendiente de completar'}</td><td>{tipos.find(t=>t.id===row.tipoArticuloId)?.nombre??nombreTipoProducto(row.tipoProducto)}</td></>}<td>{row.activo ? 'Activo' : 'Inactivo'}</td><td><div className="account-actions"><button disabled={saving || !empresa.activa} aria-label={`Editar ${row.codigo}`} onClick={() => { setFormularioAbierto(true); setEditing(row.id); setForm({ precioVentaGTQ: row.precioVentaGTQ ?? '', precioVentaUSD: row.precioVentaUSD ?? '', codigo: row.codigo, nombre: row.nombre, unidadMedidaId: row.unidadMedidaId ?? '', bodegaPredeterminadaId: row.bodegaPredeterminadaId ?? '', tipoProducto: row.tipoProducto ?? '', tipoArticuloId:row.tipoArticuloId??'', permiteDecimales: row.permiteDecimales ?? false }); setError(''); setNotice(''); formTitle.current?.focus() }}>Editar</button><button disabled={saving || !empresa.activa} aria-label={`${row.activo ? 'Desactivar' : 'Activar'} ${row.codigo}`} onClick={() => void cambiarEstado(row)}>{row.activo ? 'Desactivar' : 'Activar'}</button></div></td></tr>)}</tbody>
+            <caption className="sr-only">{titulos[tipo]} de {empresa.nombre}</caption><thead><tr><th>Código / Nombre</th>{tipo === 'productos' && <><th>Unidad base</th><th>Bodega predeterminada</th><th>Tipo de artículo</th></>}<th>Estado</th><th>Acciones</th></tr></thead><tbody>{rows.map(row => <tr key={row.id}><td><strong>{row.codigo}</strong>{row.nombre}</td>{tipo === 'productos' && <><td>{data.unidades.find(u => u.id === row.unidadMedidaId)?.nombre ?? 'Unidad no disponible'}</td><td>{row.tipoProducto==='Servicio'?'No aplica':data.bodegas.find(b => b.id === row.bodegaPredeterminadaId)?.nombre ?? 'Pendiente de completar'}</td><td>{tipos.find(t=>t.id===row.tipoArticuloId)?.nombre??nombreTipoProducto(row.tipoProducto)}</td></>}<td>{row.activo ? 'Activo' : 'Inactivo'}</td><td><div className="account-actions"><button disabled={saving || !empresa.activa} aria-label={`Editar ${row.codigo}`} onClick={() => { setFormularioAbierto(true); setEditing(row.id); setForm({ precioVentaGTQ: row.precioVentaGTQ ?? '', precioVentaUSD: row.precioVentaUSD ?? '', imagenDataUrl:row.imagenDataUrl??'', codigo: row.codigo, nombre: row.nombre, unidadMedidaId: row.unidadMedidaId ?? '', bodegaPredeterminadaId: row.bodegaPredeterminadaId ?? '', tipoProducto: row.tipoProducto ?? '', tipoArticuloId:row.tipoArticuloId??'', permiteDecimales: row.permiteDecimales ?? false }); setError(''); setNotice(''); formTitle.current?.focus() }}>Editar</button><button disabled={saving || !empresa.activa} aria-label={`${row.activo ? 'Desactivar' : 'Activar'} ${row.codigo}`} onClick={() => void cambiarEstado(row)}>{row.activo ? 'Desactivar' : 'Activar'}</button></div></td></tr>)}</tbody>
           </table></div>}
         </section>
         <button type="button" disabled={saving || !empresa.activa} onClick={() => { reset(); setFormularioAbierto(true) }}>Registrar {singular[tipo]}</button>{formularioAbierto && <ModalOperacion titulo={`${editing ? "Editar" : "Registrar"} ${singular[tipo]}`} cerrar={() => { if (!saving) setFormularioAbierto(false) }}><form className="empresa-form inventario-form" noValidate onSubmit={guardar} aria-busy={saving}>
           <h2 ref={formTitle} tabIndex={-1}>{editing ? 'Editar' : 'Registrar'} {singular[tipo]}</h2>
           <fieldset disabled={saving || !empresa.activa}>
-            <label>Código<input required={tipo!=='productos'} readOnly={tipo==='productos'} maxLength={30} value={form.codigo} onChange={e => { setError(''); setForm({ ...form, codigo: e.target.value }) }} placeholder={tipo === 'productos' ? 'Automático según el tipo de artículo' : tipo === 'unidades' ? 'Ej. UND' : 'Ej. CENTRAL'} /><small>{tipo==='productos'?'Los códigos existentes se conservan. Los nuevos usan el prefijo del tipo.':'Único en este catálogo de la empresa.'}</small></label>
-            <label>Nombre<input required maxLength={200} value={form.nombre} onChange={e => { setError(''); setForm({ ...form, nombre: e.target.value }) }} /></label>
+            <label>Código<input required={tipo!=='productos'} readOnly={tipo==='productos'||(tipo==='bodegas'&&!editing)} maxLength={30} value={tipo==='bodegas'&&!editing?codigoBodega(form.nombre):form.codigo} onChange={e => { setError(''); setForm({ ...form, codigo: e.target.value }) }} placeholder={tipo === 'productos' ? 'Automático según el tipo de artículo' : tipo === 'unidades' ? 'Ej. UND' : 'Se genera como BDG-NOMBRE'} /><small>{tipo==='productos'?'Los códigos existentes se conservan. Los nuevos usan el prefijo del tipo.':tipo==='bodegas'&&!editing?'Kensei genera el código con BDG- y el nombre de la bodega.':'Único en este catálogo de la empresa.'}</small></label>
+            <label>Nombre<input required maxLength={200} value={form.nombre} onChange={e => { setError(''); setForm({ ...form, nombre: e.target.value, ...(tipo==='bodegas'&&!editing?{codigo:codigoBodega(e.target.value)}:{}) }) }} /></label>
+            {tipo === 'productos' && <label>Imagen del producto<input type="file" accept="image/jpeg,image/png,image/webp" disabled={saving} onChange={e=>{const input=e.currentTarget;const file=input.files?.[0];if(!file)return;void prepararImagen(file).then(imagenDataUrl=>{setForm(old=>({...old,imagenDataUrl}));setError('')}).catch(err=>setError(err instanceof Error?err.message:'No se pudo cargar la imagen.')).finally(()=>{input.value=''})}}/><small>JPG, PNG o WebP. Kensei optimiza la imagen para mostrarla en la caja.</small>{form.imagenDataUrl&&<div className="producto-imagen-edicion"><img src={form.imagenDataUrl} alt="Vista previa del producto"/><button type="button" disabled={saving} onClick={()=>setForm(old=>({...old,imagenDataUrl:''}))}>Quitar imagen</button></div>}</label>}
             {tipo === 'productos' && <label>Unidad base<select required disabled={Boolean(editing)} value={form.unidadMedidaId} onChange={e => { setError(''); setForm({ ...form, unidadMedidaId: e.target.value }) }}><option value="">Selecciona una unidad</option>{data.unidades.filter(u => u.activo || u.id === form.unidadMedidaId).map(u => <option key={u.id} value={u.id}>{u.codigo} — {u.nombre}</option>)}</select><small>{editing ? 'La unidad base se conserva para mantener consistencia en las cantidades.' : 'Cada artículo se registrará en esta unidad, sin conversiones automáticas.'}</small></label>}
             {tipo === 'productos' && !data.unidades.some(u => u.activo) && <p className="message">Primero registra una unidad de medida en la pestaña correspondiente.</p>}
             {tipo === 'unidades' && (
@@ -149,3 +160,5 @@ function CatalogosEmpresa({ empresa, onBusy }: { empresa: Empresa; onBusy: (busy
     </>}
   </>
 }
+
+

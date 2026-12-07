@@ -1,4 +1,4 @@
-import ImagenEmpresa from '../../components/ImagenEmpresa'
+﻿import ImagenEmpresa from '../../components/ImagenEmpresa'
 import ModalFormulario from '../../components/ModalFormulario'
 import '../../components/documentosOperacion.css'
 import { useCallback, useEffect, useState } from 'react'
@@ -61,7 +61,7 @@ function App() {
 
   function startEdit(empresa: Empresa) {
     setEditingId(empresa.id)
-    setForm({ nombre: empresa.nombre, nit: empresa.nit ?? '', regimenIva: empresa.regimenIva })
+    setForm({ codigoInstitucion: empresa.codigoInstitucion ?? '', nombre: empresa.nombre, nit: empresa.nit ?? '', regimenIva: empresa.regimenIva })
     setError(null)
     setNotice(null)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -96,6 +96,7 @@ function App() {
           <label>Nombre de la empresa
             <input autoFocus required minLength={2} maxLength={200} value={form.nombre} onChange={(event) => setForm({ ...form, nombre: event.target.value })} placeholder="Ej. Comercializadora Central, S.A." />
           </label>
+          <label>Identificador de institución <small>Único; si se deja vacío al crear, se genera automáticamente</small><input maxLength={64} value={form.codigoInstitucion ?? ''} onChange={event => setForm({ ...form, codigoInstitucion: event.target.value })} placeholder="Ej. OPTICA-CENTRAL" /></label>
           <label>NIT <small>Opcional</small>
             <input maxLength={25} value={form.nit} onChange={(event) => setForm({ ...form, nit: event.target.value })} placeholder="Ej. 1234567-8" />
           </label>
@@ -108,8 +109,8 @@ function App() {
           {error && <p className="message error">{error}</p>}
           {notice && <p className="message success">{notice}</p>}
           {isLoading ? <p className="empty-state">Cargando empresas…</p> : empresas.length === 0 ? <p className="empty-state">{error ? 'No se pudo cargar el directorio. Reintenta la consulta.' : 'Aún no hay empresas registradas.'}{error && <button type="button" onClick={() => void loadEmpresas()}>Reintentar</button>}</p> : (
-            <div className="table-wrap"><table><thead><tr><th>Empresa</th><th>NIT</th><th>Creada</th><th aria-label="Acciones"></th></tr></thead><tbody>
-              {empresas.map((empresa) => <tr key={empresa.id}><td><strong>{empresa.nombre}</strong><span className="status">Activa</span></td><td>{empresa.nit ?? '—'}</td><td>{new Intl.DateTimeFormat('es-GT', { dateStyle: 'medium' }).format(new Date(empresa.createdAtUtc))}</td><td className="actions"><button type="button" onClick={() => startEdit(empresa)}>Editar</button><button className="danger" type="button" onClick={() => void deactivate(empresa)}>Desactivar</button></td></tr>)}
+            <div className="table-wrap"><table><thead><tr><th>Empresa</th><th>Identificador / acceso</th><th>NIT</th><th>Creada</th><th aria-label="Acciones"></th></tr></thead><tbody>
+              {empresas.map((empresa) => <tr key={empresa.id}><td><strong>{empresa.nombre}</strong><span className="status">Activa</span></td><td><strong>{empresa.codigoInstitucion}</strong><button type="button" onClick={() => { const url = new URL(window.location.href); url.search = ''; url.hash = ''; url.searchParams.set('institucion', empresa.codigoInstitucion ?? ''); void navigator.clipboard.writeText(url.href).then(() => setNotice('Enlace de acceso copiado.')).catch(() => setNotice('Enlace de acceso: ' + url.href)) }}>Copiar enlace</button></td><td>{empresa.nit ?? '—'}</td><td>{new Intl.DateTimeFormat('es-GT', { dateStyle: 'medium' }).format(new Date(empresa.createdAtUtc))}</td><td className="actions"><button type="button" onClick={() => startEdit(empresa)}>Editar</button><button className="danger" type="button" onClick={() => void deactivate(empresa)}>Desactivar</button></td></tr>)}
             </tbody></table></div>
           )}
         </section>

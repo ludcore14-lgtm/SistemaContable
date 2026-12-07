@@ -18,6 +18,7 @@ export type CatalogoInventario = {
   permiteDecimales: boolean | null
   createdAtUtc: string
   updatedAtUtc: string | null
+  imagenDataUrl?: string | null
 }
 
 export type CatalogoForm = {
@@ -30,6 +31,7 @@ export type CatalogoForm = {
   tipoArticuloId?: string
   tipoProducto: string
   permiteDecimales: boolean
+  imagenDataUrl?: string
 }
 
 const ruta = (empresa: string, tipo: TipoCatalogo) =>
@@ -67,6 +69,7 @@ export const inventarioApi = {
 
           permiteDecimales:
             tipo === 'unidades' ? form.permiteDecimales : null,
+          imagenDataUrl: tipo === 'productos' ? form.imagenDataUrl ?? '' : null,
         }),
       },
     ),

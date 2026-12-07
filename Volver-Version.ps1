@@ -1,4 +1,4 @@
-﻿param([string]$Nombre,[string]$Confirmacion)
+param([string]$Nombre,[string]$Confirmacion)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'tools\Versiones-Kensei.ps1')
 if(!$Nombre){Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'Versiones') -Directory|ForEach-Object {Write-Host $_.Name};$Nombre=Read-Host 'Nombre de la versión a activar'}
@@ -26,7 +26,7 @@ try{
     $ok=$false;for($i=0;$i -lt 45;$i++){try{Invoke-RestMethod 'http://127.0.0.1:5036/api/auth/empresas'|Out-Null;$ok=$true;break}catch{Start-Sleep -Seconds 1}}
     if(!$ok){throw 'La versión no respondió al iniciar.'}
     Start-Process powershell.exe -WindowStyle Hidden -WorkingDirectory $PSScriptRoot -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File',(Join-Path $PSScriptRoot 'Iniciar-Nexora-Red.ps1') -RedirectStandardOutput (Join-Path $PSScriptRoot 'outputs\version-red.log') -RedirectStandardError (Join-Path $PSScriptRoot 'outputs\version-red-error.log')
-    $webOk=$false;for($i=0;$i -lt 30;$i++){try{Invoke-WebRequest 'http://192.168.0.21:8080/' -UseBasicParsing|Out-Null;$webOk=$true;break}catch{Start-Sleep -Seconds 1}}
+    $webOk=$false;for($i=0;$i -lt 30;$i++){try{Invoke-WebRequest 'http://192.168.0.24:8080/' -UseBasicParsing|Out-Null;$webOk=$true;break}catch{Start-Sleep -Seconds 1}}
     if(!$webOk){throw 'El acceso de red no inició.'}
     Write-Host "Versión activa: $Nombre. Inicia sesión y valida diagnósticos, documentos y reportes."
 }catch{

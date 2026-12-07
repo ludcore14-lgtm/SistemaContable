@@ -364,6 +364,10 @@ namespace SistemaContable.Api.Migrations
                     b.Property<Guid>("EmpresaId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("ImagenDataUrl")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -2558,6 +2562,11 @@ namespace SistemaContable.Api.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(true);
 
+                    b.Property<string>("CodigoInstitucion")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -2581,6 +2590,9 @@ namespace SistemaContable.Api.Migrations
                         .HasColumnType("datetimeoffset");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CodigoInstitucion")
+                        .IsUnique();
 
                     b.HasIndex("Nit")
                         .IsUnique()
@@ -6118,6 +6130,9 @@ namespace SistemaContable.Api.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<int>("TipoAcceso")
+                        .HasColumnType("int");
+
                     b.Property<DateTimeOffset?>("UpdatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -6144,6 +6159,9 @@ namespace SistemaContable.Api.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(true);
 
+                    b.Property<Guid?>("BodegaPosId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -6160,6 +6178,8 @@ namespace SistemaContable.Api.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BodegaPosId");
 
                     b.HasIndex("EmpresaId");
 
@@ -7679,6 +7699,11 @@ namespace SistemaContable.Api.Migrations
 
             modelBuilder.Entity("SistemaContable.Api.Models.Entities.UsuarioEmpresa", b =>
                 {
+                    b.HasOne("SistemaContable.Api.Models.Entities.Bodega", null)
+                        .WithMany()
+                        .HasForeignKey("BodegaPosId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SistemaContable.Api.Models.Entities.Empresa", null)
                         .WithMany()
                         .HasForeignKey("EmpresaId")

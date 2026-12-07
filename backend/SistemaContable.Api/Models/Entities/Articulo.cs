@@ -9,4 +9,5 @@ public sealed class Articulo : RegistroInventario
     // Nulos únicamente para artículos anteriores pendientes de completar.
     public Guid? BodegaPredeterminadaId { get; set; }
     public string? TipoProducto { get; set; }
+    public string ImagenDataUrl { get; set; } = "";
 }

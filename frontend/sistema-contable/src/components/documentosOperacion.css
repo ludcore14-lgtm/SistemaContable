@@ -1,5 +1,12 @@
 /* Shared document workspace for sales and purchases; print remains independent. */
 @media screen {
+ .application-content .app-shell {padding:24px 20px;}
+ .documento-operacion :is(.empresa-list,.empresa-form) {padding:12px;margin-bottom:10px;}
+ .documento-operacion .topbar {margin-bottom:10px;}
+ .documento-operacion :is(input:not([type=checkbox]),select,textarea) {min-height:30px;padding:5px 8px;}
+ .documento-operacion fieldset {padding:9px;}
+ .documento-operacion .form-grid {gap:8px 10px;}
+ .documento-operacion :is(th,td) {padding:6px 8px;}
  .application-content .documento-operacion {max-width:1600px;padding:20px 24px;font-size:13px;color:#20364d;}
  .documento-operacion .topbar {margin-bottom:16px;gap:12px;align-items:center;}
  .documento-operacion h1 {font-size:25px;margin:4px 0 8px;letter-spacing:0;}

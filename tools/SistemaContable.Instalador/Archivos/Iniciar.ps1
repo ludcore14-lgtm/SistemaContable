@@ -25,12 +25,15 @@ try {
  $ok=$false;foreach($n in 1..45){try{Invoke-WebRequest "http://127.0.0.1:$($config.PuertoApi)/api/auth/empresas" -UseBasicParsing -TimeoutSec 2 | Out-Null;$ok=$true;break}catch{Start-Sleep -Seconds 1}}
  if(!$ok){throw 'La API no inicio. Revisa la carpeta Logs.'}
  if($arrancar[1]){
-  $env:NEXORA_WEB_ROOT=Join-Path $PSScriptRoot 'Web';$env:NEXORA_RED_HOST='127.0.0.1';$env:NEXORA_RED_PORT=[string]$config.Puerto;$env:KENSEI_API_PORT=[string]$config.PuertoApi
+  $env:NEXORA_WEB_ROOT=Join-Path $PSScriptRoot 'Web';$env:KENSEI_RED_HOST='0.0.0.0';$env:NEXORA_RED_PORT=[string]$config.Puerto;$env:KENSEI_API_PORT=[string]$config.PuertoApi
   Start-Process -FilePath $ejecutables[1] -WorkingDirectory $PSScriptRoot -ArgumentList ('"'+(Join-Path $PSScriptRoot 'Runtime\ServidorRed.mjs')+'"') -WindowStyle Hidden -RedirectStandardOutput (Join-Path $PSScriptRoot "Logs\web-$stamp.log") -RedirectStandardError (Join-Path $PSScriptRoot "Logs\web-$stamp-error.log")
  }
  $url='http://127.0.0.1:'+$config.Puerto+'/'
+ if($config.CodigoInstitucion){$url+='?institucion='+[uri]::EscapeDataString([string]$config.CodigoInstitucion)}
  $ok=$false;foreach($n in 1..15){try{Invoke-WebRequest $url -UseBasicParsing -TimeoutSec 2|Out-Null;$ok=$true;break}catch{Start-Sleep -Seconds 1}}
  if(!$ok){throw 'La web no inicio. Revisa la carpeta Logs.'}
- Write-Host "KENSEI disponible en $url"
- if(!$SinNavegador){Start-Process $url}
+ $urlVisible='http://kenseierp'+$(if([int]$config.Puerto -ne 80){':'+$config.Puerto}else{''})+'/'
+ if($config.CodigoInstitucion){$urlVisible+='?institucion='+[uri]::EscapeDataString([string]$config.CodigoInstitucion)}
+ Write-Host "KENSEI disponible en $urlVisible"
+ if(!$SinNavegador){Start-Process $urlVisible}
 } finally {$mutex.ReleaseMutex();$mutex.Dispose()}
