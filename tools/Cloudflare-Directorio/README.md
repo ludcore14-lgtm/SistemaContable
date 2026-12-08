@@ -9,8 +9,7 @@ Este Worker solo atiende `GET /api/auth/institucion/{CODIGO}`. Devuelve el ident
 
    ```json
    [
-     {"codigo":"NACON","codigoAcceso":"NACON","id":"00000000-0000-4000-8000-000000000001","nombre":"NACON","apiUrl":"https://api-nacon.example.com"},
-     {"codigo":"FERRETERIA-DEMO","codigoAcceso":"FERRETERIA-DEMO","id":"00000000-0000-4000-8000-000000000002","nombre":"Ferretería Demo","apiUrl":"https://api-ferreteria.example.com"}
+     {"codigo":"FERRETERIA-DEMO","codigoAcceso":"FERRETERIA-DEMO","id":"00000000-0000-4000-8000-000000000002","nombre":"Ferretería Demo","apiUrl":"https://api-kensei.example.com"}
    ]
    ```
 
