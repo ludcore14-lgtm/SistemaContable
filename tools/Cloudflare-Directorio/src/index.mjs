@@ -36,6 +36,7 @@ export default {
     if (origen === permitido) {
       headers.set('Access-Control-Allow-Origin', permitido);
       headers.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+      headers.set('Access-Control-Allow-Headers', request.headers.get('Access-Control-Request-Headers') ?? 'Content-Type');
       headers.set('Access-Control-Max-Age', '600');
     }
     if (request.method === 'OPTIONS') return new Response(null, { status: origen === permitido ? 204 : 403, headers });

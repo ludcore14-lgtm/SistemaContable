@@ -32,7 +32,7 @@ export async function request<T>(path: string, options: RequestInit = {}, parseJ
       cache: publica ? (options.cache ?? 'default') : 'no-store',
       credentials: 'same-origin',
       redirect: 'manual',
-      headers: { 'ngrok-skip-browser-warning': '1', ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(!publica && obtenerSesion() ? { Authorization: `Bearer ${obtenerSesion()!.token}` } : {}), ...options.headers },
+      headers: { ...(!publica ? { 'ngrok-skip-browser-warning': '1' } : {}), ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(!publica && obtenerSesion() ? { Authorization: `Bearer ${obtenerSesion()!.token}` } : {}), ...options.headers },
     })
   } catch (error) {
     if (options.signal?.aborted) throw error
