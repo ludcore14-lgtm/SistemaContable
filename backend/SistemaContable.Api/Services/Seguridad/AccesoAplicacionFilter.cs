@@ -79,7 +79,7 @@ public sealed class AccesoAplicacionFilter(ApplicationDbContext db) : IAsyncAuth
             "NotasCreditoVenta" => method=="GET"?CatalogoPermisos.CobrosVentaVer:method=="POST"?CatalogoPermisos.CobrosVentaRevertir:null,
             "AnticiposCliente" => method=="GET"?CatalogoPermisos.CobrosVentaVer:action=="Devolver"?CatalogoPermisos.CobrosVentaRevertir:CatalogoPermisos.CobrosVentaCrear,
             "CobrosVenta" => method=="GET"?CatalogoPermisos.CobrosVentaVer:method=="POST"?action=="Configurar"?CatalogoPermisos.CuentasEditar:action=="AnularCobro"?CatalogoPermisos.CobrosVentaRevertir:CatalogoPermisos.CobrosVentaCrear:null,
-            "FacturacionVenta" => method=="GET" && (action=="OpcionesPos" || action=="CuentaCobro") || method=="POST" && action=="Directa" && user.TipoAcceso==SistemaContable.Api.Models.Entities.TipoAccesoUsuario.Cajero ? CatalogoPermisos.PuntoVentaUsar : method=="GET" ? CatalogoPermisos.OrdenesVer : method=="POST" ? action=="Anular" ? CatalogoPermisos.OrdenesAnular : CatalogoPermisos.OrdenesEditar : null,
+            "FacturacionVenta" => (method=="GET" && (action=="OpcionesPos" || action=="CuentaCobro" || action=="PendientesDespachoPos") || method=="POST" && (action=="Directa" || action=="MarcarEntregado") && user.TipoAcceso==SistemaContable.Api.Models.Entities.TipoAccesoUsuario.Cajero) ? CatalogoPermisos.PuntoVentaUsar : method=="GET" ? CatalogoPermisos.OrdenesVer : method=="POST" ? action=="Anular" ? CatalogoPermisos.OrdenesAnular : CatalogoPermisos.OrdenesEditar : null,
             "EntregasVenta" => method=="GET" ? CatalogoPermisos.OrdenesVer : method=="POST" ? CatalogoPermisos.InventarioMovimientosCrear : null,
             "DocumentosVenta" => context.RouteData.Values["tipo"]?.ToString() switch {
                 "Cotizacion" => method=="GET" ? CatalogoPermisos.CotizacionesVer : method=="PUT" ? CatalogoPermisos.CotizacionesEditar : method=="POST" ? action switch {
@@ -112,6 +112,11 @@ public sealed class AccesoAplicacionFilter(ApplicationDbContext db) : IAsyncAuth
             from ur in db.UsuarioEmpresaRoles join r in db.Roles on ur.RolId equals r.Id
             join rp in db.RolPermisos on r.Id equals rp.RolId join p in db.Permisos on rp.PermisoId equals p.Id
             where ur.UsuarioEmpresaId == member.Id && r.EmpresaId == empresaId && r.Activo && p.Activo && permisos.Contains(p.Codigo) select p.Id).AnyAsync(ct);
+        if(controller=="FacturacionVenta"&&action=="PendientesDespachoPos"&&method=="GET"&&!allowed){allowed=await(from ur in db.UsuarioEmpresaRoles join r in db.Roles on ur.RolId equals r.Id join rp in db.RolPermisos on r.Id equals rp.RolId join p in db.Permisos on rp.PermisoId equals p.Id where ur.UsuarioEmpresaId==member.Id&&r.EmpresaId==empresaId&&r.Activo&&p.Activo&&p.Codigo==CatalogoPermisos.OrdenesVer select p.Id).AnyAsync(ct);}
+        if(controller=="FacturacionVenta"&&action=="MarcarEntregado"&&method=="POST"&&!allowed&&Guid.TryParse(context.RouteData.Values["id"]?.ToString(),out var facturaPosId)){
+            var tienePos=await(from ur in db.UsuarioEmpresaRoles join r in db.Roles on ur.RolId equals r.Id join rp in db.RolPermisos on r.Id equals rp.RolId join p in db.Permisos on rp.PermisoId equals p.Id where ur.UsuarioEmpresaId==member.Id&&r.EmpresaId==empresaId&&r.Activo&&p.Activo&&p.Codigo==CatalogoPermisos.PuntoVentaUsar select p.Id).AnyAsync(ct);
+            allowed=tienePos&&await db.PreparacionesFacturaVenta.AnyAsync(f=>f.Id==facturaPosId&&f.EmpresaId==empresaId&&f.Modalidad=="POS",ct);
+        }
         if(allowed && ((controller=="DocumentosVenta" && action=="Convertir") || (controller=="EntregasVenta" && method=="POST"))) {
             allowed=await (from ur in db.UsuarioEmpresaRoles join r in db.Roles on ur.RolId equals r.Id join rp in db.RolPermisos on r.Id equals rp.RolId join p in db.Permisos on rp.PermisoId equals p.Id where ur.UsuarioEmpresaId==member.Id&&r.EmpresaId==empresaId&&r.Activo&&p.Activo&&p.Codigo==(controller=="EntregasVenta"?CatalogoPermisos.OrdenesVer:CatalogoPermisos.OrdenesEditar) select p.Id).AnyAsync(ct);
         }

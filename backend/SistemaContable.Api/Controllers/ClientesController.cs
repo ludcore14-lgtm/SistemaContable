@@ -43,7 +43,7 @@ public sealed class ClientesController(ApplicationDbContext db) : ControllerBase
  [HttpPost]
  public Task<IActionResult> Crear(Guid empresaId,ClienteRequest input,CancellationToken ct)=>Guardar(empresaId,null,input,ct);
  [HttpPost("pos")]
- public Task<IActionResult> CrearPos(Guid empresaId,ClienteRequest input,CancellationToken ct)=>Guardar(empresaId,null,input with { Activo=true, CondicionPago="Contado", DiasCredito=0, LimiteCredito=0, TipoCliente="SinClasificar" },ct);
+ public Task<IActionResult> CrearPos(Guid empresaId,ClienteRequest input,CancellationToken ct)=>Guardar(empresaId,null,input with { Activo=true, CondicionPago="Contado", DiasCredito=0, LimiteCredito=0 },ct);
  [HttpPut("{id:guid}")]
  public Task<IActionResult> Editar(Guid empresaId,Guid id,ClienteRequest input,CancellationToken ct)=>Guardar(empresaId,id,input,ct);
  private async Task<IActionResult> Guardar(Guid empresaId,Guid? id,ClienteRequest p,CancellationToken ct)

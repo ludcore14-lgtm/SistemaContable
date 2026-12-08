@@ -22,7 +22,7 @@ export default function PuntoVentaPage() {
   return <main className="app-shell documento-operacion punto-venta-page">
     <header className="topbar"><div><p className="eyebrow">VENTAS · CAJA</p><h1>Punto de venta</h1><p>Agrega productos, registra al cliente desde caja y cobra la venta en una sola pantalla.</p></div></header>
     {resultado && <p role="status" className="message success">{resultado}</p>}
-    {regimen && <VentaDirectaForm<FacturaPos> key={ventaKey} base={base} regimen={regimen} modoPuntoVenta ocupacion={setOcupada} registrada={r => { setFactura(r); setResultado(`Venta ${r.numero} registrada. La factura está pendiente de certificación FEL.`); setVentaKey(v=>v+1) }} />}
+    {regimen && <VentaDirectaForm<FacturaPos> key={ventaKey} base={base} regimen={regimen} modoPuntoVenta ocupacion={setOcupada} registrada={r => { setFactura(r); setResultado(`Venta ${r.numero} registrada. La factura está pendiente de certificación FEL.`); setVentaKey(v=>v+1) }} pendienteRegistrada={()=>{setResultado('La venta quedó guardada en este dispositivo. Cuando haya conexión, abre Ventas pendientes para sincronizarla.');setVentaKey(v=>v+1)}} />}
     {ocupada && <p role="status">Registrando la venta de forma segura…</p>}
     {factura && <FacturaPosModal factura={factura} cerrar={() => setFactura(null)} />}
   </main>
