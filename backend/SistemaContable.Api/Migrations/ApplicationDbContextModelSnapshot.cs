@@ -381,6 +381,11 @@ namespace SistemaContable.Api.Migrations
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
 
+                    b.Property<bool>("TiendaVisible")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<Guid?>("TipoArticuloId")
                         .HasColumnType("uniqueidentifier");
 
@@ -4242,6 +4247,68 @@ namespace SistemaContable.Api.Migrations
                     b.ToTable("PagosProveedor", (string)null);
                 });
 
+            modelBuilder.Entity("SistemaContable.Api.Models.Entities.PedidoTienda", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("DireccionEntrega")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("LineasJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Moneda")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<string>("Numero")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("ReferenciaERP")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("TiendaClienteId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TiendaClienteId");
+
+                    b.HasIndex("EmpresaId", "Numero")
+                        .IsUnique();
+
+                    b.HasIndex("EmpresaId", "Estado", "CreatedAtUtc");
+
+                    b.ToTable("PedidosTienda", (string)null);
+                });
+
             modelBuilder.Entity("SistemaContable.Api.Models.Entities.PeriodoContable", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5908,6 +5975,57 @@ namespace SistemaContable.Api.Migrations
                     b.ToTable("RolPermisos", (string)null);
                 });
 
+            modelBuilder.Entity("SistemaContable.Api.Models.Entities.TiendaCliente", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Correo")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Telefono")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTimeOffset?>("TokenHastaUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmpresaId", "Correo")
+                        .IsUnique();
+
+                    b.ToTable("TiendaClientes", (string)null);
+                });
+
             modelBuilder.Entity("SistemaContable.Api.Models.Entities.TipoArticulo", b =>
                 {
                     b.Property<Guid>("Id")
@@ -7273,6 +7391,21 @@ namespace SistemaContable.Api.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SistemaContable.Api.Models.Entities.PedidoTienda", b =>
+                {
+                    b.HasOne("SistemaContable.Api.Models.Entities.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SistemaContable.Api.Models.Entities.TiendaCliente", null)
+                        .WithMany()
+                        .HasForeignKey("TiendaClienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SistemaContable.Api.Models.Entities.PeriodoContable", b =>
                 {
                     b.HasOne("SistemaContable.Api.Models.Entities.Empresa", null)
@@ -7668,6 +7801,15 @@ namespace SistemaContable.Api.Migrations
                         .WithMany()
                         .HasForeignKey("RolId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SistemaContable.Api.Models.Entities.TiendaCliente", b =>
+                {
+                    b.HasOne("SistemaContable.Api.Models.Entities.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

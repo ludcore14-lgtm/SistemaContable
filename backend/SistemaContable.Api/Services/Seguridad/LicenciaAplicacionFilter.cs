@@ -16,14 +16,14 @@ public sealed class LicenciaAplicacionFilter(ApplicationDbContext db, IConfigura
         "Produccion" => "produccion",
         "Inventario" or "AjustesInventario" or "MovimientosInventario" or "ValoracionInventario" or "CorreccionesCostoInventario" or "ImportacionInventario" or "TiposArticulo" or "CostosIniciales" or "TipoCambioInventario" => "inventarios",
         "CuentasContables" or "PeriodosContables" or "AsientosContables" or "Conciliaciones" or "ActivosFijos" or "ContabilidadActivos" or "ContabilidadInventario" or "ConfiguracionVentas" or "TipoCambioContable" => "contabilidad",
-        "Clientes" or "DocumentosVenta" or "EntregasVenta" or "FacturacionVenta" or "AnticiposCliente" or "CobrosVenta" or "NotasCreditoVenta" or "LiquidacionesTarjeta" or "Fel" => "ventas",
+        "Clientes" or "DocumentosVenta" or "EntregasVenta" or "FacturacionVenta" or "AnticiposCliente" or "CobrosVenta" or "NotasCreditoVenta" or "LiquidacionesTarjeta" or "Fel" or "TiendaAdmin" => "ventas",
         "Proveedores" or "FacturasCompra" or "PagosProveedor" or "ReversionesPago" or "AnticiposProveedor" or "AplicacionesSaldoProveedor" or "NotasCredito" or "EstadoProveedor" => "compras",
         _ => null
     };
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         var controller = context.RouteData.Values["controller"]?.ToString();
-        if (controller is "Auth" or "System") { await next(); return; }
+        if (controller is "Auth" or "System" or "TiendaPublica") { await next(); return; }
         if (!Guid.TryParse(context.HttpContext.User.FindFirstValue("empresaId"), out var empresa)) { await next(); return; }
         var actorTexto=context.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)??context.HttpContext.User.FindFirstValue("sub");
         if (Guid.TryParse(actorTexto,out var actor) && await db.Usuarios.AnyAsync(u=>u.Id==actor&&u.Activo&&u.EsPropietario,context.HttpContext.RequestAborted)) {await next();return;}

@@ -10,4 +10,5 @@ public sealed class Articulo : RegistroInventario
     public Guid? BodegaPredeterminadaId { get; set; }
     public string? TipoProducto { get; set; }
     public string ImagenDataUrl { get; set; } = "";
+    public bool TiendaVisible { get; set; }
 }

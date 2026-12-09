@@ -93,6 +93,7 @@ public sealed class FacturacionVentaController(ApplicationDbContext db,Movimient
  await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct);await Bloquear(empresaId,ct);
  if(!await db.Empresas.AnyAsync(x=>x.Id==empresaId&&x.Activa,ct))return Problem(statusCode:409,detail:"Empresa inactiva.");
  var f=await db.PreparacionesFacturaVenta.SingleOrDefaultAsync(x=>x.EmpresaId==empresaId&&x.Id==id,ct);if(f==null)return NotFound();
+ if(f.Modalidad=="POS")return Problem(statusCode:409,detail:"Las ventas POS se entregan desde el módulo Despacho POS.");
  var actor=await Actor(ct);var eventos=Leer<List<EventoVenta>>(f.AuditoriaJson);if(actor.Tipo==TipoAccesoUsuario.Cajero&&f.Modalidad!="POS"&&!(f.Modalidad=="Directa"&&eventos.Any(e=>e.Accion=="Registrar venta directa"&&e.UsuarioId==actor.Id)))return Forbid();
  if(f.Estado=="Anulada")return Problem(statusCode:409,detail:"No puedes marcar una factura anulada como entregada.");
  if(eventos.Any(x=>x.Accion=="Marcar como entregado"))return Ok(Vista(f));

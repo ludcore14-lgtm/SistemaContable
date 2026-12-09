@@ -55,6 +55,8 @@ public sealed partial class ApplicationDbContext(DbContextOptions<ApplicationDbC
     public DbSet<EntregaVenta> EntregasVenta => Set<EntregaVenta>();
     public DbSet<LineaEntregaVenta> LineasEntregaVenta => Set<LineaEntregaVenta>();
     public DbSet<DocumentoVenta> DocumentosVenta => Set<DocumentoVenta>();
+    public DbSet<TiendaCliente> TiendaClientes => Set<TiendaCliente>();
+    public DbSet<PedidoTienda> PedidosTienda => Set<PedidoTienda>();
     public DbSet<Cliente> Clientes => Set<Cliente>();
     public DbSet<Proveedor> Proveedores => Set<Proveedor>();
     public DbSet<IntegracionInventario> IntegracionesInventario => Set<IntegracionInventario>();
@@ -179,6 +181,7 @@ public sealed partial class ApplicationDbContext(DbContextOptions<ApplicationDbC
         ConfigurarMaestro<Articulo>(modelBuilder, "Articulos");
         modelBuilder.Entity<Articulo>(entity =>
         {
+            entity.Property(x => x.TiendaVisible).HasDefaultValue(false);
             entity.Property(x => x.TipoProducto).HasMaxLength(30);
             entity.Property(x => x.PrecioVentaGTQ).HasPrecision(12,2);
             entity.Property(x => x.PrecioVentaUSD).HasPrecision(12,2);
@@ -188,6 +191,20 @@ public sealed partial class ApplicationDbContext(DbContextOptions<ApplicationDbC
             entity.HasOne<Bodega>().WithMany()
                 .HasForeignKey(x => new { x.EmpresaId, x.BodegaPredeterminadaId })
                 .HasPrincipalKey(x => new { x.EmpresaId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<TiendaCliente>(e => {
+            e.ToTable("TiendaClientes"); e.HasIndex(x => new { x.EmpresaId, x.Correo }).IsUnique();
+            e.Property(x => x.Correo).HasMaxLength(254); e.Property(x => x.Nombre).HasMaxLength(160);
+            e.Property(x => x.Telefono).HasMaxLength(40); e.Property(x => x.PasswordHash).HasMaxLength(500);
+            e.Property(x => x.TokenHash).HasMaxLength(64); e.HasOne<Empresa>().WithMany().HasForeignKey(x => x.EmpresaId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<PedidoTienda>(e => {
+            e.ToTable("PedidosTienda"); e.HasIndex(x => new { x.EmpresaId, x.Numero }).IsUnique();
+            e.HasIndex(x => new { x.EmpresaId, x.Estado, x.CreatedAtUtc }); e.Property(x => x.Numero).HasMaxLength(30);
+            e.Property(x => x.Estado).HasMaxLength(30); e.Property(x => x.Moneda).HasMaxLength(3);
+            e.Property(x => x.Total).HasPrecision(18,2); e.Property(x => x.DireccionEntrega).HasMaxLength(500);
+            e.Property(x => x.ReferenciaERP).HasMaxLength(100); e.HasOne<Empresa>().WithMany().HasForeignKey(x => x.EmpresaId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<TiendaCliente>().WithMany().HasForeignKey(x => x.TiendaClienteId).OnDelete(DeleteBehavior.Restrict);
         });
         modelBuilder.Entity<ArticuloBodega>(entity =>
         {

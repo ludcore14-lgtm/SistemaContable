@@ -11,7 +11,7 @@ public sealed class AccesoAplicacionFilter(ApplicationDbContext db) : IAsyncAuth
     public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
     {
         var controller = context.RouteData.Values["controller"]?.ToString();
-        if (controller is "Auth" or "System") return;
+        if (controller is "Auth" or "System" or "TiendaPublica") return;
         var principal = context.HttpContext.User;
         if (principal.Identity?.IsAuthenticated != true) { context.Result = new UnauthorizedResult(); return; }
         if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? principal.FindFirstValue("sub"), out var userId)) { context.Result = new UnauthorizedResult(); return; }
@@ -102,6 +102,7 @@ public sealed class AccesoAplicacionFilter(ApplicationDbContext db) : IAsyncAuth
             "MovimientosInventario" => method switch { "GET" => CatalogoPermisos.InventarioMovimientosVer, "POST" => CatalogoPermisos.InventarioMovimientosCrear, _ => null },
             "AjustesInventario" => method switch { "GET" => CatalogoPermisos.InventarioAjustesVer, "POST" => CatalogoPermisos.InventarioAjustesCrear, _ => null},
             "Inventario" => method switch { "GET" => CatalogoPermisos.InventarioCatalogoVer, "POST" => CatalogoPermisos.InventarioCatalogoCrear, "PUT" => CatalogoPermisos.InventarioCatalogoEditar, "PATCH" when action == "Activar" => CatalogoPermisos.InventarioCatalogoEditar, "PATCH" when action == "Desactivar" => CatalogoPermisos.InventarioCatalogoEliminar, _ => null },
+            "TiendaAdmin" => method == "GET" ? CatalogoPermisos.OrdenesVer : CatalogoPermisos.OrdenesEditar,
             _ => null
         };
         var permisos = controller=="TiposArticulo"&&method=="GET"?new[]{CatalogoPermisos.InventarioCatalogoVer,CatalogoPermisos.TiposArticuloConfigurar}: controller == "TipoCambioInventario" && method == "GET"

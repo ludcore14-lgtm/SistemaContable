@@ -141,6 +141,7 @@ public sealed class CatalogoInventarioService(ApplicationDbContext db)
             articulo.TipoProducto = input.TipoProducto;
             articulo.PrecioVentaGTQ = input.TipoProducto is "Venta" or "Servicio" ? Precio(input.PrecioVentaGTQ) : null;
             articulo.PrecioVentaUSD = input.TipoProducto is "Venta" or "Servicio" ? Precio(input.PrecioVentaUSD) : null;
+            articulo.TiendaVisible = articulo.TipoProducto == "Venta" && input.TiendaVisible;
 
             if (input.TipoProducto!="Servicio" && !await db.ArticulosBodegas.AnyAsync(
                     x => x.EmpresaId == empresaId &&
@@ -233,5 +234,5 @@ public sealed class CatalogoInventarioService(ApplicationDbContext db)
         x.CreatedAtUtc,
         x.UpdatedAtUtc,
         (x as Articulo)?.PrecioVentaGTQ?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
-        (x as Articulo)?.PrecioVentaUSD?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),(x as Articulo)?.TipoArticuloId,(x as Articulo)?.ImagenDataUrl);
+        (x as Articulo)?.PrecioVentaUSD?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),(x as Articulo)?.TipoArticuloId,(x as Articulo)?.ImagenDataUrl,(x as Articulo)?.TiendaVisible ?? false);
 }

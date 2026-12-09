@@ -1,0 +1,71 @@
+import { useEffect, useMemo, useState } from 'react'
+import { requestPublica } from '../../api/client'
+import './tiendaPublica.css'
+
+type Institucion = { nombre: string; apiUrl: string | null }
+type Producto = { id: string; codigo: string; nombre: string; imagenDataUrl: string; precioVentaGTQ: number | null; precioVentaUSD: number | null; unidad: string | null }
+type SesionTienda = { token: string; cliente: { nombre: string; correo: string } }
+type Respuesta = { empresa: string; items: Producto[] }
+type Carrito = Record<string, number>
+
+export default function TiendaPublicaPage({ codigo }: { codigo: string }) {
+  const [api, setApi] = useState(''), [empresa, setEmpresa] = useState('Kensei'), [items, setItems] = useState<Producto[]>([])
+  const [busqueda, setBusqueda] = useState(''), [moneda, setMoneda] = useState<'GTQ'|'USD'>('GTQ'), [carrito, setCarrito] = useState<Carrito>({})
+  const [sesion, setSesion] = useState<SesionTienda|null>(null), [modoCuenta, setModoCuenta] = useState<'registro'|'ingreso'|null>(null)
+  const [nombre, setNombre] = useState(''), [correo, setCorreo] = useState(''), [telefono, setTelefono] = useState(''), [password, setPassword] = useState(''), [direccion, setDireccion] = useState('')
+  const [error, setError] = useState(''), [aviso, setAviso] = useState(''), [busy, setBusy] = useState(false), [confirmando, setConfirmando] = useState(false)
+  useEffect(() => {
+    let vivo = true
+    void requestPublica<Institucion>('/api/auth/institucion/' + encodeURIComponent(codigo)).then(async empresaApi => {
+      if (!empresaApi.apiUrl || new URL(empresaApi.apiUrl).protocol !== 'https:') throw new Error('La tienda todavía no tiene una API HTTPS configurada.')
+      const url = empresaApi.apiUrl.replace(/\/$/, '')
+      const r = await fetch(`${url}/api/tienda/${encodeURIComponent(codigo)}/catalogo`, { headers: { 'ngrok-skip-browser-warning': '1' } })
+      if (!r.ok) throw new Error(r.status === 404 ? 'No encontramos esta tienda o todavía no tiene artículos publicados.' : 'No se pudo cargar la tienda. Intenta de nuevo más tarde.')
+      const datos = await r.json() as Respuesta
+      if (vivo) { setApi(url); setEmpresa(datos.empresa); setItems(datos.items) }
+    }).catch(e => { if (vivo) setError(e instanceof Error ? e.message : 'No se pudo abrir la tienda.') })
+    const guardada = sessionStorage.getItem(`kensei-store-${codigo}`)
+    if (guardada) { try { setSesion(JSON.parse(guardada) as SesionTienda) } catch { sessionStorage.removeItem(`kensei-store-${codigo}`) } }
+    return () => { vivo = false }
+  }, [codigo])
+  const visibles = useMemo(() => items.filter(p => (p.nombre + ' ' + p.codigo).toLocaleLowerCase().includes(busqueda.trim().toLocaleLowerCase())), [items, busqueda])
+  const cantidad = Object.values(carrito).reduce((a,b)=>a+b,0)
+  const total = items.reduce((s,p)=>s+(carrito[p.id]??0)*Number(moneda==='GTQ'?p.precioVentaGTQ:p.precioVentaUSD??0),0)
+  const precio = (p: Producto) => moneda === 'GTQ' ? p.precioVentaGTQ : p.precioVentaUSD
+  async function enviar<T>(path: string, body: unknown, bearer?: string): Promise<T> {
+    const response = await fetch(`${api}/api/tienda/${encodeURIComponent(codigo)}/${path}`, { method:'POST', headers:{'Content-Type':'application/json', ...(bearer?{Authorization:`Bearer ${bearer}`}:{})}, body:JSON.stringify(body) })
+    const data = await response.json().catch(()=>({message:'La operación no se completó.'})) as {message?:string}
+    if (!response.ok) throw new Error(data.message ?? 'La operación no se completó.')
+    return data as T
+  }
+  async function autenticar(event: React.FormEvent) {
+    event.preventDefault(); setBusy(true); setError(''); setAviso('')
+    try {
+      const result = await enviar<SesionTienda>(modoCuenta==='registro'?'clientes':'sesion',{correo,password,...(modoCuenta==='registro'?{nombre,telefono}:{})})
+      setSesion(result); sessionStorage.setItem(`kensei-store-${codigo}`,JSON.stringify(result)); setModoCuenta(null); setPassword(''); setAviso(`Qué gusto verte, ${result.cliente.nombre}.`)
+    } catch(e) { setError(e instanceof Error?e.message:'No se pudo ingresar.') } finally { setBusy(false) }
+  }
+  async function cerrarSesion() {
+    if (sesion && api) { try { await fetch(`${api}/api/tienda/${encodeURIComponent(codigo)}/sesion`, { method:'DELETE', headers:{Authorization:`Bearer ${sesion.token}`} }) } catch { /* Limpia la sesión local aunque no haya conexión. */ } }
+    setSesion(null); sessionStorage.removeItem(`kensei-store-${codigo}`)
+  }
+  async function pedir() {
+    if (!sesion) { setModoCuenta('registro'); setError('Crea tu cuenta o ingresa para continuar con el pedido.'); return }
+    if (!direccion.trim()) { setError('Escribe la dirección de entrega para enviar el pedido.'); return }
+    setBusy(true); setError(''); setAviso('')
+    try {
+      const r = await enviar<{numero:string;mensaje:string}>('pedidos',{moneda,direccionEntrega:direccion,lineas:items.filter(p=>carrito[p.id]>0).map(p=>({articuloId:p.id,cantidad:carrito[p.id]}))},sesion.token)
+      setAviso(`Pedido ${r.numero} recibido. ${r.mensaje}`); setCarrito({}); setDireccion(''); setConfirmando(false)
+    } catch(e) { setError(e instanceof Error?e.message:'No se pudo enviar el pedido.') } finally { setBusy(false) }
+  }
+  return <main className="tienda-shell">
+    <header className="tienda-header"><a className="tienda-marca" href={`/tienda/${encodeURIComponent(codigo)}`} aria-label={`${empresa}, tienda Kensei`}><span className="tienda-logo">K</span><span><strong>{empresa}</strong><small>TIENDA EN LÍNEA · KENSEI</small></span></a><div className="tienda-cuenta">{sesion?<><span>Hola, {sesion.cliente.nombre}</span><button onClick={()=>void cerrarSesion()}>Cerrar sesión</button></>:<button onClick={()=>setModoCuenta('ingreso')}>Ingresar</button>}<a className="tienda-carrito-link" href="#mi-carrito">Carrito <b>{cantidad}</b></a></div></header>
+    <section className="tienda-hero"><p>COMPRA EN LÍNEA · {empresa.toLocaleUpperCase()}</p><h1>Encuentra lo que buscas</h1><span>Explora nuestro catálogo y envía tu pedido para confirmar disponibilidad y entrega.</span></section>
+    <div className="tienda-toolbar"><label className="tienda-buscar"><span className="sr-only">Buscar artículos</span><input value={busqueda} onChange={e=>setBusqueda(e.target.value)} placeholder="Buscar productos…"/></label><label className="tienda-moneda">Moneda<select value={moneda} onChange={e=>setMoneda(e.target.value as 'GTQ'|'USD')}><option value="GTQ">GTQ · Quetzal</option><option value="USD">USD · Dólar</option></select></label></div>
+    {error&&<p className="tienda-alerta" role="alert">{error}</p>}{aviso&&<p className="tienda-aviso" role="status">{aviso}</p>}
+    {visibles.length?<section className="tienda-productos" aria-label="Catálogo de productos">{visibles.map(p=><article className="tienda-producto" key={p.id}><div className="tienda-foto">{p.imagenDataUrl?<img src={p.imagenDataUrl} alt={p.nombre}/>:<span aria-hidden="true">K</span>}</div><p className="tienda-codigo">{p.codigo}{p.unidad?` · ${p.unidad}`:''}</p><h2>{p.nombre}</h2><strong className="tienda-precio">{moneda==='GTQ'?'Q':'$'}{Number(precio(p)??0).toFixed(2)}</strong><button disabled={!precio(p)||busy} onClick={()=>setCarrito(c=>({...c,[p.id]:(c[p.id]??0)+1}))}>Agregar al carrito</button></article>)}</section>:!error?<p className="tienda-vacia">{items.length?'No hay coincidencias. Cambia la búsqueda.':'La tienda aún no tiene productos publicados.'}</p>:null}
+    <section className="tienda-carrito" id="mi-carrito"><div className="tienda-carrito-titulo"><div><p>RESUMEN</p><h2>Mi carrito <span>{cantidad}</span></h2></div><strong>Total {moneda==='GTQ'?'Q':'$'}{total.toFixed(2)}</strong></div>{items.filter(p=>carrito[p.id]>0).map(p=><div className="tienda-linea" key={p.id}><div><strong>{p.nombre}</strong><small>{moneda==='GTQ'?'Q':'$'}{Number(precio(p)??0).toFixed(2)} c/u</small></div><div className="tienda-cantidad"><button aria-label={`Quitar uno de ${p.nombre}`} onClick={()=>setCarrito(c=>({...c,[p.id]:Math.max(0,c[p.id]-1)}))}>−</button><span>{carrito[p.id]}</span><button aria-label={`Agregar uno de ${p.nombre}`} onClick={()=>setCarrito(c=>({...c,[p.id]:c[p.id]+1}))}>+</button><button className="tienda-quitar" onClick={()=>setCarrito(c=>({...c,[p.id]:0}))}>Quitar</button></div></div>)}{cantidad===0&&<p>Aún no agregas productos.</p>}{cantidad>0&&<><button className="tienda-comprar" disabled={busy} onClick={()=>{setError('');setConfirmando(true)}}>Continuar con el pedido</button>{confirmando&&<div className="tienda-checkout"><h3>Entrega y confirmación</h3><p>Tu solicitud quedará pendiente de revisión. No se cobrará ni se descontará inventario al enviarla.</p><label>Dirección de entrega<textarea value={direccion} onChange={e=>setDireccion(e.target.value)} maxLength={500}/></label>{!sesion&&<button onClick={()=>setModoCuenta('registro')}>Crear cuenta de cliente</button>}<button className="tienda-comprar" disabled={busy} onClick={()=>void pedir()}>{busy?'Enviando…':'Enviar pedido'}</button></div>}</>}</section>
+    <footer className="tienda-footer">Tienda conectada con <strong>Kensei ERP</strong> · Cuenta de cliente independiente de los usuarios y licencias de la empresa.</footer>
+    {modoCuenta&&<div className="tienda-modal-fondo" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setModoCuenta(null)}}><section className="tienda-modal" role="dialog" aria-modal="true" aria-labelledby="tienda-cuenta-titulo"><button className="tienda-modal-cerrar" onClick={()=>setModoCuenta(null)} aria-label="Cerrar">×</button><p>CUENTA DE CLIENTE</p><h2 id="tienda-cuenta-titulo">{modoCuenta==='registro'?'Crea tu cuenta':'Bienvenido de nuevo'}</h2><form onSubmit={e=>void autenticar(e)}>{modoCuenta==='registro'&&<><label>Nombre completo<input required maxLength={160} value={nombre} onChange={e=>setNombre(e.target.value)}/></label><label>Teléfono<input maxLength={40} value={telefono} onChange={e=>setTelefono(e.target.value)}/></label></>}<label>Correo electrónico<input type="email" autoComplete="email" required maxLength={254} value={correo} onChange={e=>setCorreo(e.target.value)}/></label><label>Contraseña<input type="password" autoComplete={modoCuenta==='registro'?'new-password':'current-password'} required minLength={modoCuenta==='registro'?10:1} maxLength={128} value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="tienda-comprar" disabled={busy}>{busy?'Procesando…':modoCuenta==='registro'?'Crear cuenta':'Ingresar'}</button></form><button className="tienda-cambiar-modo" onClick={()=>setModoCuenta(modoCuenta==='registro'?'ingreso':'registro')}>{modoCuenta==='registro'?'Ya tengo una cuenta':'Soy nuevo, crear una cuenta'}</button><small>Esta cuenta sirve para comprar en la tienda y no consume una licencia de usuario Kensei.</small></section></div>}
+  </main>
+}
