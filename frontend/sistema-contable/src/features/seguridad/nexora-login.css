@@ -43,6 +43,7 @@
 .login-institucion{display:flex;flex-direction:column;gap:7px;padding:16px;border:1px solid #247cad;border-radius:12px;background:#06314ddd;margin-bottom:18px;color:#eafaff}
 .login-institucion strong{font-size:20px;overflow-wrap:anywhere}.login-institucion span{font-size:12px;letter-spacing:1px;overflow-wrap:anywhere}
 .login-institucion button{align-self:flex-start;border:0;background:none;color:#8cecff;padding:6px 0;text-decoration:underline}
+.login-tienda{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:8px 14px;border:1px solid #12c5ed;border-radius:11px;background:#042b4ddd;color:#8cecff;font-weight:700;text-decoration:none}.login-tienda:hover{background:#06436b;color:#fff}.login-tienda span{font-size:18px}
 .login-shell.nexora-login .login-subtitulo{color:#e5f6ff;font-size:20px;margin:10px 0 18px}
 .login-guardadas{margin-bottom:20px}.login-guardadas h3{font-size:14px;color:#c7eaff}
 .login-guardada{display:flex;align-items:center;gap:8px;margin:8px 0;border:1px solid #355578;border-radius:11px;background:#071a32}

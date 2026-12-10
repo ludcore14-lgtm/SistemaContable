@@ -96,6 +96,7 @@ export default function LoginPage() {
       <div className="login-etapa" key={institucion ? `empresa-${institucion.codigo}` : 'seleccionar-empresa'}>
         {institucion ? <>
           <section className="login-institucion" aria-label="Empresa seleccionada"><small>Empresa seleccionada</small><strong>{institucion.nombre}</strong><span>{institucion.codigo}</span><button type="button" disabled={busy} onClick={cambiar}>Cambiar empresa</button></section>
+          <a className="login-tienda" href={`/tienda/${encodeURIComponent(institucion.codigo)}`} target="_blank" rel="noreferrer">Ir a la tienda en línea <span aria-hidden="true">↗</span></a>
           <label>Nombre de usuario<input ref={usuarioInput} required placeholder="Nombre de usuario" autoComplete="username" disabled={busy} value={usuario} onChange={e => setUsuario(e.target.value)} /></label>
           <label>Contraseña<PasswordInput required autoComplete="current-password" disabled={busy} value={password} onChange={e => setPassword(e.target.value)} /></label>
         </> : <>
