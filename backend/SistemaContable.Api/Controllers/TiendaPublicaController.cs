@@ -26,7 +26,7 @@ public sealed class TiendaPublicaController(ApplicationDbContext db, IPasswordSe
         var empresa = await db.Empresas.AsNoTracking().SingleOrDefaultAsync(e => e.Activa && e.CodigoInstitucion == codigo.ToUpper(), ct);
         if (empresa == null) return NotFound();
         var items = await db.Articulos.AsNoTracking().Where(a => a.EmpresaId == empresa.Id && a.Activo && a.TiendaVisible && a.TipoProducto == "Venta" && (a.PrecioVentaGTQ > 0 || a.PrecioVentaUSD > 0))
-            .OrderBy(a => a.Nombre).Select(a => new { a.Id, a.Codigo, a.Nombre, a.ImagenDataUrl, a.PrecioVentaGTQ, a.PrecioVentaUSD, unidad = db.UnidadesMedida.Where(u => u.Id == a.UnidadMedidaId).Select(u => u.Nombre).FirstOrDefault() }).ToListAsync(ct);
+            .OrderBy(a => a.Nombre).Select(a => new { a.Id, a.Codigo, a.Nombre, a.ImagenDataUrl, a.PrecioVentaGTQ, a.PrecioVentaUSD, categoria = db.TiposArticulo.Where(t => t.Id == a.TipoArticuloId && t.EmpresaId == empresa.Id && t.Activo).Select(t => t.Nombre).FirstOrDefault(), unidad = db.UnidadesMedida.Where(u => u.Id == a.UnidadMedidaId).Select(u => u.Nombre).FirstOrDefault() }).ToListAsync(ct);
         return Ok(new { empresa = empresa.Nombre, codigo = empresa.CodigoInstitucion, items });
     }
 

@@ -45,9 +45,9 @@ export default function BusquedaGlobal({ opciones, navegar }: { opciones: Opcion
 
   const resultados = useMemo(() => {
     const q = normalizar(consulta)
+    if (!q) return []
     const puntuacion = (op: OpcionMenu) => {
       const label = normalizar(op.label), grupo = normalizar(grupos[op.id] ?? ''), ids = normalizar(op.id), synonyms = normalizar(alias[op.id] ?? '')
-      if (!q) return ['puntoVenta','despachoPos','ordenesVenta','inventario','bodegasInventario','tiendaPedidos','clientes','inicio'].includes(op.id) ? 1 : 0
       if (label === q) return 5
       if (label.startsWith(q)) return 4
       if (label.includes(q)) return 3
@@ -67,11 +67,11 @@ export default function BusquedaGlobal({ opciones, navegar }: { opciones: Opcion
         <h2 id="busqueda-global-titulo">¿A dónde quieres ir?</h2>
         <label><span className="sr-only">Buscar una opción</span><input ref={input} type="search" value={consulta} onChange={e => setConsulta(e.target.value)} placeholder="Escribe ventas, punto de venta, despacho…" onKeyDown={e => { if (e.key === 'Enter' && resultados[0]) irA(resultados[0].id) }}/></label>
         <p className="busqueda-global-ayuda">Busca por módulo o tarea. Por ejemplo, «ventas» muestra Punto de venta, Órdenes y Despacho POS.</p>
-        <div className="busqueda-global-resultados" role="listbox" aria-label="Opciones de Kensei">
+        {consulta.trim() && <div className="busqueda-global-resultados" role="listbox" aria-label="Opciones de Kensei">
           {resultados.map(op => <button type="button" role="option" key={op.id} onClick={() => irA(op.id)}><span>{op.label}</span><small>{grupos[op.id] ?? 'Kensei'}</small><b aria-hidden="true">↵</b></button>)}
           {!resultados.length && <p>No encontré opciones que coincidan. Prueba con otra palabra.</p>}
-        </div>
-        <footer><span><kbd>Enter</kbd> abrir primera opción</span><button type="button" onClick={() => setAbierta(false)}>Cerrar <kbd>Esc</kbd></button></footer>
+        </div>}
+        <footer><span>{resultados.length > 0 && <><kbd>Enter</kbd> abrir primera opción</>}</span><button type="button" onClick={() => setAbierta(false)}>Cerrar <kbd>Esc</kbd></button></footer>
       </section>
     </div>}
   </>
