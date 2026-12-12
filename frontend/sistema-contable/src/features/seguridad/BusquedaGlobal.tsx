@@ -6,7 +6,7 @@ const grupos: Partial<Record<Pagina, string>> = {
   inicio:'Principal', chat:'Principal', movil:'Principal', agenda:'Principal', reportesAgenda:'Principal',
   educacion:'Educación', educacionCarreras:'Educación', consultas:'Consultas', reportesConsultas:'Consultas',
   clientes:'Clientes / proveedores', proveedores:'Clientes / proveedores', reportesClientes:'Clientes / proveedores',
-  puntoVenta:'Ventas', ventasPendientesPos:'Ventas', despachoPos:'Ventas', tiendaPedidos:'Ventas', reporteVentas:'Ventas', reportesVentas:'Ventas', cotizaciones:'Ventas', ordenesVenta:'Ventas', facturacionVenta:'Ventas', entregasVenta:'Ventas', anticiposCliente:'Ventas', cobrosVenta:'Ventas', liquidacionesTarjeta:'Ventas', notasCreditoVenta:'Ventas',
+  puntoVenta:'Ventas', ventasPendientesPos:'Ventas', despachoPos:'Ventas', tiendaPedidos:'Ventas', tiendaConfiguracion:'Ventas', reporteVentas:'Ventas', reportesVentas:'Ventas', cotizaciones:'Ventas', ordenesVenta:'Ventas', facturacionVenta:'Ventas', entregasVenta:'Ventas', anticiposCliente:'Ventas', cobrosVenta:'Ventas', liquidacionesTarjeta:'Ventas', notasCreditoVenta:'Ventas',
   reporteCompras:'Compras', reportesCompras:'Compras', anticiposProveedor:'Compras', facturasCompra:'Compras', pagosProveedor:'Compras', notasCredito:'Compras', estadoProveedor:'Compras',
   produccion:'Producción', reportesProduccion:'Producción', fel:'FEL', reportesFel:'FEL',
   activosFijos:'Contabilidad', reportesContabilidad:'Contabilidad', configuracionVentas:'Contabilidad', conciliaciones:'Contabilidad', cuentas:'Contabilidad', asientos:'Contabilidad', libros:'Contabilidad',
@@ -18,7 +18,7 @@ const grupos: Partial<Record<Pagina, string>> = {
 const alias: Partial<Record<Pagina, string>> = {
   inicio:'inicio resumen panel principal',
   puntoVenta:'pos caja cajero caja registradora cobrar', ventasPendientesPos:'sincronizar pendientes sin conexión offline',
-  despachoPos:'despacho despacho pos entregar entregas pedidos por entregar', tiendaPedidos:'tienda online tienda en línea carrito compras web',
+  despachoPos:'despacho despacho pos entregar entregas pedidos por entregar', tiendaPedidos:'tienda online tienda en línea carrito compras web pedidos', tiendaConfiguracion:'ofertas promociones descuentos integrar integración conector api tienda online',
   cotizaciones:'cotización cotizar propuesta', ordenesVenta:'orden pedido', facturacionVenta:'factura facturar', reporteVentas:'ventas resumen', reportesVentas:'ventas reportes',
   inventario:'artículos productos catalogo', tiposArticulo:'tipo categorías clasificacion', bodegasInventario:'bodega almacén almacenes', unidadesInventario:'unidades medida', movimientos:'movimientos entradas salidas traslados', ajustes:'ajustes existencias', kardex:'kardex existencias historial',
   clientes:'cliente', proveedores:'proveedor', consultas:'paciente medico clínica',

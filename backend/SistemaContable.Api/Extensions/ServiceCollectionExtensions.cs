@@ -27,6 +27,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddDataProtection();
         services.AddScoped<ActivosContablesService>();
+        services.AddScoped<SistemaContable.Api.Services.Tienda.TiendaCatalogoService>();
         services.AddScoped<SistemaContable.Api.Services.Fel.ConexionFel>();
         services.AddScoped<ConciliacionesService>();
         services.AddScoped<SistemaContable.Api.Services.Compras.AnticiposProveedorService>();

@@ -7,12 +7,13 @@ using Microsoft.EntityFrameworkCore;
 using SistemaContable.Api.Data;
 using SistemaContable.Api.Models.Entities;
 using SistemaContable.Api.Services.Seguridad;
+using SistemaContable.Api.Services.Tienda;
 
 namespace SistemaContable.Api.Controllers;
 
 [ApiController]
 [Route("api/tienda/{codigo}")]
-public sealed class TiendaPublicaController(ApplicationDbContext db, IPasswordService passwords) : ControllerBase
+public sealed class TiendaPublicaController(ApplicationDbContext db, IPasswordService passwords, TiendaCatalogoService catalogo) : ControllerBase
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     public sealed record Registro([Required, EmailAddress, MaxLength(254)] string Correo, [Required, MinLength(10), MaxLength(128)] string Password, [Required, MaxLength(160)] string Nombre, [MaxLength(40)] string? Telefono);
@@ -25,8 +26,7 @@ public sealed class TiendaPublicaController(ApplicationDbContext db, IPasswordSe
     {
         var empresa = await db.Empresas.AsNoTracking().SingleOrDefaultAsync(e => e.Activa && e.CodigoInstitucion == codigo.ToUpper(), ct);
         if (empresa == null) return NotFound();
-        var items = await db.Articulos.AsNoTracking().Where(a => a.EmpresaId == empresa.Id && a.Activo && a.TiendaVisible && a.TipoProducto == "Venta" && (a.PrecioVentaGTQ > 0 || a.PrecioVentaUSD > 0))
-            .OrderBy(a => a.Nombre).Select(a => new { a.Id, a.Codigo, a.Nombre, a.ImagenDataUrl, a.PrecioVentaGTQ, a.PrecioVentaUSD, categoria = db.TiposArticulo.Where(t => t.Id == a.TipoArticuloId && t.EmpresaId == empresa.Id && t.Activo).Select(t => t.Nombre).FirstOrDefault(), unidad = db.UnidadesMedida.Where(u => u.Id == a.UnidadMedidaId).Select(u => u.Nombre).FirstOrDefault() }).ToListAsync(ct);
+        var items = await catalogo.Listar(empresa.Id, ct);
         return Ok(new { empresa = empresa.Nombre, codigo = empresa.CodigoInstitucion, items });
     }
 
@@ -56,11 +56,12 @@ public sealed class TiendaPublicaController(ApplicationDbContext db, IPasswordSe
         var (empresa, cliente) = await ClienteActual(codigo, ct); if (empresa == null || cliente == null) return Unauthorized();
         if (p.Lineas.Select(x => x.ArticuloId).Distinct().Count() != p.Lineas.Count) return BadRequest(new { message = "Quita los artículos repetidos antes de continuar." });
         var ids = p.Lineas.Select(x => x.ArticuloId).ToArray();
-        var articulos = await db.Articulos.AsNoTracking().Where(a => a.EmpresaId == empresa.Id && a.Activo && a.TiendaVisible && a.TipoProducto == "Venta" && ids.Contains(a.Id)).ToListAsync(ct);
-        if (articulos.Count != ids.Length) return Conflict(new { message = "Un artículo ya no está disponible en la tienda. Actualiza el catálogo." });
-        var lineas = p.Lineas.Select(l => { var a = articulos.Single(x => x.Id == l.ArticuloId); var precio = p.Moneda == "USD" ? a.PrecioVentaUSD : a.PrecioVentaGTQ; return new { articuloId = a.Id, codigo = a.Codigo, nombre = a.Nombre, cantidad = l.Cantidad, precio = precio ?? 0m, importe = Math.Round(l.Cantidad * (precio ?? 0m), 2, MidpointRounding.AwayFromZero) }; }).ToList();
+        var articulos = await catalogo.Listar(empresa.Id, ct);
+        var seleccion = articulos.Where(a => ids.Contains(a.Id)).ToDictionary(a => a.Id);
+        if (seleccion.Count != ids.Length) return Conflict(new { message = "Un artículo ya no está disponible en la tienda. Actualiza el catálogo." });
+        var lineas = p.Lineas.Select(l => { var a = seleccion[l.ArticuloId]; var precio = p.Moneda == "USD" ? a.PrecioVentaUSD : a.PrecioVentaGTQ; var original = p.Moneda == "USD" ? a.PrecioOriginalUSD : a.PrecioOriginalGTQ; return new { articuloId = a.Id, codigo = a.Codigo, nombre = a.Nombre, cantidad = l.Cantidad, precio = precio ?? 0m, precioOriginal = original, descuento = a.PorcentajeOferta, oferta = a.NombreOferta, importe = Math.Round(l.Cantidad * (precio ?? 0m), 2, MidpointRounding.AwayFromZero) }; }).ToList();
         if (lineas.Any(x => x.precio <= 0)) return Conflict(new { message = "Algún artículo ya no tiene precio configurado para esa moneda." });
-        var pedido = new PedidoTienda { EmpresaId = empresa.Id, TiendaClienteId = cliente.Id, Numero = "WEB-" + DateTime.UtcNow.ToString("yyyyMMdd") + "-" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant(), Moneda = p.Moneda, Total = lineas.Sum(x => x.importe), LineasJson = JsonSerializer.Serialize(lineas, Json), DireccionEntrega = p.DireccionEntrega.Trim() };
+        var pedido = new PedidoTienda { EmpresaId = empresa.Id, TiendaClienteId = cliente.Id, ClienteNombre = cliente.Nombre, ClienteCorreo = cliente.Correo, ClienteTelefono = cliente.Telefono, Numero = "WEB-" + DateTime.UtcNow.ToString("yyyyMMdd") + "-" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant(), Moneda = p.Moneda, Total = lineas.Sum(x => x.importe), LineasJson = JsonSerializer.Serialize(lineas, Json), DireccionEntrega = p.DireccionEntrega.Trim() };
         db.PedidosTienda.Add(pedido); await db.SaveChangesAsync(ct);
         return Created("", new { pedido.Numero, pedido.Estado, pedido.Total, pedido.Moneda, mensaje = "Recibimos tu pedido; la empresa confirmará disponibilidad y entrega." });
     }

@@ -10,3 +10,4 @@
 .tienda-catalogo-controles button { margin-inline-start: .4rem; }
 .tienda-productos.tienda-productos-carrusel { display: flex; overflow-x: auto; scroll-snap-type: x proximity; padding-block-end: .8rem; }
 .tienda-productos-carrusel > .tienda-producto { flex: 0 0 min(80vw, 295px); scroll-snap-align: start; }
+.tienda-oferta-badge{display:inline-flex;align-self:flex-start;margin-bottom:8px;padding:5px 9px;border-radius:999px;background:#b42318;color:#fff;font-size:.78rem;font-weight:800}.tienda-precio-original{display:block;color:#68798b;font-size:.9rem}.tienda-producto:has(.tienda-oferta-badge) .tienda-precio{color:#b42318}

@@ -4,7 +4,11 @@ namespace SistemaContable.Api.Models.Entities;
 public sealed class PedidoTienda : AuditableEntity
 {
     public Guid EmpresaId { get; set; }
-    public Guid TiendaClienteId { get; set; }
+    public Guid? TiendaClienteId { get; set; }
+    public string ClienteNombre { get; set; } = "";
+    public string ClienteCorreo { get; set; } = "";
+    public string ClienteTelefono { get; set; } = "";
+    public string Origen { get; set; } = "TiendaKensei";
     public string Numero { get; set; } = "";
     public string Estado { get; set; } = "PendienteRevision";
     public string Moneda { get; set; } = "GTQ";

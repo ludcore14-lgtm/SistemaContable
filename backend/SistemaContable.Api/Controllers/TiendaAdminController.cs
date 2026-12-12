@@ -12,7 +12,7 @@ public sealed class TiendaAdminController(ApplicationDbContext db) : ControllerB
     [HttpGet]
     public async Task<IActionResult> Listar(Guid empresaId, CancellationToken ct)
     {
-        var items = await (from p in db.PedidosTienda.AsNoTracking() join c in db.TiendaClientes.AsNoTracking() on p.TiendaClienteId equals c.Id where p.EmpresaId == empresaId orderby p.CreatedAtUtc descending select new { p.Id, p.Numero, p.Estado, p.Moneda, p.Total, p.CreatedAtUtc, p.DireccionEntrega, p.LineasJson, cliente = c.Nombre, correo = c.Correo, telefono = c.Telefono }).Take(250).ToListAsync(ct);
+        var items = await (from p in db.PedidosTienda.AsNoTracking() join c in db.TiendaClientes.AsNoTracking() on p.TiendaClienteId equals (Guid?)c.Id into clientes from c in clientes.DefaultIfEmpty() where p.EmpresaId == empresaId orderby p.CreatedAtUtc descending select new { p.Id, p.Numero, p.Estado, p.Moneda, p.Total, p.CreatedAtUtc, p.DireccionEntrega, p.LineasJson, p.Origen, p.ReferenciaERP, cliente = p.ClienteNombre != "" ? p.ClienteNombre : c == null ? "" : c.Nombre, correo = p.ClienteCorreo != "" ? p.ClienteCorreo : c == null ? "" : c.Correo, telefono = p.ClienteTelefono != "" ? p.ClienteTelefono : c == null ? "" : c.Telefono }).Take(250).ToListAsync(ct);
         return Ok(items);
     }
 

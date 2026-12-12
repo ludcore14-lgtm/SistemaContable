@@ -57,6 +57,8 @@ public sealed partial class ApplicationDbContext(DbContextOptions<ApplicationDbC
     public DbSet<DocumentoVenta> DocumentosVenta => Set<DocumentoVenta>();
     public DbSet<TiendaCliente> TiendaClientes => Set<TiendaCliente>();
     public DbSet<PedidoTienda> PedidosTienda => Set<PedidoTienda>();
+    public DbSet<OfertaTienda> OfertasTienda => Set<OfertaTienda>();
+    public DbSet<TiendaIntegracion> TiendaIntegraciones => Set<TiendaIntegracion>();
     public DbSet<Cliente> Clientes => Set<Cliente>();
     public DbSet<Proveedor> Proveedores => Set<Proveedor>();
     public DbSet<IntegracionInventario> IntegracionesInventario => Set<IntegracionInventario>();
@@ -203,8 +205,23 @@ public sealed partial class ApplicationDbContext(DbContextOptions<ApplicationDbC
             e.HasIndex(x => new { x.EmpresaId, x.Estado, x.CreatedAtUtc }); e.Property(x => x.Numero).HasMaxLength(30);
             e.Property(x => x.Estado).HasMaxLength(30); e.Property(x => x.Moneda).HasMaxLength(3);
             e.Property(x => x.Total).HasPrecision(18,2); e.Property(x => x.DireccionEntrega).HasMaxLength(500);
-            e.Property(x => x.ReferenciaERP).HasMaxLength(100); e.HasOne<Empresa>().WithMany().HasForeignKey(x => x.EmpresaId).OnDelete(DeleteBehavior.Restrict);
-            e.HasOne<TiendaCliente>().WithMany().HasForeignKey(x => x.TiendaClienteId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(x => x.ReferenciaERP).HasMaxLength(100); e.Property(x => x.ClienteNombre).HasMaxLength(160); e.Property(x => x.ClienteCorreo).HasMaxLength(254); e.Property(x => x.ClienteTelefono).HasMaxLength(40); e.Property(x => x.Origen).HasMaxLength(40);
+            e.HasIndex(x => new { x.EmpresaId, x.ReferenciaERP }).IsUnique().HasFilter("[ReferenciaERP] IS NOT NULL");
+            e.HasOne<Empresa>().WithMany().HasForeignKey(x => x.EmpresaId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<TiendaCliente>().WithMany().HasForeignKey(x => x.TiendaClienteId).OnDelete(DeleteBehavior.Restrict).IsRequired(false);
+        });
+        modelBuilder.Entity<OfertaTienda>(e => {
+            e.ToTable("OfertasTienda"); e.Property(x => x.Nombre).HasMaxLength(100); e.Property(x => x.PorcentajeDescuento).HasPrecision(5,2);
+            e.HasIndex(x => new { x.EmpresaId, x.ArticuloId }).IsUnique().HasFilter("[ArticuloId] IS NOT NULL");
+            e.HasIndex(x => new { x.EmpresaId, x.TipoArticuloId }).IsUnique().HasFilter("[TipoArticuloId] IS NOT NULL");
+            e.HasOne<Empresa>().WithMany().HasForeignKey(x => x.EmpresaId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Articulo>().WithMany().HasForeignKey(x => x.ArticuloId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<TipoArticulo>().WithMany().HasForeignKey(x => x.TipoArticuloId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<TiendaIntegracion>(e => {
+            e.ToTable("TiendaIntegraciones"); e.Property(x => x.Nombre).HasMaxLength(100); e.Property(x => x.ApiKeyHash).HasMaxLength(64);
+            e.HasIndex(x => x.ApiKeyHash).IsUnique(); e.HasIndex(x => x.EmpresaId).IsUnique();
+            e.HasOne<Empresa>().WithMany().HasForeignKey(x => x.EmpresaId).OnDelete(DeleteBehavior.Restrict);
         });
         modelBuilder.Entity<ArticuloBodega>(entity =>
         {
