@@ -66,7 +66,7 @@ export default function BusquedaGlobal({ opciones, navegar }: { opciones: Opcion
       <section className="busqueda-global" role="dialog" aria-modal="true" aria-labelledby="busqueda-global-titulo">
         <h2 id="busqueda-global-titulo">¿A dónde quieres ir?</h2>
         <label><span className="sr-only">Buscar una opción</span><input ref={input} type="search" value={consulta} onChange={e => setConsulta(e.target.value)} placeholder="Escribe ventas, punto de venta, despacho…" onKeyDown={e => { if (e.key === 'Enter' && resultados[0]) irA(resultados[0].id) }}/></label>
-        <p className="busqueda-global-ayuda">Busca por módulo o tarea. Por ejemplo, «ventas» muestra Punto de venta, Órdenes y Despacho POS.</p>
+        <p className="busqueda-global-ayuda">{consulta.trim() ? 'Elige un resultado o sigue escribiendo para afinar la búsqueda.' : 'Escribe el nombre de una opción para buscarla. Los accesos aparecerán aquí cuando empieces a escribir.'}</p>
         {consulta.trim() && <div className="busqueda-global-resultados" role="listbox" aria-label="Opciones de Kensei">
           {resultados.map(op => <button type="button" role="option" key={op.id} onClick={() => irA(op.id)}><span>{op.label}</span><small>{grupos[op.id] ?? 'Kensei'}</small><b aria-hidden="true">↵</b></button>)}
           {!resultados.length && <p>No encontré opciones que coincidan. Prueba con otra palabra.</p>}
